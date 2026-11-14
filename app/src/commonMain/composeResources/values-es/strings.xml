@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Archivo más pequeño</string>
     <string name="record_quality_medium_detail">Equilibrada</string>
     <string name="record_quality_high_detail">Mejor imagen</string>
+    <string name="record_encoder">Codificador</string>
+    <string name="record_encoder_automatic">Automático</string>
+    <string name="record_encoder_software">Software (CPU)</string>
+    <string name="record_encoder_unavailable">no disponible</string>
+    <string name="record_encoder_note">Los codificadores por hardware graban más rápido, pero generan archivos más grandes.</string>
+    <string name="record_encoder_fallback">No está disponible en este equipo, así que se usará la CPU en su lugar.</string>
     <string name="record_saved">Guardado</string>
     <string name="record_failed_title">La grabación falló</string>
     <string name="record_time_left">quedan unos %1$s</string>

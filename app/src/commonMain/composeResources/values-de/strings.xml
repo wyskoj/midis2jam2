@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Kleinste Datei</string>
     <string name="record_quality_medium_detail">Ausgewogen</string>
     <string name="record_quality_high_detail">Beste Bildqualität</string>
+    <string name="record_encoder">Encoder</string>
+    <string name="record_encoder_automatic">Automatisch</string>
+    <string name="record_encoder_software">Software (CPU)</string>
+    <string name="record_encoder_unavailable">nicht verfügbar</string>
+    <string name="record_encoder_note">Hardware-Encoder nehmen schneller auf, erzeugen aber größere Dateien.</string>
+    <string name="record_encoder_fallback">Auf diesem Computer nicht verfügbar, daher wird stattdessen die CPU verwendet.</string>
     <string name="record_saved">Gespeichert</string>
     <string name="record_failed_title">Aufnahme fehlgeschlagen</string>
     <string name="record_time_left">noch etwa %1$s</string>

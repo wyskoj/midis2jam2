@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">文件最小</string>
     <string name="record_quality_medium_detail">均衡</string>
     <string name="record_quality_high_detail">画面最佳</string>
+    <string name="record_encoder">编码器</string>
+    <string name="record_encoder_automatic">自动</string>
+    <string name="record_encoder_software">软件 (CPU)</string>
+    <string name="record_encoder_unavailable">不可用</string>
+    <string name="record_encoder_note">硬件编码器录制更快，但生成的文件更大。</string>
+    <string name="record_encoder_fallback">此电脑不支持，将改用 CPU。</string>
     <string name="record_saved">已保存</string>
     <string name="record_failed_title">录制失败</string>
     <string name="record_time_left">大约还剩 %1$s</string>

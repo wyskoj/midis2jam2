@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">En küçük dosya</string>
     <string name="record_quality_medium_detail">Dengeli</string>
     <string name="record_quality_high_detail">En iyi görüntü</string>
+    <string name="record_encoder">Kodlayıcı</string>
+    <string name="record_encoder_automatic">Otomatik</string>
+    <string name="record_encoder_software">Yazılım (CPU)</string>
+    <string name="record_encoder_unavailable">kullanılamıyor</string>
+    <string name="record_encoder_note">Donanım kodlayıcıları daha hızlı kaydeder ancak daha büyük dosyalar oluşturur.</string>
+    <string name="record_encoder_fallback">Bu bilgisayarda kullanılamıyor, bu yüzden bunun yerine CPU kullanılacak.</string>
     <string name="record_saved">Kaydedildi</string>
     <string name="record_failed_title">Kayıt başarısız</string>
     <string name="record_time_left">yaklaşık %1$s kaldı</string>

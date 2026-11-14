@@ -270,6 +270,12 @@
     <string name="record_quality_low_detail">Smallest file</string>
     <string name="record_quality_medium_detail">Balanced</string>
     <string name="record_quality_high_detail">Best-looking</string>
+    <string name="record_encoder">Encoder</string>
+    <string name="record_encoder_automatic">Automatic</string>
+    <string name="record_encoder_software">Software (CPU)</string>
+    <string name="record_encoder_unavailable">not available</string>
+    <string name="record_encoder_note">Hardware encoders record faster but make bigger files.</string>
+    <string name="record_encoder_fallback">Not available on this computer, so the CPU will be used instead.</string>
     <string name="record_saved">Saved</string>
     <string name="record_failed_title">Recording failed</string>
     <string name="record_time_left">about %1$s left</string>

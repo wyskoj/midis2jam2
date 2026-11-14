@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">ไฟล์เล็กที่สุด</string>
     <string name="record_quality_medium_detail">สมดุล</string>
     <string name="record_quality_high_detail">ภาพดีที่สุด</string>
+    <string name="record_encoder">ตัวเข้ารหัส</string>
+    <string name="record_encoder_automatic">อัตโนมัติ</string>
+    <string name="record_encoder_software">ซอฟต์แวร์ (CPU)</string>
+    <string name="record_encoder_unavailable">ไม่พร้อมใช้งาน</string>
+    <string name="record_encoder_note">ตัวเข้ารหัสฮาร์ดแวร์บันทึกได้เร็วกว่า แต่ไฟล์มีขนาดใหญ่กว่า</string>
+    <string name="record_encoder_fallback">ไม่พร้อมใช้งานบนคอมพิวเตอร์นี้ จึงจะใช้ CPU แทน</string>
     <string name="record_saved">บันทึกแล้ว</string>
     <string name="record_failed_title">การบันทึกล้มเหลว</string>
     <string name="record_time_left">เหลืออีกประมาณ %1$s</string>

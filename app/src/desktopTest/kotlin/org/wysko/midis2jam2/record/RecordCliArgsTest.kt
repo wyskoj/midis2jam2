@@ -59,12 +59,16 @@ class RecordCliArgsTest {
     @Test
     fun `options can come before or after the file`() {
         val parsed = assertIs<RecordCliArgs.Record>(
-            parse("--fps", "30", "--record", "out.mp4", midi.path, "--quality", "LOW", "--resolution", "720p")
+            parse(
+                "--fps", "30", "--record", "out.mp4", midi.path, "--quality", "LOW", "--resolution", "720p",
+                "--encoder", "nvenc",
+            )
         )
 
         assertEquals(30, parsed.fps)
         assertEquals(VideoQuality.Low, parsed.quality)
         assertEquals(1280 to 720, parsed.resolution)
+        assertEquals(VideoEncoderType.Nvenc, parsed.encoder)
     }
 
     @Test
@@ -78,7 +82,13 @@ class RecordCliArgsTest {
     @Spec("record.cli.defaults")
     fun `options left out come from the record tab's last choices`() {
         val parsed = assertIs<RecordCliArgs.Record>(parse(midi.path, "--record", "o.mp4", "--fps", "24"))
-        val defaults = RecordTabState(VideoResolution.Qhd, fps = 50, quality = VideoQuality.Maximum, soundbank = null)
+        val defaults = RecordTabState(
+            VideoResolution.Qhd,
+            fps = 50,
+            quality = VideoQuality.Maximum,
+            encoder = VideoEncoderType.QuickSync,
+            soundbank = null,
+        )
 
         val options = parsed.toOptions(defaults)
 
@@ -86,6 +96,7 @@ class RecordCliArgsTest {
         assertEquals(2560, options.width, "From the record tab")
         assertEquals(1440, options.height, "From the record tab")
         assertEquals(VideoQuality.Maximum, options.quality, "From the record tab")
+        assertEquals(VideoEncoderType.QuickSync, options.encoder, "From the record tab")
     }
 
     @Test
@@ -99,6 +110,7 @@ class RecordCliArgsTest {
             "odd frame rate" to arrayOf(midi.path, "--record", "o.mp4", "--fps", "29"),
             "odd resolution" to arrayOf(midi.path, "--record", "o.mp4", "--resolution", "1001x500"),
             "unknown quality" to arrayOf(midi.path, "--record", "o.mp4", "--quality", "ultra"),
+            "unknown encoder" to arrayOf(midi.path, "--record", "o.mp4", "--encoder", "amf"),
             "unknown option" to arrayOf(midi.path, "--record", "o.mp4", "--loop"),
             "missing soundbank" to arrayOf(midi.path, "--record", "o.mp4", "--soundbank", "nope.sf2"),
             "repeated option" to arrayOf(midi.path, "--record", "a.mp4", "--record", "b.mp4"),

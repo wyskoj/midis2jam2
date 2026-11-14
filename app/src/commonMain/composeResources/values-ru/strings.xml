@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Минимальный размер</string>
     <string name="record_quality_medium_detail">Сбалансированное</string>
     <string name="record_quality_high_detail">Лучшее изображение</string>
+    <string name="record_encoder">Кодировщик</string>
+    <string name="record_encoder_automatic">Автоматически</string>
+    <string name="record_encoder_software">Программный (ЦП)</string>
+    <string name="record_encoder_unavailable">недоступен</string>
+    <string name="record_encoder_note">Аппаратные кодировщики записывают быстрее, но создают файлы большего размера.</string>
+    <string name="record_encoder_fallback">Недоступен на этом компьютере, поэтому вместо него будет использован ЦП.</string>
     <string name="record_saved">Сохранено</string>
     <string name="record_failed_title">Не удалось записать</string>
     <string name="record_time_left">осталось около %1$s</string>

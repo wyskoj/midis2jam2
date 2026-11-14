@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">가장 작은 파일</string>
     <string name="record_quality_medium_detail">균형</string>
     <string name="record_quality_high_detail">가장 선명함</string>
+    <string name="record_encoder">인코더</string>
+    <string name="record_encoder_automatic">자동</string>
+    <string name="record_encoder_software">소프트웨어 (CPU)</string>
+    <string name="record_encoder_unavailable">사용할 수 없음</string>
+    <string name="record_encoder_note">하드웨어 인코더는 더 빠르게 녹화하지만 파일 크기가 커집니다.</string>
+    <string name="record_encoder_fallback">이 컴퓨터에서는 사용할 수 없어 대신 CPU를 사용합니다.</string>
     <string name="record_saved">저장됨</string>
     <string name="record_failed_title">녹화 실패</string>
     <string name="record_time_left">약 %1$s 남음</string>

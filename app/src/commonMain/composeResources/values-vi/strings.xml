@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Tệp nhỏ nhất</string>
     <string name="record_quality_medium_detail">Cân bằng</string>
     <string name="record_quality_high_detail">Đẹp nhất</string>
+    <string name="record_encoder">Bộ mã hóa</string>
+    <string name="record_encoder_automatic">Tự động</string>
+    <string name="record_encoder_software">Phần mềm (CPU)</string>
+    <string name="record_encoder_unavailable">không khả dụng</string>
+    <string name="record_encoder_note">Bộ mã hóa phần cứng ghi nhanh hơn nhưng tạo tệp lớn hơn.</string>
+    <string name="record_encoder_fallback">Không khả dụng trên máy tính này, nên CPU sẽ được dùng thay thế.</string>
     <string name="record_saved">Đã lưu</string>
     <string name="record_failed_title">Ghi hình thất bại</string>
     <string name="record_time_left">còn khoảng %1$s</string>

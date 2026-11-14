@@ -19,6 +19,7 @@ package org.wysko.midis2jam2.record
 
 import org.bytedeco.javacv.FFmpegFrameGrabber
 import org.bytedeco.javacv.Java2DFrameConverter
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.wysko.midis2jam2.testing.Spec
 import java.io.File
 import java.nio.ByteBuffer
@@ -97,6 +98,59 @@ class VideoEncoderTest {
         FFmpegFrameGrabber(output).use { grabber ->
             grabber.start()
             assertEquals(0, grabber.audioChannels, "audio channels")
+        }
+    }
+
+    @Test
+    @Spec("record.encoder.hardware")
+    fun `NVENC writes a playable H264 video`() = assertHardwareEncodes(VideoEncoderType.Nvenc)
+
+    @Test
+    @Spec("record.encoder.hardware")
+    fun `Quick Sync writes a playable H264 video`() = assertHardwareEncodes(VideoEncoderType.QuickSync)
+
+    @Test
+    @Spec("record.encoder.automatic")
+    fun `automatic picks a hardware encoder that works, or software if none does`() {
+        val expected = VideoEncoderType.HARDWARE.firstOrNull { it.isAvailable() } ?: VideoEncoderType.Software
+        assertEquals(expected, VideoEncoderType.Automatic.resolve())
+    }
+
+    @Test
+    @Spec("record.encoder.automatic")
+    fun `a hardware encoder that doesn't work here falls back to software`() {
+        VideoEncoderType.HARDWARE.forEach { type ->
+            val expected = if (type.isAvailable()) type else VideoEncoderType.Software
+            assertEquals(expected, type.resolve(), type.name)
+        }
+        assertEquals(VideoEncoderType.Software, VideoEncoderType.Software.resolve())
+    }
+
+    /** Skipped, rather than failed, on computers without the hardware. */
+    private fun assertHardwareEncodes(type: VideoEncoderType) {
+        assumeTrue(type.isAvailable(), "${type.name} isn't available on this computer")
+        val output = File(directory, "${type.name}.mp4")
+        VideoEncoder(output, WIDTH, HEIGHT, FPS, crf = 23, audio = SineSource(seconds = 1.0), type).use { encoder ->
+            repeat(FRAMES) { encoder.writeFrame(solidFrame(0xFF, 0x00, 0x00)) }
+            encoder.finish()
+        }
+
+        FFmpegFrameGrabber(output).use { grabber ->
+            grabber.start()
+            assertEquals(WIDTH, grabber.imageWidth, "width")
+            assertEquals(HEIGHT, grabber.imageHeight, "height")
+            assertEquals("h264", grabber.videoCodecName, "video codec")
+            var videoFrames = 0
+            var firstImage: java.awt.image.BufferedImage? = null
+            while (true) {
+                val frame = grabber.grabImage() ?: break
+                if (firstImage == null) firstImage = Java2DFrameConverter().convert(frame)
+                videoFrames++
+            }
+            assertEquals(FRAMES, videoFrames, "frame count")
+            val rgb = firstImage!!.getRGB(WIDTH / 2, HEIGHT / 2)
+            val (r, g, b) = Triple(rgb shr 16 and 0xFF, rgb shr 8 and 0xFF, rgb and 0xFF)
+            assertTrue(r > 200 && g < 60 && b < 60, "A red frame should stay red, but was ($r, $g, $b)")
         }
     }
 

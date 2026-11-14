@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">最小のファイル</string>
     <string name="record_quality_medium_detail">バランス</string>
     <string name="record_quality_high_detail">最高の見た目</string>
+    <string name="record_encoder">エンコーダー</string>
+    <string name="record_encoder_automatic">自動</string>
+    <string name="record_encoder_software">ソフトウェア (CPU)</string>
+    <string name="record_encoder_unavailable">利用不可</string>
+    <string name="record_encoder_note">ハードウェアエンコーダーは高速に録画できますが、ファイルサイズが大きくなります。</string>
+    <string name="record_encoder_fallback">このコンピューターでは利用できないため、代わりに CPU を使用します。</string>
     <string name="record_saved">保存しました</string>
     <string name="record_failed_title">録画に失敗しました</string>
     <string name="record_time_left">残り約 %1$s</string>

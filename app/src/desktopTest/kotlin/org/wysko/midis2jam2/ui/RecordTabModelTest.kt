@@ -32,6 +32,7 @@ import org.wysko.midis2jam2.record.RecordTabPersistor
 import org.wysko.midis2jam2.record.RecordTabState
 import org.wysko.midis2jam2.record.Recorder
 import org.wysko.midis2jam2.record.RecordingState
+import org.wysko.midis2jam2.record.VideoEncoderType
 import org.wysko.midis2jam2.record.VideoQuality
 import org.wysko.midis2jam2.record.VideoResolution
 import org.wysko.midis2jam2.testing.Spec
@@ -168,6 +169,7 @@ class RecordTabModelTest {
             setResolution(VideoResolution.HD)
             setFps(30)
             setQuality(VideoQuality.Low)
+            setEncoder(VideoEncoderType.Software)
             setSoundbank(bank)
         }
 
@@ -176,6 +178,7 @@ class RecordTabModelTest {
         assertEquals(VideoResolution.HD, reopened.resolution.value)
         assertEquals(30, reopened.fps.value)
         assertEquals(VideoQuality.Low, reopened.quality.value)
+        assertEquals(VideoEncoderType.Software, reopened.encoder.value)
         assertEquals(bank, reopened.soundbank.value)
     }
 

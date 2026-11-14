@@ -32,6 +32,7 @@ data class RecordOptions(
     val height: Int = 1080,
     val fps: Int = 60,
     val quality: VideoQuality = VideoQuality.High,
+    val encoder: VideoEncoderType = VideoEncoderType.Automatic,
     val soundbankPath: String? = null,
 ) {
     init {

@@ -268,6 +268,12 @@
     <string name="record_quality_low_detail">Fichier le plus léger</string>
     <string name="record_quality_medium_detail">Équilibrée</string>
     <string name="record_quality_high_detail">Meilleure image</string>
+    <string name="record_encoder">Encodeur</string>
+    <string name="record_encoder_automatic">Automatique</string>
+    <string name="record_encoder_software">Logiciel (CPU)</string>
+    <string name="record_encoder_unavailable">non disponible</string>
+    <string name="record_encoder_note">Les encodeurs matériels enregistrent plus vite, mais produisent des fichiers plus volumineux.</string>
+    <string name="record_encoder_fallback">Non disponible sur cet ordinateur : le processeur sera utilisé à la place.</string>
     <string name="record_saved">Enregistré</string>
     <string name="record_failed_title">Échec de l'enregistrement</string>
     <string name="record_time_left">environ %1$s restantes</string>

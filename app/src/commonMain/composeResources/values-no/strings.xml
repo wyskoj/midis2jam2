@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Minst fil</string>
     <string name="record_quality_medium_detail">Balansert</string>
     <string name="record_quality_high_detail">Best bilde</string>
+    <string name="record_encoder">Koder</string>
+    <string name="record_encoder_automatic">Automatisk</string>
+    <string name="record_encoder_software">Programvare (CPU)</string>
+    <string name="record_encoder_unavailable">ikke tilgjengelig</string>
+    <string name="record_encoder_note">Maskinvarekodere tar opp raskere, men gir større filer.</string>
+    <string name="record_encoder_fallback">Ikke tilgjengelig på denne datamaskinen, så prosessoren brukes i stedet.</string>
     <string name="record_saved">Lagret</string>
     <string name="record_failed_title">Opptaket mislyktes</string>
     <string name="record_time_left">omtrent %1$s igjen</string>

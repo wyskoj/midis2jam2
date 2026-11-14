@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Pienin tiedosto</string>
     <string name="record_quality_medium_detail">Tasapainoinen</string>
     <string name="record_quality_high_detail">Paras kuva</string>
+    <string name="record_encoder">Enkooderi</string>
+    <string name="record_encoder_automatic">Automaattinen</string>
+    <string name="record_encoder_software">Ohjelmisto (CPU)</string>
+    <string name="record_encoder_unavailable">ei saatavilla</string>
+    <string name="record_encoder_note">Laitteistoenkooderit tallentavat nopeammin, mutta tiedostot ovat suurempia.</string>
+    <string name="record_encoder_fallback">Ei saatavilla tässä tietokoneessa, joten sen sijaan käytetään suoritinta.</string>
     <string name="record_saved">Tallennettu</string>
     <string name="record_failed_title">Nauhoitus epäonnistui</string>
     <string name="record_time_left">noin %1$s jäljellä</string>

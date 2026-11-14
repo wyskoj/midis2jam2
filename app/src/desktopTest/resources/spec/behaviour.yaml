@@ -834,6 +834,14 @@
   source: code
   platforms: [desktop]
   claim: "A recording is an MP4 file with H.264 video and AAC audio, at the chosen resolution and frame rate"
+- id: record.encoder.hardware
+  source: code
+  platforms: [desktop]
+  claim: "A recording can be encoded with NVIDIA NVENC or Intel Quick Sync, on computers that have them"
+- id: record.encoder.automatic
+  source: code
+  platforms: [desktop]
+  claim: "The automatic encoder uses a hardware encoder that works on this computer, and the CPU when none does"
 - id: record.output.upright
   source: code
   platforms: [desktop]
@@ -891,7 +899,7 @@
 - id: record.tab.remembers-choices
   source: code
   platforms: [desktop]
-  claim: "The Record tab remembers the resolution, frame rate, quality and soundbank last chosen"
+  claim: "The Record tab remembers the resolution, frame rate, quality, encoder and soundbank last chosen"
 - id: record.tab.resolutions-fit-screen
   source: code
   platforms: [desktop]

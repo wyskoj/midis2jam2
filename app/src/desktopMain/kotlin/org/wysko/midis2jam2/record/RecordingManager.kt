@@ -154,7 +154,7 @@ class RecordingManager(
         synthesizer.queue(sequence)
         val audio = synthesizer.withLeadingSilence(timeline.audioDelay)
         pipeline = EncodingPipeline(options.width, options.height) {
-            VideoEncoder(output, options.width, options.height, options.fps, options.quality.crf, audio)
+            VideoEncoder(output, options.width, options.height, options.fps, options.quality.crf, audio, options.encoder.resolve())
         }
     }
 

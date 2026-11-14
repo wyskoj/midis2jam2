@@ -49,6 +49,7 @@ import org.wysko.midis2jam2.record.RecordTabPersistor
 import org.wysko.midis2jam2.record.RecordTabState
 import org.wysko.midis2jam2.record.Recorder
 import org.wysko.midis2jam2.record.RecordingState
+import org.wysko.midis2jam2.record.VideoEncoderType
 import org.wysko.midis2jam2.record.VideoQuality
 import org.wysko.midis2jam2.record.VideoResolution
 import org.wysko.midis2jam2.ui.settings.SettingsModel
@@ -110,6 +111,29 @@ class RecordTabModel(
     val quality: StateFlow<VideoQuality>
         get() = _quality
 
+    /** The encoders offered here. */
+    val encoders: List<VideoEncoderType> = VideoEncoderType.entries
+
+    private val _encoder = MutableStateFlow(saved.encoder)
+    val encoder: StateFlow<VideoEncoderType>
+        get() = _encoder
+
+    private val _encoderAvailability = MutableStateFlow<Map<VideoEncoderType, Boolean>>(emptyMap())
+
+    /**
+     * Which encoders work on this computer, as they're found out. An encoder missing from the map hasn't been tried
+     * yet.
+     */
+    val encoderAvailability: StateFlow<Map<VideoEncoderType, Boolean>>
+        get() = _encoderAvailability
+
+    /** The encoder [VideoEncoderType.Automatic] will use, once known. */
+    val automaticEncoder: Flow<VideoEncoderType?> = _encoderAvailability.map { availability ->
+        val hardware = VideoEncoderType.HARDWARE
+        if (hardware.any { it !in availability }) null else hardware.firstOrNull { availability[it] == true }
+            ?: VideoEncoderType.Software
+    }
+
     private val _soundbank = MutableStateFlow(saved.soundbank?.let(::File)?.takeIf { it.exists() })
 
     /** The soundbank the audio is rendered with, or `null` for Gervill's own. */
@@ -136,6 +160,15 @@ class RecordTabModel(
         get() = combine(_midiFile, _outputFile, _songInfo, recorder.isBusy) { midi, output, song, isBusy ->
             midi != null && output != null && song?.isReadable == true && !isBusy
         }
+
+    init {
+        scope.launch {
+            VideoEncoderType.entries.forEach { type ->
+                val isAvailable = type.isAvailable()
+                _encoderAvailability.value += type to isAvailable
+            }
+        }
+    }
 
     fun setMidiFile(file: File) {
         _midiFile.value = file
@@ -175,6 +208,11 @@ class RecordTabModel(
         save()
     }
 
+    fun setEncoder(encoder: VideoEncoderType) {
+        _encoder.value = encoder
+        save()
+    }
+
     fun setSoundbank(soundbank: File?) {
         _soundbank.value = soundbank
         save()
@@ -189,6 +227,7 @@ class RecordTabModel(
             height = _resolution.value.height,
             fps = _fps.value,
             quality = _quality.value,
+            encoder = _encoder.value,
             soundbankPath = _soundbank.value?.absolutePath,
         )
     }
@@ -225,6 +264,7 @@ class RecordTabModel(
                 resolution = _resolution.value,
                 fps = _fps.value,
                 quality = _quality.value,
+                encoder = _encoder.value,
                 soundbank = _soundbank.value?.absolutePath,
             )
         )

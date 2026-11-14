@@ -29,7 +29,8 @@ private const val AUDIO_BITRATE = 192_000
 private const val AUDIO_CHUNK_SAMPLES = 4096
 
 /**
- * Encodes frames and audio into an H.264/AAC MP4 file.
+ * Encodes frames and audio into an H.264/AAC MP4 file, compressing the video with [encoder]. Pass an encoder that's
+ * been [resolved][VideoEncoderType.resolve], since this doesn't check whether it works.
  *
  * Audio is pulled from [audio] as video frames are written, so both streams stay interleaved in the file. The audio is
  * cut off where the video ends. Not thread-safe: call everything from one thread.
@@ -41,15 +42,13 @@ class VideoEncoder(
     val fps: Int,
     crf: Int,
     private val audio: AudioSource?,
+    private val encoder: VideoEncoderType = VideoEncoderType.Software,
 ) : AutoCloseable {
     private val recorder = FFmpegFrameRecorder(output, width, height, audio?.channels ?: 0).apply {
         format = "mp4"
-        videoCodec = avcodec.AV_CODEC_ID_H264
-        pixelFormat = avutil.AV_PIX_FMT_YUV420P
         frameRate = fps.toDouble()
         gopSize = fps * 2
-        setVideoOption("crf", crf.toString())
-        setVideoOption("preset", "medium")
+        configureEncoder(this, this@VideoEncoder.encoder, crf)
         setOption("movflags", "+faststart")
         audio?.let {
             audioCodec = avcodec.AV_CODEC_ID_AAC
@@ -74,6 +73,7 @@ class VideoEncoder(
             "Video dimensions must be positive and even, but were ${width}x$height."
         }
         require(fps > 0) { "Frame rate must be positive, but was $fps." }
+        require(encoder != VideoEncoderType.Automatic) { "Resolve the encoder before encoding with it." }
     }
 
     /**

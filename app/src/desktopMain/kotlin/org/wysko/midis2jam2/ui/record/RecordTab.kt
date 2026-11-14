@@ -96,6 +96,12 @@ import midis2jam2.app.generated.resources.record_choose_file
 import midis2jam2.app.generated.resources.record_drop_hint
 import midis2jam2.app.generated.resources.record_empty_body
 import midis2jam2.app.generated.resources.record_empty_title
+import midis2jam2.app.generated.resources.record_encoder
+import midis2jam2.app.generated.resources.record_encoder_automatic
+import midis2jam2.app.generated.resources.record_encoder_fallback
+import midis2jam2.app.generated.resources.record_encoder_note
+import midis2jam2.app.generated.resources.record_encoder_software
+import midis2jam2.app.generated.resources.record_encoder_unavailable
 import midis2jam2.app.generated.resources.record_failed_title
 import midis2jam2.app.generated.resources.record_frame_rate
 import midis2jam2.app.generated.resources.record_in_folder
@@ -133,6 +139,7 @@ import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.SystemInteractionService
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import org.wysko.midis2jam2.record.RecordingState
+import org.wysko.midis2jam2.record.VideoEncoderType
 import org.wysko.midis2jam2.record.VideoQuality
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
 import org.wysko.midis2jam2.ui.settings.rememberOpenBackgroundSettings
@@ -175,6 +182,9 @@ object RecordTab : Tab {
         val resolution by model.resolution.collectAsState()
         val fps by model.fps.collectAsState()
         val quality by model.quality.collectAsState()
+        val encoder by model.encoder.collectAsState()
+        val encoderAvailability by model.encoderAvailability.collectAsState()
+        val automaticEncoder by model.automaticEncoder.collectAsState(initial = null)
         val soundbank by model.soundbank.collectAsState()
         val soundbanks by model.soundbanks.collectAsState(initial = emptyList())
         val recordingState by model.recordingState.collectAsState()
@@ -271,6 +281,41 @@ object RecordTab : Tab {
                                     onSelect = model::setQuality,
                                 )
                             }
+                        }
+                        Labelled(stringResource(Res.string.record_encoder)) {
+                            val automaticLabel = stringResource(Res.string.record_encoder_automatic)
+                            val unavailableLabel = stringResource(Res.string.record_encoder_unavailable)
+                            val softwareLabel = stringResource(Res.string.record_encoder_software)
+                            fun nameOf(type: VideoEncoderType): String = when (type) {
+                                VideoEncoderType.Automatic -> automaticLabel
+                                VideoEncoderType.Software -> softwareLabel
+                                VideoEncoderType.Nvenc -> "NVIDIA NVENC"
+                                VideoEncoderType.QuickSync -> "Intel Quick Sync"
+                            }
+                            CompactDropdown(
+                                options = model.encoders,
+                                selected = encoder,
+                                optionLabel = { type ->
+                                    val resolved = automaticEncoder.takeIf { type == VideoEncoderType.Automatic }
+                                    when {
+                                        resolved != null -> "$automaticLabel (${nameOf(resolved)})"
+                                        encoderAvailability[type] == false -> "${nameOf(type)} ($unavailableLabel)"
+                                        else -> nameOf(type)
+                                    }
+                                },
+                                isOptionEnabled = { encoderAvailability[it] != false || it == encoder },
+                                enabled = !isRendering,
+                                onSelect = model::setEncoder,
+                            )
+                            Note(
+                                stringResource(
+                                    if (encoderAvailability[encoder] == false) {
+                                        Res.string.record_encoder_fallback
+                                    } else {
+                                        Res.string.record_encoder_note
+                                    }
+                                )
+                            )
                         }
                     }
 
@@ -543,6 +588,7 @@ private fun <T> CompactDropdown(
     optionLabel: @Composable (T) -> String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    isOptionEnabled: (T) -> Boolean = { true },
     onSelect: (T) -> Unit,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -574,6 +620,7 @@ private fun <T> CompactDropdown(
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(optionLabel(option)) },
+                    enabled = isOptionEnabled(option),
                     onClick = {
                         onSelect(option)
                         isExpanded = false

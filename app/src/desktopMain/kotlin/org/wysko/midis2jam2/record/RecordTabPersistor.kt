@@ -31,6 +31,7 @@ data class RecordTabState(
     val resolution: VideoResolution = VideoResolution.FullHd,
     val fps: Int = 60,
     val quality: VideoQuality = VideoQuality.High,
+    val encoder: VideoEncoderType = VideoEncoderType.Automatic,
     val soundbank: String? = null,
 )
 

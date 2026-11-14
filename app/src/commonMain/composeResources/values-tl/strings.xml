@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Pinakamaliit na file</string>
     <string name="record_quality_medium_detail">Balanse</string>
     <string name="record_quality_high_detail">Pinakamaganda</string>
+    <string name="record_encoder">Encoder</string>
+    <string name="record_encoder_automatic">Awtomatiko</string>
+    <string name="record_encoder_software">Software (CPU)</string>
+    <string name="record_encoder_unavailable">hindi available</string>
+    <string name="record_encoder_note">Mas mabilis mag-record ang mga hardware encoder, pero mas malaki ang mga file.</string>
+    <string name="record_encoder_fallback">Hindi available sa computer na ito, kaya CPU ang gagamitin sa halip.</string>
     <string name="record_saved">Na-save</string>
     <string name="record_failed_title">Nabigo ang pagre-record</string>
     <string name="record_time_left">mga %1$s na lang</string>

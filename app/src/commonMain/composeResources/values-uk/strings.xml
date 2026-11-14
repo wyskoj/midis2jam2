@@ -285,6 +285,12 @@
     <string name="record_quality_low_detail">Найменший файл</string>
     <string name="record_quality_medium_detail">Збалансована</string>
     <string name="record_quality_high_detail">Найкраще зображення</string>
+    <string name="record_encoder">Кодувальник</string>
+    <string name="record_encoder_automatic">Автоматично</string>
+    <string name="record_encoder_software">Програмний (ЦП)</string>
+    <string name="record_encoder_unavailable">недоступний</string>
+    <string name="record_encoder_note">Апаратні кодувальники записують швидше, але створюють більші файли.</string>
+    <string name="record_encoder_fallback">Недоступний на цьому комп’ютері, тому замість нього буде використано ЦП.</string>
     <string name="record_saved">Збережено</string>
     <string name="record_failed_title">Не вдалося записати</string>
     <string name="record_time_left">залишилося близько %1$s</string>

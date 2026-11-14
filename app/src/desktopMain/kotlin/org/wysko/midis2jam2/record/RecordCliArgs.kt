@@ -33,6 +33,7 @@ sealed interface RecordCliArgs {
         val fps: Int? = null,
         val quality: VideoQuality? = null,
         val soundbank: File? = null,
+        val encoder: VideoEncoderType? = null,
     ) : RecordCliArgs {
         /** The options to record with, filling in whatever wasn't given from [defaults]. */
         fun toOptions(defaults: RecordTabState): RecordOptions = RecordOptions(
@@ -41,6 +42,7 @@ sealed interface RecordCliArgs {
             height = resolution?.second ?: defaults.resolution.height,
             fps = fps ?: defaults.fps,
             quality = quality ?: defaults.quality,
+            encoder = encoder ?: defaults.encoder,
             soundbankPath = (soundbank?.path ?: defaults.soundbank)?.let { File(it).absolutePath },
         )
     }
@@ -55,9 +57,10 @@ sealed interface RecordCliArgs {
               --fps <${RecordOptions.FRAME_RATES.joinToString("|")}>
               --quality <${VideoQuality.entries.joinToString("|") { it.name.lowercase() }}>
               --soundbank <file.sf2|file.dls>
+              --encoder <${VideoEncoderType.entries.joinToString("|") { it.cliName }}>
         """.trimIndent()
 
-        private val OPTIONS = setOf("--record", "--resolution", "--fps", "--quality", "--soundbank")
+        private val OPTIONS = setOf("--record", "--resolution", "--fps", "--quality", "--soundbank", "--encoder")
         private val DIMENSIONS = Regex("""(\d+)[xX](\d+)""")
 
         /**
@@ -111,7 +114,14 @@ sealed interface RecordCliArgs {
                 File(value).takeIf { it.isFile } ?: return Invalid("The soundbank $value doesn't exist.")
             }
 
-            return Record(midiFile, File(values.getValue("--record")), resolution, fps, quality, soundbank)
+            val encoder = values["--encoder"]?.let { value ->
+                VideoEncoderType.entries.find { it.cliName.equals(value, ignoreCase = true) }
+                    ?: return Invalid(
+                        "The encoder must be one of ${VideoEncoderType.entries.joinToString { it.cliName }}."
+                    )
+            }
+
+            return Record(midiFile, File(values.getValue("--record")), resolution, fps, quality, soundbank, encoder)
         }
 
         private fun parseResolution(value: String): Pair<Int, Int>? {
