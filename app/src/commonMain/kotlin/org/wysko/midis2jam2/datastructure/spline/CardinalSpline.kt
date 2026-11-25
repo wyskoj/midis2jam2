@@ -17,6 +17,12 @@
 
 package org.wysko.midis2jam2.datastructure.spline
 
+/**
+ * A cardinal spline through the points ([tRaw], [xRaw]), held flat before the first and after the last.
+ *
+ * Points that share a time with the point before them are dropped. If that leaves a single point (every point is at
+ * one time), the spline is that point's value everywhere.
+ */
 class CardinalSpline(
     tRaw: List<Double>,
     xRaw: List<Double>,
@@ -35,9 +41,7 @@ class CardinalSpline(
             .filter { i -> i == 0 || tRaw[i] != tRaw[i - 1] }
             .map { i -> tRaw[i] to xRaw[i] }
 
-        require(filtered.size >= 2) { "Need at least two unique time points" }
-
-        t = filtered.map { it.first }
+        t =filtered.map { it.first }
         x = filtered.map { it.second }
         n = t.size
 

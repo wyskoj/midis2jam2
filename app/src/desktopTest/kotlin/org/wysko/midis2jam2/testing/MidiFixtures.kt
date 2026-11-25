@@ -758,6 +758,21 @@ object MidiFixtures {
     }.toTimeBasedSequence()
 
     /**
+     * The ride, its bell and the second ride, struck once, all together, and never again: the shape of issue 486's
+     * file, which ends on a kit change and a chord of every drum.
+     */
+    fun everyRideStruckOnceTogether(): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            channel(PERCUSSION_CHANNEL) {
+                listOf(51, 53, 59).forEach { note(it, duration = 1.quarter, absoluteTime = TICKS_PER_QUARTER) }
+            }
+        }
+    }.toTimeBasedSequence()
+
+    /**
      * Open-chord shapes strummed on a tenor banjo (tuned C-G-D-A) two frets up, which the engine plays with a capo on the
      * second fret. It starts [TUNED_PART_START_SECONDS] in.
      */

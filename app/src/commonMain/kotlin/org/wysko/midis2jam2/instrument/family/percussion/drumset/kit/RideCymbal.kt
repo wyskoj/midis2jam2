@@ -61,7 +61,7 @@ class RideCymbal(
         )
     }
     private val spline = when {
-        hits.size >= 2 -> CardinalSpline(
+        hits.isNotEmpty() -> CardinalSpline(
             hits.map { context.sequence.getTimeOf(it).toDouble(SECONDS) },
             hits.map { stickPosition(it.note).toDouble() }
         )
@@ -78,18 +78,8 @@ class RideCymbal(
             cymbalAnimator.strike()
         }
 
-        when {
-            spline != null -> {
-                stick.node.setLocalTranslation(
-                    0f,
-                    2f,
-                    spline.evaluate(time.toDouble(SECONDS)).toFloat()
-                )
-            }
-
-            _hits.size == 1 -> {
-                stick.node.setLocalTranslation(0f, 2f, stickPosition(_hits.first().note))
-            }
+        spline?.let {
+            stick.node.setLocalTranslation(0f, 2f, it.evaluate(time.toDouble(SECONDS)).toFloat())
         }
 
         cymbalAnimator.tick(delta)

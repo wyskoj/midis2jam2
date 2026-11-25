@@ -19,9 +19,11 @@ package org.wysko.midis2jam2.performance
 
 import com.jme3.scene.Node
 import com.jme3.scene.Spatial
+import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.testing.HeadlessPerformance
 import org.wysko.midis2jam2.testing.MidiFixtures
 import org.wysko.midis2jam2.testing.Spec
+import org.wysko.midis2jam2.testing.withInstruments
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -84,6 +86,22 @@ class TickStabilityTest {
 
             val bad = performance.onEngineThread { nonFiniteSpatials(performance.performance.root) }
             assertTrue(bad.isEmpty(), "Percussion produced non-finite transforms: $bad")
+        }
+    }
+
+    @Test
+    fun `a ride struck only by one chord can be animated`() {
+        // Issue 486: the ride and its bell struck once, together, on an otherwise silent ride, crashed loading the file
+        // because the ride's stick spline needed hits at two different times. Smart sticks split that chord across
+        // the two rides differently, so both layouts are checked.
+        listOf(AppSettings(), AppSettings().withInstruments { copy(isSmartDrumSticks = true) }).forEach { settings ->
+            HeadlessPerformance.start(MidiFixtures.everyRideStruckOnceTogether(), settings).use { performance ->
+                performance.stepInstruments(frames = FRAMES)
+                performance.throwIfEngineFailed()
+
+                val bad = performance.onEngineThread { nonFiniteSpatials(performance.performance.root) }
+                assertTrue(bad.isEmpty(), "The ride chord produced non-finite transforms: $bad")
+            }
         }
     }
 
