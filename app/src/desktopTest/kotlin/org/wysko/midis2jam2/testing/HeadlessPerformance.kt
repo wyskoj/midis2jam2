@@ -141,6 +141,32 @@ class HeadlessPerformance private constructor(
         }
     }
 
+    /**
+     * Swaps the managers for a fresh set, the way the queue does when one song ends and the next
+     * begins (`Midis2jam2QueueApplication.loadSong`), and waits until the old ones have been
+     * cleaned up and the new ones initialised.
+     *
+     * The performance itself stays; only the managers change over.
+     */
+    fun startNextQueuedTrack() {
+        onEngineThread {
+            val stateManager = app.stateManager
+            performance.attachedManagers.reversed().forEach(stateManager::detach)
+            val managers = instantiateManagers(
+                config = performance.config,
+                sequence = performance.sequence,
+                sequencer = sequencer,
+                isQueueApplication = true,
+                profile = ManagerProfile.Headless,
+            )
+            performance.attachedManagers = managers
+            stateManager.attachAll(*managers.toTypedArray())
+        }
+        // A manager's sub-states (CameraManager's camera plugins) are cleaned up and initialised
+        // a frame after the manager itself, so wait for both to have happened.
+        awaitFrames(QUEUE_TRANSITION_FRAMES)
+    }
+
     /** Fails with whatever the engine thread threw, if anything has. */
     fun throwIfEngineFailed() {
         engineFailure.get()?.let {
@@ -205,6 +231,7 @@ class HeadlessPerformance private constructor(
         private const val ENGINE_CALL_TIMEOUT_SECONDS = 180L
         private const val ENGINE_FAILURE_POLL_MILLIS = 100L
         private const val STOP_TIMEOUT_MILLIS = 15_000L
+        private const val QUEUE_TRANSITION_FRAMES = 3
 
         /**
          * Boots a headless performance of [sequence] and waits until it is fully initialised.

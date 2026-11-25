@@ -45,7 +45,6 @@ class FreeCameraPlugin(val onCameraInput: () -> Unit = {}) : CameraPlugin(), Act
 
     private lateinit var dummyCamera: Camera
     private lateinit var dummyFlyByCamera: FlyByCamera
-    private var registeredActions: Array<String> = emptyArray()
 
     /** Which speed-modifier action is currently held/toggled on, or `null` for normal speed. */
     private var activeSpeedModifier: String? = null
@@ -72,9 +71,13 @@ class FreeCameraPlugin(val onCameraInput: () -> Unit = {}) : CameraPlugin(), Act
         }
         applyCameraAngle()
         snapCamera()
-        registeredActions =
-            cameraAngleActions + ACTION_CAMERA_PLUGIN_FREE + ACTION_CAMERA_MODIFIER_SLOW + ACTION_CAMERA_MODIFIER_FAST
-        app.inputManager.addListener(this, *registeredActions)
+        app.inputManager.addListener(
+            this,
+            *cameraAngleActions,
+            ACTION_CAMERA_PLUGIN_FREE,
+            ACTION_CAMERA_MODIFIER_SLOW,
+            ACTION_CAMERA_MODIFIER_FAST,
+        )
     }
 
     override fun onEnable() {
@@ -156,17 +159,11 @@ class FreeCameraPlugin(val onCameraInput: () -> Unit = {}) : CameraPlugin(), Act
     }
 
     override fun cleanup(app: Application?) {
-        val inputManager = app?.inputManager ?: return
-        inputManager.removeListener(this)
-        if (registeredActions.isNotEmpty()) {
-            registeredActions.forEach { action ->
-                if (inputManager.hasMapping(action)) {
-                    inputManager.deleteMapping(action)
-                }
-            }
-        }
+        // The key bindings belong to the ActionsManager, which removes them itself. This runs a frame after it (as a
+        // sub-state of the camera manager), so in a queue the next song's bindings already exist by now: deleting
+        // them here would leave the camera keys dead from the second song on.
+        app?.inputManager?.removeListener(this)
         dummyFlyByCamera.unregisterInput()
-        registeredActions = emptyArray()
     }
 
     private fun applyCameraCategory(name: String) {
