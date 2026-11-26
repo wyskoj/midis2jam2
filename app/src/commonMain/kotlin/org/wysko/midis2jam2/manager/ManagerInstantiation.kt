@@ -19,7 +19,7 @@ package org.wysko.midis2jam2.manager
 
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.manager.LyricManager.Companion.lyricEvents
-import org.wysko.midis2jam2.midi.system.JwSequencer
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.starter.getCameraManager
 
@@ -40,11 +40,14 @@ enum class ManagerProfile {
     Headless,
 }
 
+/**
+ * The managers for a performance of [sequence], played on [transport]. The transport is made paused at the start of
+ * its intro, looping or not as the performance should; the [PlaybackManager] starts it once the band is on screen.
+ */
 fun instantiateManagers(
     config: PerformanceConfig,
     sequence: TimeBasedSequence,
-    sequencer: JwSequencer,
-    isQueueApplication: Boolean = false,
+    transport: Transport,
     onPlaybackComplete: (() -> Unit)? = null,
     profile: ManagerProfile = ManagerProfile.Full,
     isRecording: Boolean = false,
@@ -76,8 +79,7 @@ fun instantiateManagers(
         add(
             PlaybackManager(
                 sequence = sequence,
-                sequencer = sequencer,
-                isLooping = config.isLooping && !isQueueApplication && !isRecording,
+                transport = transport,
                 onPlaybackComplete = onPlaybackComplete,
                 // Pausing or seeking would leave the video out of step with the audio, rendered separately.
                 isInteractive = !isRecording,

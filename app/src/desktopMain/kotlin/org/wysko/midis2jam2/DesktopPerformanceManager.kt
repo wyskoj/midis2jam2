@@ -27,7 +27,7 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.domain.ErrorLogService
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
-import org.wysko.midis2jam2.midi.system.JwSequencer
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.util.logger
 import org.wysko.midis2jam2.world.background.BackgroundController
@@ -37,7 +37,7 @@ import org.wysko.midis2jam2.world.background.BackgroundImageMissingException
 import kotlin.time.Duration.Companion.seconds
 
 open class DesktopPerformanceManager(
-    val sequencer: JwSequencer,
+    val transport: Transport,
     val midiFile: TimeBasedSequence,
     val onClose: () -> Unit,
     fileName: String,
@@ -97,10 +97,7 @@ open class DesktopPerformanceManager(
 
     override fun cleanup() {
         logger().debug("Cleaning up...")
-        sequencer.run {
-            stop()
-            close()
-        }
+        transport.close()
         onClose()
         logger().debug("Cleanup complete")
     }

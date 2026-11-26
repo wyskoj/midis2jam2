@@ -193,9 +193,8 @@ private fun playSong(song: File) {
             // The engine's own threads would otherwise keep the process running.
             Thread { Thread.sleep(500); exitProcess(exitCode) }.start()
         },
-        midiPackage.sequencer,
+        midiPackage.transport ?: error("${song.name} couldn't be read."),
         midiPackage.synthesizer,
-        midiPackage.midiPorts,
     )
     application.execute()
     application.enqueue { application.stateManager.attach(director) }

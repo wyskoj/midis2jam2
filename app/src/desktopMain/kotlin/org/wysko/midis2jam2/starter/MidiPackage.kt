@@ -25,9 +25,8 @@ import org.wysko.midis2jam2.domain.GervillMidiDevice
 import org.wysko.midis2jam2.domain.MidiService
 import org.wysko.midis2jam2.midi.portCount
 import org.wysko.midis2jam2.midi.toPerformanceSequence
-import org.wysko.midis2jam2.midi.system.JwSequencer
-import org.wysko.midis2jam2.midi.system.JwSequencerImpl
 import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import java.io.File
 import javax.sound.midi.MidiSystem
@@ -37,13 +36,15 @@ private const val GERVILL = "Gervill"
 
 internal class MidiPackage private constructor(
     val sequence: TimeBasedSequence?,
-    val sequencer: JwSequencer,
+    /** The transport playing [sequence] on [midiPorts], paused at the start of its intro; null without a file. */
+    val transport: Transport?,
     val synthesizer: Synthesizer?,
     val midiPorts: MidiPorts,
 ) {
     companion object {
         /**
-         * Opens the MIDI device [config] names, and reads [midiFile] into a sequencer playing on it, if there is one.
+         * Opens the MIDI device [config] names, and reads [midiFile] into a transport playing on it, if there is one.
+         * Without a file (for a queue, which makes its own), the device is ready but nothing plays on it.
          *
          * Gervill gets one synthesizer for each MIDI port the file uses (or [portCount], without a file), so that each
          * port's channels are heard apart. Any other device plays every port.
@@ -64,10 +65,9 @@ internal class MidiPackage private constructor(
                 GERVILL -> gervillPorts(sequence?.smf?.portCount ?: portCount)
                 else -> MidiPorts.of(midiDevice)
             }
-
-            val sequencer = JwSequencerImpl().apply {
-                open(midiPorts)
-            }
+            // Opened here, not only by the transport (which logs a device that fails to open and plays on), so a
+            // device that can't be opened stops the performance with an error instead of playing silently.
+            midiPorts.open()
 
             val synthesizer = when (deviceName) {
                 GERVILL -> {
@@ -84,9 +84,10 @@ internal class MidiPackage private constructor(
                 else -> null
             }
 
-            sequence?.let { sequencer.sequence = it }
+            // Once the soundbank is in, so the device preparation's reset reaches a synthesizer that is ready.
+            val transport = sequence?.let { config.liveTransport(it, midiPorts) }
 
-            return MidiPackage(sequencer.sequence, sequencer, synthesizer, midiPorts)
+            return MidiPackage(sequence, transport, synthesizer, midiPorts)
         }
 
         /** A Gervill for each of [portCount] MIDI ports: the app's own for the first, and a new one for each other. */

@@ -31,6 +31,7 @@ import com.jme3.scene.debug.WireBox
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.instrument.algorithmic.InstrumentAssignment
+import org.wysko.midis2jam2.manager.PlaybackManager.Companion.startPlaybackFrame
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 
 abstract class PerformanceManager(
@@ -49,7 +50,13 @@ abstract class PerformanceManager(
         super.initialize(stateManager, app)
     }
 
+    /**
+     * Starts the frame by reading the performance's time ([startPlaybackFrame]): this is attached before the managers,
+     * so it is updated first, and the instruments (ticked by subclasses after this) and the managers all see the time
+     * of this frame rather than the one before.
+     */
     override fun update(tpf: Float) {
         super.update(tpf)
+        app.startPlaybackFrame(tpf)
     }
 }

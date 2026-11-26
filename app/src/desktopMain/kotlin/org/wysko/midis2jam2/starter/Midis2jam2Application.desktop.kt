@@ -28,12 +28,10 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.DesktopPerformanceManager
 import org.wysko.midis2jam2.domain.ErrorLogService
 import org.wysko.midis2jam2.domain.Jme3ExceptionHandler
-import org.wysko.midis2jam2.manager.MidiDeviceManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.manager.camera.DesktopCameraManager
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.WindowMode
-import org.wysko.midis2jam2.midi.system.JwSequencer
-import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.record.FixedStepTimer
 import org.wysko.midis2jam2.record.OfflineSynthesizer
 import org.wysko.midis2jam2.record.RecordOptions
@@ -49,14 +47,14 @@ internal actual class Midis2jam2Application(
     private val fileName: String,
     private val config: PerformanceConfig,
     private val onFinish: () -> Unit,
-    private val sequencer: JwSequencer,
+    private val transport: Transport,
     private val synthesizer: Synthesizer?,
-    private val midiPorts: MidiPorts,
     private val recording: Recording? = null,
 ) : SimpleApplication() {
     /**
-     * Records the performance instead of playing it. The sound comes from [synthesizer], rendered offline, so the
-     * sequencer passed alongside should be silent and [synthesizer]'s ports should also be the MIDI ports.
+     * Records the performance instead of playing it. The sound comes from [synthesizer], rendered offline and prepared
+     * as live playback would prepare a device, so the transport passed alongside should be a silent
+     * [org.wysko.midis2jam2.midi.transport.FrameSteppedTransport], moved a frame at a time.
      */
     class Recording(
         val options: RecordOptions,
@@ -98,13 +96,12 @@ internal actual class Midis2jam2Application(
         }
         Jme3ExceptionHandler.setup {
             stop()
-            sequencer.stop()
-            sequencer.close()
+            transport.close()
         }
         setupState(config, platform = Platform.Desktop)
         stateManager.attach(AssetLoader())
         val performanceAppState = DesktopPerformanceManager(
-            sequencer = sequencer,
+            transport = transport,
             midiFile = sequence,
             onClose = { stop() },
             fileName = fileName,
@@ -115,12 +112,11 @@ internal actual class Midis2jam2Application(
         addManagers(
             config,
             sequence,
-            sequencer,
+            transport,
             onPlaybackComplete = recordingManager?.let { manager -> { manager.complete(); stop() } },
             isRecording = recording != null,
         )
-        stateManager.attach(MidiDeviceManager(config, midiPorts))
-        // After the MIDI device manager, whose reset must reach the synthesizer before the song does.
+        // After the playback manager, so it reads the time each frame once the clock has moved for that frame.
         recordingManager?.let { stateManager.attach(it) }
     }
 

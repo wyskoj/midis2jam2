@@ -362,7 +362,7 @@ class CinematicCameraTest {
         filmSoloOverBand { performance, plugin, _ ->
             val plan = assertNotNull(plugin.plan)
             val shot = performance.onEngineThread {
-                playback(performance).time = 1.seconds
+                playback(performance).seek(1.seconds)
                 repeat(SETTLE_FRAMES) { plugin.update(FRAME) }
                 plugin.currentShot
             }
@@ -508,8 +508,11 @@ class CinematicCameraTest {
         val settings = AppSettings().withCamera { copy(isSmoothFreecam = false) }
         HeadlessPerformance.start(MidiFixtures.soloOverBand(), settings = settings).use { performance ->
             val plugin = performance.onEngineThread {
-                playback(performance).isPlaying = false
-                playback(performance).time = START.seconds
+                // Only the test moves the clock, a frame at a time, as it does the camera (below). Settled at the
+                // start, so the first frame moves it on by one.
+                playback(performance).isEnabled = false
+                playback(performance).seek(START.seconds)
+                playback(performance).startFrame(0f)
                 val cameras = assertNotNull(performance.app.stateManager.getState(CameraManager::class.java))
                 repeat(rerolls + 1) { cameras.switchToAutoCam() }
                 // Only the test updates it, a frame at a time: left enabled, the engine would update it too, with the
@@ -531,7 +534,7 @@ class CinematicCameraTest {
                 frames += performance.onEngineThread {
                     List(FRAMES_PER_CALL) {
                         time += FRAME
-                        playback(performance).time = time.seconds
+                        playback(performance).startFrame(FRAME)
                         performance.instruments.forEach { it.tick(time.seconds, FRAME.toDouble().seconds) }
                         plugin.update(FRAME)
                         record(performance, plugin, envelope, time)

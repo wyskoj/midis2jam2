@@ -46,13 +46,12 @@ import org.wysko.midis2jam2.domain.Jme3ExceptionHandler
 import org.wysko.midis2jam2.domain.MidiService
 import org.wysko.midis2jam2.manager.AndroidInputManager
 import org.wysko.midis2jam2.manager.LoadingProgressManager
-import org.wysko.midis2jam2.manager.MidiDeviceManager
 import org.wysko.midis2jam2.manager.camera.AndroidCameraManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.manager.camera.CameraStateListener
 import org.wysko.midis2jam2.midi.portCount
-import org.wysko.midis2jam2.midi.system.JwSequencerImpl
 import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.midi.toPerformanceSequence
 import org.wysko.midis2jam2.util.SourceInputStream
 import org.wysko.midis2jam2.util.logger
@@ -63,7 +62,7 @@ import java.io.File
 internal actual class Midis2jam2Application(
     private val onFinish: () -> Unit = {},
 ) : SimpleApplication(), KoinComponent {
-    private var sequencer: JwSequencerImpl? = null
+    private var transport: Transport? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Made up front, so that it can report the stages that come before the managers are attached. */
@@ -106,16 +105,15 @@ internal actual class Midis2jam2Application(
                     is FluidSynthDevice -> midiDevice.apply { portCount = sequence.smf.portCount }.ports()
                     else -> MidiPorts.of(midiDevice)
                 }
-                val currentSequencer = JwSequencerImpl().apply {
-                    open(midiPorts)
-                    this.sequence = sequence
-                }
-                sequencer = currentSequencer
+                // Opened here, not only by the transport (which logs a device that fails to open and plays on), so a
+                // synthesizer that can't be started stops the performance with an error instead of playing silently.
+                midiPorts.open()
+                val currentTransport = config.liveTransport(sequence, midiPorts)
+                transport = currentTransport
 
                 Jme3ExceptionHandler.setup {
                     stop()
-                    currentSequencer.stop()
-                    currentSequencer.close()
+                    currentTransport.close()
                 }
 
                 loadingProgressManager.onLoadingStage(LoadingStage.BuildingBand)
@@ -124,7 +122,7 @@ internal actual class Midis2jam2Application(
                     stateManager.attach(loadingProgressManager)
                     stateManager.attach(AssetLoader())
                     val performanceAppState = AndroidPerformanceManager(
-                        sequencer = currentSequencer,
+                        transport = currentTransport,
                         midiFile = sequence,
                         onClose = { stop() },
                         fileName = midiFile.name,
@@ -132,9 +130,8 @@ internal actual class Midis2jam2Application(
                     )
                     stateManager.attach(performanceAppState)
                     rootNode.attachChild(performanceAppState.root)
-                    addManagers(config, sequence, currentSequencer)
+                    addManagers(config, sequence, currentTransport)
                     stateManager.attach(AndroidInputManager())
-                    stateManager.attach(MidiDeviceManager(config, midiPorts))
                     managersAttached.complete(Unit)
                 }
             } catch (e: Exception) {
@@ -150,9 +147,8 @@ internal actual class Midis2jam2Application(
 
     actual override fun stop() {
         scope.cancel()
-        sequencer?.stop()
-        sequencer?.close()
-        sequencer = null
+        transport?.close()
+        transport = null
         super.stop()
         onFinish()
     }

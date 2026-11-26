@@ -647,6 +647,30 @@
   source: features/playback.md
   platforms: [desktop]
   claim: "Space toggles play/pause"
+- id: playback.seek.while-paused
+  source: code
+  platforms: [desktop]
+  claim: "Seeking while paused leaves playback paused, with the time held at the seek target"
+- id: playback.queue.next-starts-at-intro
+  source: code
+  platforms: [desktop]
+  claim: "When a queued song ends, the next song starts playing from the beginning of its intro"
+- id: playback.pause.silences-everything
+  source: code
+  platforms: [desktop, android]
+  claim: "Pausing silences the synthesizer at once, including notes held by the sustain pedal"
+- id: playback.seek.restores-synth-state
+  source: code
+  platforms: [desktop, android]
+  claim: "A seek leaves the synthesizer as the song set it up by that point: its instruments, dynamics, bend ranges and SysEx setup"
+- id: playback.pause.during-intro-stays-in-sync
+  source: code
+  platforms: [desktop, android]
+  claim: "Pausing and resuming during the intro keeps the music and the band in sync, so the first note still sounds as the song reaches its start"
+- id: playback.loop.prepares-devices
+  source: code
+  platforms: [desktop, android]
+  claim: "Each time a looping song starts over, the devices are prepared again as at the start, respecting the reset and effect settings"
 - id: playback.restart
   source: code
   platforms: [desktop]

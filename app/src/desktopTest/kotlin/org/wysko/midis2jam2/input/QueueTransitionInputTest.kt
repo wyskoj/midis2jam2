@@ -25,9 +25,15 @@ import org.wysko.midis2jam2.testing.HeadlessPerformance
 import org.wysko.midis2jam2.testing.InputHarness
 import org.wysko.midis2jam2.testing.MidiFixtures
 import org.wysko.midis2jam2.testing.withCamera
+import org.wysko.midis2jam2.manager.INTRO
+import org.wysko.midis2jam2.manager.PlaybackManager
+import org.wysko.midis2jam2.testing.Spec
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Checks that the camera keys still work after the queue moves on to its next song.
@@ -64,7 +70,38 @@ class QueueTransitionInputTest {
         }
     }
 
+    @Test
+    @Spec("playback.queue.next-starts-at-intro")
+    fun `the next song of a queue starts playing from the beginning of its intro`() {
+        val sequence = MidiFixtures.longSong()
+        HeadlessPerformance.start(sequence).use { performance ->
+            val input = InputHarness(performance)
+            input.frames(SETTLE_FRAMES)
+            val first = playbackOf(performance)
+            performance.onEngineThread { first.seek(30.seconds) }
+
+            performance.startNextQueuedTrack()
+
+            val next = playbackOf(performance)
+            val time = performance.onEngineThread { next.time }
+            assertTrue(next !== first, "The next song should get its own playback manager")
+            assertTrue(next.isPlaying, "The next song should start playing")
+            assertEquals(sequence.duration, next.duration, "The next song should be the one loaded")
+            assertTrue(
+                time >= -INTRO && time < Duration.ZERO,
+                "The next song should start in its intro (from $INTRO before the song), but its time is $time"
+            )
+
+            performance.throwIfEngineFailed()
+        }
+    }
+
     private companion object {
+        fun playbackOf(performance: HeadlessPerformance): PlaybackManager = assertNotNull(
+            performance.app.stateManager.getState(PlaybackManager::class.java),
+            "No playback manager was attached"
+        )
+
         const val SETTLE_FRAMES = 12
         const val POSITION_TOLERANCE = 0.5f
 

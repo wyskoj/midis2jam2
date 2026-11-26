@@ -45,9 +45,9 @@ private const val BYTES_PER_SAMPLE = 2
  *
  * There is a Gervill for each of [portCount] MIDI ports, so that a file with more than one is heard the way live
  * playback plays it; reading this as an [AudioSource] mixes them together. As [MidiPorts] ([ports]) it takes messages
- * the way live playback sends them (the specification reset and effect settings from `MidiDeviceManager`), stamped at
- * [timestampMicros]. [queue] then schedules a whole song, and reading renders it; audio time zero is the start of the
- * song.
+ * the way live playback sends them (the device preparation, from
+ * [prepareAtOnce][org.wysko.midis2jam2.midi.transport.prepareAtOnce]), stamped at [timestampMicros]. [queue] then
+ * schedules a whole song, and reading renders it; audio time zero is the start of the song.
  *
  * Gervill's `AudioSynthesizer.openStream` isn't exported from `java.desktop`, so the JVM must be started with
  * [GERVILL_EXPORTS_FLAG].

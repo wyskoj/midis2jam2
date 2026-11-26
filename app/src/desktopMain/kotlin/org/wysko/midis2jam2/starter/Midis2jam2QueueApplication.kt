@@ -26,10 +26,9 @@ import org.wysko.midis2jam2.DesktopPlaylistPerformanceManager
 import org.wysko.midis2jam2.domain.ErrorLogService
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.WindowMode
 import org.wysko.midis2jam2.manager.BaseManager
-import org.wysko.midis2jam2.manager.MidiDeviceManager
 import org.wysko.midis2jam2.manager.instantiateManagers
-import org.wysko.midis2jam2.midi.system.JwSequencer
 import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.world.AssetLoader
 import javax.sound.midi.Synthesizer
@@ -40,7 +39,6 @@ internal class Midis2jam2QueueApplication(
     private val config: PerformanceConfig,
     private val onTrackStart: (Int) -> Unit,
     private val onPlaylistFinish: () -> Unit,
-    private val sequencer: JwSequencer,
     private val synthesizer: Synthesizer?,
     private val midiPorts: MidiPorts,
 ) : SimpleApplication() {
@@ -48,10 +46,16 @@ internal class Midis2jam2QueueApplication(
         val performanceManager: DesktopPlaylistPerformanceManager,
         val managers: List<BaseManager>,
         val assetLoader: AssetLoader,
-        val midiDeviceManager: MidiDeviceManager,
     )
 
     private val errorLogService = KoinPlatformTools.defaultContext().get().get<ErrorLogService>()
+
+    /**
+     * The one transport the whole playlist plays on, made for the first song and given each next one, so the devices
+     * stay open between songs. Each song starts paused at the start of its intro, after device preparation, until its
+     * band is on screen.
+     */
+    private var transport: Transport? = null
     private var currentSongIndex = -1
     private var currentRuntimeBundle: TrackRuntimeBundle? = null
     private var isAdvancing = false
@@ -83,12 +87,15 @@ internal class Midis2jam2QueueApplication(
     private fun loadSong(index: Int): Boolean = runCatching {
         teardownCurrentRuntime()
 
-        sequencer.stop()
-        sequencer.sequence = sequences[index]
+        // A queue never loops: the next song follows instead.
+        val transport = this.transport?.apply {
+            pause()
+            swapSong(sequences[index])
+        } ?: config.liveTransport(sequences[index], midiPorts, isLooping = false).also { this.transport = it }
 
         val performanceManager = DesktopPlaylistPerformanceManager(
             fileName = fileNames[index],
-            sequencer = sequencer,
+            transport = transport,
             midiFile = sequences[index],
             onClose = {},
             config = config
@@ -97,23 +104,19 @@ internal class Midis2jam2QueueApplication(
         val managers = instantiateManagers(
             config = config,
             sequence = sequences[index],
-            sequencer = sequencer,
-            isQueueApplication = true,
+            transport = transport,
             onPlaybackComplete = { onTrackCompleted() },
         )
-        val midiDeviceManager = MidiDeviceManager(config, midiPorts)
 
         stateManager.attach(assetLoader)
         stateManager.attach(performanceManager)
         stateManager.attachAll(*managers.toTypedArray())
-        stateManager.attach(midiDeviceManager)
         rootNode.attachChild(performanceManager.root)
 
         currentRuntimeBundle = TrackRuntimeBundle(
             performanceManager = performanceManager,
             managers = managers,
             assetLoader = assetLoader,
-            midiDeviceManager = midiDeviceManager,
         )
         currentSongIndex = index
         onTrackStart(index)
@@ -138,7 +141,6 @@ internal class Midis2jam2QueueApplication(
 
     private fun teardownCurrentRuntime() {
         currentRuntimeBundle?.let { bundle ->
-            stateManager.detach(bundle.midiDeviceManager)
             bundle.managers.reversed().forEach(stateManager::detach)
             stateManager.detach(bundle.performanceManager)
             stateManager.detach(bundle.assetLoader)
@@ -163,8 +165,7 @@ internal class Midis2jam2QueueApplication(
         if (isShutDown) return
         isShutDown = true
         teardownCurrentRuntime()
-        sequencer.stop()
-        sequencer.close()
+        transport?.close()
         if (!hasFinished) {
             hasFinished = true
             onPlaylistFinish()

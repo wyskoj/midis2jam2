@@ -18,21 +18,21 @@
 package org.wysko.midis2jam2
 
 import org.wysko.kmidi.midi.TimeBasedSequence
-import org.wysko.midis2jam2.midi.system.JwSequencer
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.util.logger
 
 class DesktopPlaylistPerformanceManager(
     fileName: String,
-    sequencer: JwSequencer,
+    transport: Transport,
     midiFile: TimeBasedSequence,
     onClose: () -> Unit,
     config: PerformanceConfig,
-) : DesktopPerformanceManager(sequencer, midiFile, onClose, fileName, config) {
+) : DesktopPerformanceManager(transport, midiFile, onClose, fileName, config) {
     override fun cleanup() {
         logger().debug("Cleaning up playlist performance manager...")
         // In queue mode, app lifecycle is controlled by the queue application.
         // Track transitions should not close shared MIDI resources or stop the app.
-        sequencer.stop()
+        transport.pause()
     }
 }

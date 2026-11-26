@@ -33,7 +33,11 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.manager.instantiateManagers
 import org.wysko.midis2jam2.manager.camera.CameraManager
-import org.wysko.midis2jam2.midi.system.JwSequencer
+import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
+import org.wysko.midis2jam2.midi.transport.LiveTransport
+import org.wysko.midis2jam2.midi.transport.Transport
+import org.wysko.midis2jam2.midi.transport.TransportOptions
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.world.LightingSetup
 import org.wysko.midis2jam2.world.graphics.antiAliasingQualityDefinition
@@ -67,21 +71,37 @@ internal expect fun getCameraManager(): CameraManager
 internal fun SimpleApplication.addManagers(
     config: PerformanceConfig,
     sequence: TimeBasedSequence,
-    sequencer: JwSequencer,
-    isQueueApplication: Boolean = false,
+    transport: Transport,
     onPlaybackComplete: (() -> Unit)? = null,
     isRecording: Boolean = false,
 ) {
     val managers = instantiateManagers(
         config = config,
         sequence = sequence,
-        sequencer = sequencer,
-        isQueueApplication = isQueueApplication,
+        transport = transport,
         onPlaybackComplete = onPlaybackComplete,
         isRecording = isRecording,
     )
     stateManager.attachAll(*managers.toTypedArray())
 }
+
+/**
+ * The transport a live performance of [sequence] plays on [ports]: preparing the devices as the settings say, starting
+ * again after the outro if [isLooping], and paused at the start of its intro until the band is on screen.
+ */
+internal fun PerformanceConfig.liveTransport(
+    sequence: TimeBasedSequence,
+    ports: MidiPorts,
+    isLooping: Boolean = this.isLooping,
+): LiveTransport = LiveTransport(
+    sequence = sequence,
+    ports = ports,
+    options = TransportOptions(
+        preparation = DevicePreparationSettings.from(settings),
+        isLooping = isLooping,
+        startsPaused = true,
+    ),
+)
 
 internal fun SimpleApplication.setupState(
     config: PerformanceConfig,

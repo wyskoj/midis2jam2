@@ -22,6 +22,7 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.kmidi.midi.TimeBasedSequence.Companion.toTimeBasedSequence
 import org.wysko.kmidi.midi.builder.TrackBuilder
 import org.wysko.kmidi.midi.builder.smf
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * MIDI files built in code, so fixtures are readable and reviewable instead of opaque binaries.
@@ -57,6 +58,45 @@ object MidiFixtures {
             channel(0) {
                 program(program)
                 repeat(noteCount) { note(note + it, duration = 1.quarter) }
+            }
+        }
+    }.toTimeBasedSequence()
+
+    /** How long [longSong] lasts, so tests that seek around in it know how much room they have. */
+    val LONG_SONG_DURATION = 120.seconds
+
+    /**
+     * A piano playing one note every beat for two minutes ([LONG_SONG_DURATION]), long enough to seek forward through
+     * without running off the end, which ends the performance.
+     */
+    fun longSong(): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            channel(0) {
+                program(0)
+                repeat(240) { note(60, duration = 1.quarter, absoluteTime = it * TICKS_PER_QUARTER) }
+            }
+        }
+    }.toTimeBasedSequence()
+
+    /** Where [longSongSwitchingProgram] switches program: a minute in. */
+    val LONG_SONG_SWITCH = 60.seconds
+
+    /**
+     * [longSong], but played on [first] until [LONG_SONG_SWITCH] and on [second] after, for telling whether a seek
+     * restored the instrument for where it landed.
+     */
+    fun longSongSwitchingProgram(first: Int, second: Int): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            channel(0) {
+                program(first, absoluteTime = 0)
+                program(second, absoluteTime = 120 * TICKS_PER_QUARTER)
+                repeat(240) { note(60, duration = 1.quarter, absoluteTime = it * TICKS_PER_QUARTER) }
             }
         }
     }.toTimeBasedSequence()

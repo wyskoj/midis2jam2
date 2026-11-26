@@ -109,29 +109,11 @@ class PlaybackInputTest {
     }
 
     @Test
-    fun `seeking tells the sequencer where to go`() {
-        withPlayback { performance, input, playback ->
-            input.tap(KeyInput.KEY_SPACE)
-            performance.onEngineThread { playback.seek(20.seconds) }
-            performance.sequencer.seeks.clear()
-
-            input.tap(KeyInput.KEY_RIGHT)
-
-            assertTrue(
-                performance.sequencer.seeks.isNotEmpty(),
-                "Seeking moved the animation clock but never told the sequencer, so the " +
-                    "sound would drift out of step with the picture"
-            )
-            assertEquals(30.seconds, performance.sequencer.seeks.last())
-        }
-    }
-
-    @Test
     @Spec("playback.seek.resumes")
     fun `playback carries on from where a seek lands`() {
         withPlayback { performance, input, playback ->
-            // The test sequencer finishes moving before it even returns, the quickest a sequencer can. Playback
-            // must not mistake that for a seek that never finishes.
+            // The transport is at the target as soon as the seek returns, the quickest it can be. Playback must
+            // carry on from there rather than wait for something that never comes.
             performance.onEngineThread { playback.seek(5.seconds) }
             input.frames(SETTLE_FRAMES)
 
@@ -144,10 +126,115 @@ class PlaybackInputTest {
     }
 
     @Test
-    fun `pausing stops the sequencer as well as the clock`() {
-        withPlayback { _, input, _ ->
+    @Spec("playback.seek.forward")
+    fun `three quick presses of right land thirty seconds ahead`() {
+        withPlayback { performance, input, playback ->
             input.tap(KeyInput.KEY_SPACE)
-            input.frames(4)
+            performance.onEngineThread { playback.seek(5.seconds) }
+
+            repeat(3) { input.tap(KeyInput.KEY_RIGHT) }
+
+            assertEquals(35.seconds, performance.timeOf(playback), "Three presses of Right should seek 30 seconds")
+        }
+    }
+
+    @Test
+    @Spec("playback.seek.forward")
+    fun `presses of right while playing add ten seconds each on top of the running clock`() {
+        withPlayback { performance, input, playback ->
+            performance.onEngineThread { playback.seek(5.seconds) }
+
+            repeat(3) { input.tap(KeyInput.KEY_RIGHT) }
+
+            // The clock keeps running between presses, so the landing time is a little later than 35 s, but never
+            // as far as a fourth press would take it.
+            val landed = performance.timeOf(playback)
+            assertTrue(landed >= 35.seconds, "Three presses of Right from 5 s should reach at least 35 s, got $landed")
+            assertTrue(landed < 45.seconds, "Three presses of Right from 5 s overshot to $landed")
+        }
+    }
+
+    @Test
+    @Spec("playback.seek.backward")
+    fun `the left arrow stops at the start of the song and does not go back into the intro`() {
+        withPlayback { performance, input, playback ->
+            input.tap(KeyInput.KEY_SPACE)
+            performance.onEngineThread { playback.seek(5.seconds) }
+
+            input.tap(KeyInput.KEY_LEFT)
+            assertEquals(Duration.ZERO, performance.timeOf(playback), "Left from 5 s should stop at the start (0)")
+
+            input.tap(KeyInput.KEY_LEFT)
+            assertEquals(Duration.ZERO, performance.timeOf(playback), "Left at the start should stay at 0")
+        }
+    }
+
+    @Test
+    @Spec("playback.restart")
+    fun `home lands on the start of the song while playing, not back in the intro`() {
+        withPlayback { performance, input, playback ->
+            performance.onEngineThread { playback.seek(30.seconds) }
+
+            input.tap(KeyInput.KEY_HOME)
+
+            val landed = performance.timeOf(playback)
+            assertTrue(landed >= Duration.ZERO, "Home should land at the start of the song, but went to $landed")
+            assertTrue(landed < 5.seconds, "Home should land at the start of the song, but went to $landed")
+        }
+    }
+
+    @Test
+    @Spec("playback.seek.resumes")
+    fun `time keeps advancing after a seek by key`() {
+        withPlayback { performance, input, playback ->
+            input.tap(KeyInput.KEY_RIGHT)
+            val landed = performance.timeOf(playback)
+
+            input.frames(SETTLE_FRAMES)
+
+            val later = performance.timeOf(playback)
+            assertTrue(playback.isPlaying, "Seeking shouldn't pause playback")
+            assertTrue(later > landed, "Time was stuck at $later after the seek landed at $landed")
+        }
+    }
+
+    @Test
+    @Spec("playback.play-pause")
+    fun `time stops advancing while paused and carries on when resumed`() {
+        withPlayback { performance, input, playback ->
+            input.tap(KeyInput.KEY_SPACE)
+            assertTrue(!playback.isPlaying, "Space did not pause playback")
+            performance.onEngineThread { playback.seek(5.seconds) }
+            val pausedAt = performance.timeOf(playback)
+
+            input.frames(SETTLE_FRAMES)
+            assertEquals(pausedAt, performance.timeOf(playback), "Time moved while playback was paused")
+
+            input.tap(KeyInput.KEY_SPACE)
+            input.frames(SETTLE_FRAMES)
+            assertTrue(playback.isPlaying, "Space did not resume playback")
+            assertTrue(performance.timeOf(playback) > pausedAt, "Time did not advance after resuming")
+        }
+    }
+
+    @Test
+    @Spec("playback.seek.while-paused")
+    fun `seeking while paused stays paused with the time held at the target`() {
+        withPlayback { performance, input, playback ->
+            input.tap(KeyInput.KEY_SPACE)
+            performance.onEngineThread { playback.seek(5.seconds) }
+
+            input.tap(KeyInput.KEY_RIGHT)
+            input.frames(SETTLE_FRAMES)
+
+            assertTrue(!playback.isPlaying, "Seeking forward while paused started playback")
+            assertEquals(15.seconds, performance.timeOf(playback), "The time should be held at the seek target")
+
+            input.tap(KeyInput.KEY_LEFT)
+            input.frames(SETTLE_FRAMES)
+
+            assertTrue(!playback.isPlaying, "Seeking backward while paused started playback")
+            assertEquals(5.seconds, performance.timeOf(playback), "The time should be held at the seek target")
         }
     }
 
@@ -155,8 +242,11 @@ class PlaybackInputTest {
 
         const val SETTLE_FRAMES = 12
 
+        /** The playback clock, read on the engine thread so it can't be caught mid-update. */
+        fun HeadlessPerformance.timeOf(playback: PlaybackManager): Duration = onEngineThread { playback.time }
+
         fun withPlayback(block: (HeadlessPerformance, InputHarness, PlaybackManager) -> Unit) {
-            HeadlessPerformance.start(MidiFixtures.theWholeBand()).use { performance ->
+            HeadlessPerformance.start(MidiFixtures.longSong()).use { performance ->
                 val input = InputHarness(performance)
                 input.frames(SETTLE_FRAMES)
 

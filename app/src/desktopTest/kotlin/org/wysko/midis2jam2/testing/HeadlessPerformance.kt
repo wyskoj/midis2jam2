@@ -29,11 +29,19 @@ import org.wysko.midis2jam2.instrument.algorithmic.InstrumentAssignment
 import org.wysko.midis2jam2.manager.BaseManager
 import org.wysko.midis2jam2.manager.CollectorsManager
 import org.wysko.midis2jam2.manager.DrumSetVisibilityManager
+import org.wysko.midis2jam2.manager.INTRO
 import org.wysko.midis2jam2.manager.ManagerProfile
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.manager.PlaybackManager
 import org.wysko.midis2jam2.manager.instantiateManagers
+import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
+import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
+import org.wysko.midis2jam2.midi.transport.TransportOptions
+import org.wysko.midis2jam2.record.FixedStepTimer
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.world.AssetLoader
+import java.util.Collections
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -65,9 +73,25 @@ class HeadlessPerformance private constructor(
     val performance: TestPerformanceManager,
     private val engineFailure: AtomicReference<Throwable?>,
     private val frameCounter: FrameCounter,
-    /** The sequencer the performance was given, for asserting what playback asked it to do. */
-    val sequencer: NoOpSequencer,
+    /**
+     * The transport the performance plays on, moved a frame at a time by the engine's frames, as a recording's is. It
+     * isn't thread-safe: use it on the engine thread ([onEngineThread]).
+     */
+    val transport: FrameSteppedTransport,
+    /** The MIDI output the transport plays on, which records every message with the transport's position. */
+    val output: RecordingMidiDevice,
+    private val frameTimes: MutableList<Duration>,
 ) : AutoCloseable {
+
+    /** The performance's time ([PlaybackManager.time]) on every frame since the engine started, in order. */
+    val timeOnEachFrame: List<Duration> get() = synchronized(frameTimes) { frameTimes.toList() }
+
+    /**
+     * The performance's time as the band read it on every frame since the engine started, in order: what the shipped
+     * performance ticks its instruments with, read where it does (in the performance's own update, before the
+     * managers'). It should match [timeOnEachFrame] frame for frame.
+     */
+    val bandTimeOnEachFrame: List<Duration> get() = performance.bandTimeOnEachFrame
 
     /** The instruments the assignment built for this file. */
     val instruments: List<Instrument> get() = performance.instruments
@@ -142,21 +166,23 @@ class HeadlessPerformance private constructor(
     }
 
     /**
-     * Swaps the managers for a fresh set, the way the queue does when one song ends and the next
-     * begins (`Midis2jam2QueueApplication.loadSong`), and waits until the old ones have been
-     * cleaned up and the new ones initialised.
+     * Swaps the managers for a fresh set to play [sequence], the way the queue does when one song
+     * ends and the next begins (`Midis2jam2QueueApplication.loadSong`): the one transport is
+     * paused and given the next song, from the start of its intro. Waits until the old managers
+     * have been cleaned up and the new ones initialised.
      *
-     * The performance itself stays; only the managers change over.
+     * The performance itself (the band) stays; only the managers and the song change over.
      */
-    fun startNextQueuedTrack() {
+    fun startNextQueuedTrack(sequence: TimeBasedSequence = performance.sequence) {
         onEngineThread {
             val stateManager = app.stateManager
             performance.attachedManagers.reversed().forEach(stateManager::detach)
+            transport.pause()
+            transport.swapSong(sequence)
             val managers = instantiateManagers(
                 config = performance.config,
-                sequence = performance.sequence,
-                sequencer = sequencer,
-                isQueueApplication = true,
+                sequence = sequence,
+                transport = transport,
                 profile = ManagerProfile.Headless,
             )
             performance.attachedManagers = managers
@@ -176,6 +202,8 @@ class HeadlessPerformance private constructor(
 
     override fun close() {
         stopBounded(app)
+        // Once the engine has stopped, nothing else moves the transport.
+        transport.close()
     }
 
     /**
@@ -196,8 +224,19 @@ class HeadlessPerformance private constructor(
         var attachedManagers: List<BaseManager> = emptyList()
             internal set
 
+        private val bandFrameTimes: MutableList<Duration> = Collections.synchronizedList(ArrayList())
+
+        /** The performance's time when this updated, on every frame the playback manager was there to give it. */
+        val bandTimeOnEachFrame: List<Duration> get() = synchronized(bandFrameTimes) { bandFrameTimes.toList() }
+
         override fun initialize(stateManager: AppStateManager, app: Application) {
             super.initialize(stateManager, app)
+        }
+
+        override fun update(tpf: Float) {
+            super.update(tpf)
+            // Where the shipped performance ticks its instruments with the performance's time.
+            app.stateManager.getState(PlaybackManager::class.java)?.let { bandFrameTimes += it.time }
         }
     }
 
@@ -240,22 +279,44 @@ class HeadlessPerformance private constructor(
          * and is on by default because that is the configuration users actually run. Tests
          * that only need instruments to exist can turn it off for a quicker boot, but then
          * anything reading the playback clock - drum-set visibility, for one - is absent.
-         * [isRecording] builds the managers the way a recording does.
+         * [isRecording] builds the managers the way a recording does. With [fixedStepFps], every
+         * frame is exactly 1/[fixedStepFps] of a second, however long it takes, as in a recording;
+         * otherwise frames take as long as they take on the wall clock.
+         *
+         * The song plays on a [FrameSteppedTransport], prepared as [settings] say and starting
+         * again after the outro if [isLooping] (as a performance with looping on does, unless it
+         * is recording), on an [output] that records what it is sent.
          */
         fun start(
             sequence: TimeBasedSequence,
             settings: AppSettings = AppSettings(),
             fileName: String = "fixture.mid",
             attachManagers: Boolean = true,
-            sequencer: NoOpSequencer = NoOpSequencer(),
             isRecording: Boolean = false,
+            fixedStepFps: Int? = null,
+            isLooping: Boolean = false,
         ): HeadlessPerformance {
-            val config = PerformanceConfig(settings = settings)
+            val config = PerformanceConfig(settings = settings, isLooping = isLooping)
+
+            val output = RecordingMidiDevice()
+            var made: FrameSteppedTransport? = null
+            // What it sends while being made (the reset) goes out at the start of the intro.
+            output.position = { made?.position ?: -INTRO }
+            val transport = FrameSteppedTransport(
+                sequence,
+                MidiPorts.of(output),
+                TransportOptions(
+                    preparation = DevicePreparationSettings.from(settings),
+                    isLooping = config.isLooping && !isRecording,
+                    startsPaused = true,
+                ),
+            ).also { made = it }
 
             val performance = TestPerformanceManager(sequence, fileName, config)
             val ready = CountDownLatch(1)
             val failure = AtomicReference<Throwable?>(null)
             val frameCounter = FrameCounter()
+            val frameTimes: MutableList<Duration> = Collections.synchronizedList(ArrayList())
 
             val app = object : SimpleApplication(FlyCamAppState()) {
                 private var initialised = false
@@ -275,7 +336,7 @@ class HeadlessPerformance private constructor(
                         attachManagers -> instantiateManagers(
                             config = config,
                             sequence = sequence,
-                            sequencer = sequencer,
+                            transport = transport,
                             profile = ManagerProfile.Headless,
                             isRecording = isRecording,
                         )
@@ -288,6 +349,8 @@ class HeadlessPerformance private constructor(
                 }
 
                 override fun simpleUpdate(tpf: Float) {
+                    // After the managers' updates, so the time is the one this frame shows.
+                    stateManager.getState(PlaybackManager::class.java)?.let { frameTimes += it.time }
                     frameCounter.increment()
 
                     // A manager that attaches its own sub-states from within its initialize()
@@ -323,6 +386,7 @@ class HeadlessPerformance private constructor(
             app.isPauseOnLostFocus = false
             app.setDisplayStatView(false)
             app.setDisplayFps(false)
+            fixedStepFps?.let { app.setTimer(FixedStepTimer(it)) }
 
             app.start(JmeContext.Type.Headless)
 
@@ -336,7 +400,7 @@ class HeadlessPerformance private constructor(
                 error("The headless performance did not initialise within ${BOOT_TIMEOUT_SECONDS}s")
             }
 
-            return HeadlessPerformance(app, performance, failure, frameCounter, sequencer)
+            return HeadlessPerformance(app, performance, failure, frameCounter, transport, output, frameTimes)
         }
 
         /**

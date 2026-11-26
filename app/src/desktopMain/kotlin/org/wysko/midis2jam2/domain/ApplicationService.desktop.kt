@@ -129,9 +129,8 @@ actual class ApplicationService : KoinComponent, Recorder {
                         onFinish = {
                             _isApplicationRunning.value = false
                         },
-                        sequencer,
+                        transport!!,
                         synthesizer,
-                        midiPorts
                     ).execute()
                 }
             }
@@ -175,7 +174,6 @@ actual class ApplicationService : KoinComponent, Recorder {
                         onPlaylistFinish = {
                             _isApplicationRunning.value = false
                         },
-                        sequencer,
                         synthesizer,
                         midiPorts
                     ).run {

@@ -37,7 +37,7 @@ class FakeHomeScreenModel(
     midiFile: PlatformFile? = null,
     soundbank: PlatformFile? = null,
     isLooping: Boolean = false,
-    private val devices: List<MidiDevice> = listOf(NoOpMidiDevice("Gervill")),
+    private val devices: List<MidiDevice> = listOf(RecordingMidiDevice("Gervill")),
 ) : HomeScreenModel {
 
     override val selectedMidiFile = MutableStateFlow(midiFile)

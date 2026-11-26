@@ -19,14 +19,12 @@ package org.wysko.midis2jam2.performance
 
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.domain.GervillMidiDevice
-import org.wysko.midis2jam2.midi.system.JwSequencerImpl
-import org.wysko.midis2jam2.midi.system.MidiPorts
 import org.wysko.midis2jam2.starter.MidiPackage
+import org.wysko.midis2jam2.testing.FRAME
 import org.wysko.midis2jam2.testing.MidiFixtures
-import org.wysko.midis2jam2.testing.NoOpMidiDevice
+import org.wysko.midis2jam2.testing.RecordingMidiDevice
 import org.wysko.midis2jam2.testing.Spec
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import org.wysko.midis2jam2.testing.transportOn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -39,6 +37,9 @@ import kotlin.time.Duration.Companion.seconds
  * Each port has 16 channels of its own, so a piano on channel 1 of port 1 and an alto sax on channel 1 of port 2 have
  * to reach different synthesizers to both be heard. Played on one, the last program change wins, and the piano part
  * sounds like a saxophone.
+ *
+ * The transport's catch-up (see `TransportCatchUpTest`) is what sends each channel's state to its port's device, so
+ * these tests seek part way through the file and look at which program each device is left with.
  */
 class MultiPortPlaybackTest {
 
@@ -48,25 +49,29 @@ class MultiPortPlaybackTest {
     @Test
     @Spec("midi.ports.playback.gervill")
     fun `each MIDI port's channels reach a device of their own`() {
-        val first = NoOpMidiDevice("Port 1")
-        val second = NoOpMidiDevice("Port 2")
+        val first = RecordingMidiDevice("Port 1")
+        val second = RecordingMidiDevice("Port 2")
 
-        seekPartWay(MidiFixtures.twoPorts(first = piano, second = altoSax), MidiPorts(listOf(first, second)))
+        seekPartWay(MidiFixtures.twoPorts(first = piano, second = altoSax), first, second)
 
-        assertEquals(listOf("programChange ch=0 program=$piano"), first.programChanges(), "Port 1's device")
-        assertEquals(listOf("programChange ch=0 program=$altoSax"), second.programChanges(), "Port 2's device")
+        assertEquals("programChange ch=0 program=$piano", first.programChanges().last(), "Port 1's device")
+        assertEquals("programChange ch=0 program=$altoSax", second.programChanges().last(), "Port 2's device")
+        assertTrue(
+            first.programChanges().none { it.endsWith("program=$altoSax") },
+            "Port 1's device should never be told about port 2's program",
+        )
     }
 
     @Test
     @Spec("midi.ports.playback.external")
     fun `a single device plays every MIDI port on its own 16 channels`() {
-        val device = NoOpMidiDevice()
+        val device = RecordingMidiDevice()
 
-        seekPartWay(MidiFixtures.twoPorts(first = piano, second = altoSax), MidiPorts.of(device))
+        seekPartWay(MidiFixtures.twoPorts(first = piano, second = altoSax), device)
 
         assertEquals(
-            listOf("programChange ch=0 program=$altoSax"),
-            device.programChanges(),
+            "programChange ch=0 program=$altoSax",
+            device.programChanges().last(),
             "Both ports' channel 1 is the device's channel 1, so the last program change on either is in effect",
         )
     }
@@ -81,20 +86,14 @@ class MultiPortPlaybackTest {
         assertTrue(ports.devices.all { it is GervillMidiDevice })
     }
 
-    /** Plays [file] on [ports] from part way through, which sends each channel's state to its port's device. */
-    private fun seekPartWay(file: TimeBasedSequence, ports: MidiPorts) {
-        val sequencer = JwSequencerImpl().apply {
-            open(ports)
-            sequence = file
-        }
-        try {
-            val chased = CountDownLatch(1)
-            sequencer.setPosition(1.seconds, start = false) { chased.countDown() }
-            assertTrue(chased.await(10, TimeUnit.SECONDS), "The sequencer never finished seeking")
-        } finally {
-            sequencer.close()
-        }
+    /** Plays [file] on [devices] (port `n` on device `n % size`) from part way through, which catches each up. */
+    private fun seekPartWay(file: TimeBasedSequence, vararg devices: RecordingMidiDevice) {
+        val transport = transportOn(file, *devices)
+        transport.step(FRAME)
+        transport.seek(1.seconds)
+        transport.step(FRAME)
+        transport.close()
     }
 
-    private fun NoOpMidiDevice.programChanges() = messages.filter { it.startsWith("programChange") }
+    private fun RecordingMidiDevice.programChanges() = messages.filter { it.startsWith("programChange") }
 }

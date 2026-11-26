@@ -55,7 +55,11 @@ class RecordingInputTest {
                 after >= before && after - before < 5.seconds,
                 "Seek keys moved a recording's clock from $before to $after"
             )
-            assertTrue(performance.sequencer.seeks.isEmpty(), "A recording was asked to seek")
+            // A pause or a seek would have silenced the output first.
+            assertTrue(
+                performance.output.messages.none { it.endsWith("controller=120 value=0") },
+                "A recording's transport was paused or asked to seek",
+            )
             performance.throwIfEngineFailed()
         }
     }

@@ -57,7 +57,7 @@ fun StandardMidiFile.eventsInPlayOrder(): List<Event> = tracks.flatMap { it.even
  *
  * Track names and other events that belong to a particular track stay in that track, and the moved events keep the
  * MIDI port they were sent to. Events after the last note are dropped: once the notes are over there is nothing left
- * to hear, and the sequencer silences every note when it stops.
+ * to hear, and the transport silences every note when it stops.
  *
  * A file with no notes, or no silence to trim, is returned as it is.
  */

@@ -26,7 +26,7 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.manager.LoadingProgressManager
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
-import org.wysko.midis2jam2.midi.system.JwSequencer
+import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.util.logger
 import org.wysko.midis2jam2.world.background.BackgroundController
@@ -39,7 +39,7 @@ class AndroidPerformanceManager(
     fileName: String,
     val midiFile: TimeBasedSequence,
     val onClose: () -> Unit,
-    val sequencer: JwSequencer,
+    val transport: Transport,
     config: PerformanceConfig,
 ) : PerformanceManager(midiFile, fileName, config) {
     override val onLoadingProgress: (Float) -> Unit = {
@@ -76,10 +76,7 @@ class AndroidPerformanceManager(
 
     override fun cleanup() {
         logger().debug("Cleaning up...")
-        sequencer.run {
-            stop()
-            close()
-        }
+        transport.close()
         onClose()
         logger().debug("Cleanup complete")
     }

@@ -25,8 +25,13 @@ import org.wysko.midis2jam2.di.applicationModule
 import org.wysko.midis2jam2.di.midiSystemModule
 import org.wysko.midis2jam2.di.systemModule
 import org.wysko.midis2jam2.di.uiModule
-import org.wysko.midis2jam2.midi.system.SilentSequencer
 import org.wysko.midis2jam2.midi.portCount
+import org.wysko.midis2jam2.midi.system.MidiDevice
+import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
+import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
+import org.wysko.midis2jam2.midi.transport.TransportOptions
+import org.wysko.midis2jam2.midi.transport.prepareAtOnce
 import org.wysko.midis2jam2.midi.toPerformanceSequence
 import org.wysko.midis2jam2.record.OfflineSynthesizer
 import org.wysko.midis2jam2.record.RecordOptions
@@ -78,10 +83,11 @@ private fun launchRecording(
         protocol.send(RendererMessage.error("The synthesizer couldn't be started for recording.", t.stackTraceToString()))
         return
     }
-    val sequencer = SilentSequencer().apply {
-        open(synthesizer.ports)
-        this.sequence = sequence
-    }
+    // The offline synthesizer plays the song itself, so the recording's transport only keeps its time, silently, a
+    // frame at a time; the synthesizer is prepared as the transport would prepare a device, ahead of the song.
+    synthesizer.ports.prepareAtOnce(DevicePreparationSettings.from(bundle.config.settings))
+    val transport =
+        FrameSteppedTransport(sequence, MidiPorts.of(SilentMidiDevice), TransportOptions(startsPaused = true))
     // The recording's outcome is only known once the engine has shut down, after the application says it's finished.
     val outcome = CountDownLatch(1)
     val listener = object : RecordingListener {
@@ -115,9 +121,8 @@ private fun launchRecording(
         midiFile.name,
         bundle.config,
         { latch.countDown() },
-        sequencer,
+        transport,
         synthesizer = null,
-        midiPorts = synthesizer.ports,
         recording = Midis2jam2Application.Recording(options, synthesizer, listener),
     )
     watchParentCommands { application.stop() }
@@ -150,9 +155,8 @@ private fun launchApplication(
                 latch.countDown()
                 protocol.send(RendererMessage.finish())
             },
-            sequencer,
+            transport!!,
             synthesizer,
-            midiPorts
         )
         watchParentCommands { application.stop() }
         application.execute()
@@ -181,7 +185,6 @@ private fun launchQueueApplication(
             bundle.config,
             onTrackStart = { trackIndex -> protocol.send(RendererMessage.queueTrackStart(trackIndex)) },
             { protocol.send(RendererMessage.finish()) },
-            sequencer,
             synthesizer,
             midiPorts
         )
@@ -191,6 +194,22 @@ private fun launchQueueApplication(
             start()
         }
     }
+}
+
+/** Plays nothing: for a recording's transport, which keeps the time while the offline synthesizer makes the sound. */
+private object SilentMidiDevice : MidiDevice {
+    override val name: String = "Silent"
+
+    override fun open() = Unit
+    override fun close() = Unit
+    override fun sendNoteOnMessage(channel: Int, note: Int, velocity: Int) = Unit
+    override fun sendNoteOffMessage(channel: Int, note: Int) = Unit
+    override fun sendControlChangeMessage(channel: Int, controller: Int, value: Int) = Unit
+    override fun sendProgramChangeMessage(channel: Int, program: Int) = Unit
+    override fun sendPitchBendMessage(channel: Int, pitch: Int) = Unit
+    override fun sendChannelPressureMessage(channel: Int, pressure: Int) = Unit
+    override fun sendPolyphonicPressureMessage(channel: Int, note: Int, pressure: Int) = Unit
+    override fun sendData(data: ByteArray) = Unit
 }
 
 private fun BufferedWriter.send(message: RendererMessage) {
