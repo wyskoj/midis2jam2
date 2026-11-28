@@ -21,6 +21,7 @@ import com.jme3.font.BitmapFont
 import com.jme3.font.BitmapText
 import com.jme3.font.Rectangle
 import com.jme3.math.ColorRGBA
+import com.jme3.scene.Spatial
 import org.wysko.kmidi.midi.event.MetaEvent
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.algorithmic.EventCollector
@@ -28,6 +29,7 @@ import org.wysko.midis2jam2.util.NumberSmoother
 import org.wysko.midis2jam2.util.plusAssign
 import org.wysko.midis2jam2.world.font.resolveBitmapFont
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -235,9 +237,28 @@ class LyricController(private val context: PerformanceManager, private val event
             val scale = layout.scale.ease(if (slot == Slot.Sung || slot == Slot.Current) 1f else UPCOMING_LINE_SCALE)
             val alpha = layout.alpha.ease(if (slot == Slot.Current || slot == Slot.Upcoming) 1f else 0f)
 
+            // Each of these makes jME lay the whole text out again, so a line is only touched when it changed.
+            // The current line is reset to its base colour every frame, since the highlight recolours it; a
+            // line that was current last frame is reset once more, so the highlight doesn't stay on it.
             (baseSize * scale).let { if (abs(text.size - it) > SIZE_EPSILON) text.size = it }
-            text.color = text.color.clone().setAlpha(alpha * opacity.value)
-            text.setBox(Rectangle(0f, top, camera.width.toFloat(), 100f))
+            val faded = alpha * opacity.value
+            val alphaStep = (faded * ALPHA_STEPS).roundToInt()
+            val isCurrent = slot == Slot.Current
+            if (isCurrent || layout.wasHighlighted || alphaStep != layout.appliedAlphaStep) {
+                text.color = text.color.clone().setAlpha(faded)
+                layout.appliedAlphaStep = alphaStep
+            }
+            layout.wasHighlighted = isCurrent
+            // A line that can't be seen isn't drawn at all.
+            text.cullHint = if (alphaStep == 0 && !isCurrent) Spatial.CullHint.Always else Spatial.CullHint.Inherit
+
+            val topStep = (top * TOP_STEPS).roundToInt()
+            val width = camera.width
+            if (topStep != layout.appliedTopStep || width != layout.appliedWidth) {
+                text.setBox(Rectangle(0f, top, width.toFloat(), 100f))
+                layout.appliedTopStep = topStep
+                layout.appliedWidth = width
+            }
         }
     }
 
@@ -256,11 +277,18 @@ class LyricController(private val context: PerformanceManager, private val event
         Waiting,
     }
 
-    /** A line's position, size (as a multiple of the lyrics size) and opacity, each eased toward its target. */
+    /**
+     * A line's position, size (as a multiple of the lyrics size) and opacity, each eased toward its target, and
+     * what was last applied to its text (NaN until something has been).
+     */
     private class LineLayout(initialTop: Float) {
         val top = NumberSmoother(initialTop, 10.0)
         val scale = NumberSmoother(UPCOMING_LINE_SCALE, 10.0)
         val alpha = NumberSmoother(0f, 10.0)
+        var appliedTopStep = Int.MIN_VALUE
+        var appliedWidth = -1
+        var appliedAlphaStep = -1
+        var wasHighlighted = false
     }
 
     private fun calculateVisibility(time: Duration) {
@@ -324,6 +352,12 @@ private const val UPCOMING_LINE_GAP = 0.15f
 
 /** The smallest change in a line's size worth laying its text out again for. */
 private const val SIZE_EPSILON = 0.01f
+
+/** A line's opacity is applied in these many steps (an 8-bit colour channel's), so an unseen change isn't. */
+private const val ALPHA_STEPS = 255f
+
+/** A line's position is applied in steps of a tenth of a pixel, so a move too small to see isn't. */
+private const val TOP_STEPS = 10f
 
 /**
  * A gap between lines longer than this is a break between stanzas: the display fades out during it, and the
