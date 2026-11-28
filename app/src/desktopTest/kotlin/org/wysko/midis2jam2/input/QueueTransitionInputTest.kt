@@ -31,14 +31,15 @@ import org.wysko.midis2jam2.testing.Spec
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 /**
- * Checks that the camera keys still work after the queue moves on to its next song.
+ * Checks that the camera keys still work after the queue moves on to its next song, through the session's real swap
+ * (the first song plays out).
  *
- * The queue tears down one song's managers and attaches a fresh set for the next. The free
+ * The queue tears down one song (its managers and its performance) and builds the next. The free
  * camera is a sub-state of the camera manager, so it is cleaned up a frame after everything
  * else, by which time the next song's actions manager has already bound the keys again. When
  * the free camera deleted those bindings on its way out, `` ` `` and 1-6 did nothing from the
@@ -49,11 +50,12 @@ class QueueTransitionInputTest {
     @Test
     fun `the camera keys still move the camera on the second song of a queue`() {
         val settings = AppSettings().withCamera { copy(isSmoothFreecam = false) }
-        HeadlessPerformance.start(MidiFixtures.singleProgram(program = 0), settings = settings).use { performance ->
+        val queue = listOf(MidiFixtures.singleProgram(program = 0), MidiFixtures.singleProgram(program = 0))
+        HeadlessPerformance.start(queue, settings = settings).use { performance ->
             val input = InputHarness(performance)
             input.frames(SETTLE_FRAMES)
 
-            performance.startNextQueuedTrack()
+            performance.playOutSong()
             input.frames(SETTLE_FRAMES)
 
             // The new free camera starts on category 1, so visit the others first: each key then
@@ -74,17 +76,17 @@ class QueueTransitionInputTest {
     @Spec("playback.queue.next-starts-at-intro")
     fun `the next song of a queue starts playing from the beginning of its intro`() {
         val sequence = MidiFixtures.longSong()
-        HeadlessPerformance.start(sequence).use { performance ->
+        HeadlessPerformance.start(listOf(MidiFixtures.singleProgram(program = 0), sequence)).use { performance ->
             val input = InputHarness(performance)
             input.frames(SETTLE_FRAMES)
             val first = playbackOf(performance)
-            performance.onEngineThread { first.seek(30.seconds) }
 
-            performance.startNextQueuedTrack()
+            performance.playOutSong()
 
             val next = playbackOf(performance)
             val time = performance.onEngineThread { next.time }
             assertTrue(next !== first, "The next song should get its own playback manager")
+            assertSame(next, performance.performance.playback, "The next song's playback should be its performance's")
             assertTrue(next.isPlaying, "The next song should start playing")
             assertEquals(sequence.duration, next.duration, "The next song should be the one loaded")
             assertTrue(
@@ -98,7 +100,7 @@ class QueueTransitionInputTest {
 
     private companion object {
         fun playbackOf(performance: HeadlessPerformance): PlaybackManager = assertNotNull(
-            performance.app.stateManager.getState(PlaybackManager::class.java),
+            performance.onEngineThread { performance.app.stateManager.getState(PlaybackManager::class.java) },
             "No playback manager was attached"
         )
 

@@ -33,10 +33,19 @@ data class RendererMessage(
         const val RECORD_PROGRESS: String = "RecordProgress"
         const val RECORD_FINISHED: String = "RecordFinished"
         const val RECORD_CANCELLED: String = "RecordCancelled"
+        const val FINISH: String = "Finish"
+        const val ERROR: String = "Error"
+        const val WARNING: String = "Warning"
+        const val TRACK_START: String = "QueueTrackStart"
 
-        fun finish() = RendererMessage("Finish")
-        fun error(message: String, stackTrace: String) = RendererMessage("Error", message, stackTrace)
-        fun queueTrackStart(trackIndex: Int) = RendererMessage("QueueTrackStart", trackIndex = trackIndex)
+        fun finish() = RendererMessage(FINISH)
+        fun error(message: String, stackTrace: String) = RendererMessage(ERROR, message, stackTrace)
+
+        /** Something went wrong that doesn't stop the run (or a recording): it goes in the error log, nothing more. */
+        fun warning(message: String, stackTrace: String) = RendererMessage(WARNING, message, stackTrace)
+
+        /** The song at [trackIndex] in the files the renderer was given has started: a single file's too. */
+        fun queueTrackStart(trackIndex: Int) = RendererMessage(TRACK_START, trackIndex = trackIndex)
 
         fun recordProgress(framesCaptured: Long, expectedFrames: Long) =
             RendererMessage(RECORD_PROGRESS, framesCaptured = framesCaptured, expectedFrames = expectedFrames)

@@ -22,6 +22,7 @@ import android.opengl.GLSurfaceView
 import android.view.GestureDetector
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import com.jme3.system.SystemListener
 import com.jme3.system.android.JmeAndroidSystem
 import com.jme3.system.android.OGLESContext
@@ -46,7 +47,7 @@ private fun renderScale(width: Int, height: Int): Float =
 
 class Midis2jam2Harness(
     context: Context,
-    private val onFinish: () -> Unit,
+    onFinish: () -> Unit,
 ) :
     SystemListener {
     private val app: Midis2jam2Application =
@@ -71,6 +72,13 @@ class Midis2jam2Harness(
             val scale = renderScale(right - left, bottom - top)
             view.holder.setFixedSize(((right - left) * scale).roundToInt(), ((bottom - top) * scale).roundToInt())
         }
+        // The view stops its render thread, and waits for it to exit, as it comes off the window (before these listeners
+        // are told), and the engine never hears of it, so this is where the run learns that no frame will come again.
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+
+            override fun onViewDetachedFromWindow(v: View) = app.renderThreadEnded()
+        })
         app.registerCameraStateListener(object : CameraStateListener {
             override fun onFreeCameraEnabled() {
                 _isAutoCamActive.value = false
@@ -101,9 +109,9 @@ class Midis2jam2Harness(
         app.update()
     }
 
+    /** Ends the run; once it has, the app's finished report calls `onFinish`. */
     override fun requestClose(esc: Boolean) {
-        app.stop()
-        onFinish()
+        app.requestClose(esc)
     }
 
     override fun gainFocus() {
@@ -116,12 +124,16 @@ class Midis2jam2Harness(
         view.clearFocus()
     }
 
+    /**
+     * This replaces the context's listener, so the app would never hear of an engine failure: it is passed on, and the
+     * app reports it and ends the run.
+     */
     override fun handleError(errorMsg: String?, t: Throwable?) {
-        logger().error("Midis2jam2Harness: handleError() called with message: $errorMsg", t)
+        app.handleError(errorMsg, t)
     }
 
+    /** The engine's last call, after its last frame: the app ends the run, if it hasn't ended, and lets go. */
     override fun destroy() {
-        app.stop()
         app.destroy()
     }
 
@@ -129,6 +141,10 @@ class Midis2jam2Harness(
         shutdown()
     }
 
+    /**
+     * Leaves the performance, from the UI thread: cancels the gestures still pending (which would otherwise reach a
+     * stopped engine), and ends the run.
+     */
     fun shutdown() {
         if (!isShuttingDown.compareAndSet(false, true)) return
         cancelPendingGestureCallbacks()

@@ -19,9 +19,9 @@ package org.wysko.midis2jam2.manager.camera
 
 import com.jme3.app.Application
 import org.wysko.midis2jam2.AndroidOrbitingCamera
-import org.wysko.midis2jam2.manager.performanceConfig
+import org.wysko.midis2jam2.manager.PerformanceManager
 
-class AndroidCameraManager : CameraManager() {
+class AndroidCameraManager(context: PerformanceManager) : CameraManager(context) {
     private val orbitingCamera: AndroidOrbitingCamera
         get() = cameraPlugins.find { it is AndroidOrbitingCamera } as AndroidOrbitingCamera
 
@@ -29,11 +29,11 @@ class AndroidCameraManager : CameraManager() {
 
     override fun initialize(app: Application) {
         super.initialize(app)
-        ignoreInput = app.performanceConfig.settings.controlsSettings.isDisableTouchInput
+        ignoreInput = context.config.settings.controlsSettings.isDisableTouchInput
     }
 
     override fun getDeviceCameraPlugin(): CameraPlugin {
-        return AndroidOrbitingCamera()
+        return AndroidOrbitingCamera(context)
     }
 
     override fun getDeviceCameraActions(): Array<String> {

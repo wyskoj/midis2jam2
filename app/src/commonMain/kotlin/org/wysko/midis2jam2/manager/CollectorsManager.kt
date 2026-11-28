@@ -17,23 +17,33 @@
 
 package org.wysko.midis2jam2.manager
 
-import com.jme3.app.SimpleApplication
 import org.wysko.midis2jam2.instrument.algorithmic.Collector
 import kotlin.time.Duration
 
-class CollectorsManager : BaseManager() {
+/**
+ * The collector registry of one song: every [Collector] its band and displays read the song through, so that they can
+ * all be moved to a new time together when the playback seeks or loops.
+ *
+ * One is made for each song and held by its [PerformanceManager] ([PerformanceManager.collectors]); collectors join it
+ * with [registerCollector].
+ */
+class CollectorsManager {
     private val collectors: MutableList<Collector<*>> = mutableListOf()
 
+    /** Adds [collector], to be moved with the others from now on. */
+    fun register(collector: Collector<*>) {
+        collectors += collector
+    }
+
+    /** Moves every collector to [time]. */
     fun seek(time: Duration) {
         collectors.forEach { it.seek(time) }
     }
 
     companion object {
-        val SimpleApplication.collectorsManager: CollectorsManager
-            get() = stateManager.getState(CollectorsManager::class.java)
-
+        /** Adds [collector] to this performance's [collectors][PerformanceManager.collectors]. */
         fun PerformanceManager.registerCollector(collector: Collector<*>) {
-            app.stateManager.getState(CollectorsManager::class.java).collectors += collector
+            this.collectors.register(collector)
         }
     }
 }

@@ -18,14 +18,12 @@
 package org.wysko.midis2jam2.manager
 
 import com.jme3.app.Application
-import com.jme3.app.SimpleApplication
 import com.jme3.input.controls.ActionListener
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_PLAY
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_RESTART
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_SEEK_BACKWARD
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_SEEK_FORWARD
-import org.wysko.midis2jam2.manager.CollectorsManager.Companion.collectorsManager
 import org.wysko.midis2jam2.manager.PlaybackManager.SeekDirection.Backward
 import org.wysko.midis2jam2.manager.PlaybackManager.SeekDirection.Forward
 import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
@@ -53,14 +51,16 @@ internal val OUTRO = 3.0.seconds
  * When the transport reaches the end of the outro, [onPlaybackComplete] is called, or without one the application
  * stops. A looping transport goes back to the start of the intro by itself instead.
  *
- * The keys (play/pause, seek, restart) are only listened to if [isInteractive].
+ * The keys (play/pause, seek, restart) are only listened to if [isInteractive]. It only plays, pauses and seeks for the
+ * user; it never closes the transport, nor pauses it when it goes.
  */
 class PlaybackManager(
-    private val sequence: TimeBasedSequence,
+    context: PerformanceManager,
+    val sequence: TimeBasedSequence,
     private val transport: Transport,
     private val onPlaybackComplete: (() -> Unit)? = null,
     private val isInteractive: Boolean = true,
-) : BaseManager(), ActionListener {
+) : BaseManager(context), ActionListener {
     val duration: Duration = sequence.duration
 
     /** Where the band is in the performance on this frame: the transport's position, read once a frame. */
@@ -92,7 +92,7 @@ class PlaybackManager(
     /**
      * Starts a frame of [tpf]: moves a [FrameSteppedTransport] on by it, starts the transport once the band has been
      * drawn, and reads the [time] for the frame. It must come before anything that reads the time this frame, so the
-     * performance calls it first thing in its update ([startPlaybackFrame]).
+     * performance calls it first thing in its update.
      */
     fun startFrame(tpf: Float) {
         (transport as? FrameSteppedTransport)?.step(tpf.toDouble().seconds)
@@ -104,7 +104,7 @@ class PlaybackManager(
         val previous = time
         time = transport.bandPosition
         // Only a loop moves the transport back by itself: seeks are made here, and set the time they land on at once.
-        if (time < previous) app.collectorsManager.seek(time)
+        if (time < previous) context.collectors.seek(time)
     }
 
     /** Ends the performance once the transport has reached the end of the outro, after the rest of the frame. */
@@ -120,12 +120,12 @@ class PlaybackManager(
     fun seek(time: Duration) {
         transport.seek(time + transport.visualOffset)
         this.time = transport.bandPosition
-        app.collectorsManager.seek(this.time)
+        context.collectors.seek(this.time)
     }
 
+    /** Stops listening to the keys. The transport is left as it is: whoever made it pauses, swaps or closes it. */
     override fun cleanup(app: Application?) {
         app?.inputManager?.removeListener(this)
-        transport.pause()
     }
 
     override fun onAction(name: String, isPressed: Boolean, tpf: Float) {
@@ -148,23 +148,6 @@ class PlaybackManager(
             Forward -> seek(time + 10.seconds)
             Backward -> seek((time - 10.seconds).coerceAtLeast(ZERO))
         }
-    }
-
-    companion object {
-        /**
-         * [Starts the frame][startFrame] of [tpf] on this application's playback, if it has one that is running. The
-         * performance calls this before anything else in the frame reads the time.
-         */
-        fun SimpleApplication.startPlaybackFrame(tpf: Float) {
-            stateManager.getState(PlaybackManager::class.java)
-                ?.takeIf { it.isInitialized && it.isEnabled }
-                ?.startFrame(tpf)
-        }
-
-        val SimpleApplication.time: Duration
-            get() = stateManager.getState(PlaybackManager::class.java).time
-        val SimpleApplication.sequence: TimeBasedSequence
-            get() = stateManager.getState(PlaybackManager::class.java).sequence
     }
 
     enum class SeekDirection {

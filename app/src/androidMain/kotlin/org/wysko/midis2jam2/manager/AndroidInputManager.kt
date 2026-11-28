@@ -17,22 +17,15 @@
 
 package org.wysko.midis2jam2.manager
 
-import com.jme3.app.Application
 import org.wysko.midis2jam2.Midis2jam2Action
 import org.wysko.midis2jam2.manager.camera.AndroidCameraManager
-import org.wysko.midis2jam2.manager.camera.CameraManager
-import org.wysko.midis2jam2.util.state
 
-class AndroidInputManager : BaseManager() {
-    private lateinit var cameraManager: AndroidCameraManager
-    private lateinit var playbackManager: PlaybackManager
+class AndroidInputManager(context: PerformanceManager) : BaseManager(context) {
+    private val cameraManager: AndroidCameraManager
+        get() = context.camera as AndroidCameraManager
+    private val playbackManager: PlaybackManager
+        get() = context.playback
     private var playbackStateListener: ((Boolean) -> Unit)? = null
-
-    override fun initialize(app: Application) {
-        super.initialize(app)
-        cameraManager = app.state<CameraManager>() as AndroidCameraManager
-        playbackManager = app.state<PlaybackManager>()!!
-    }
 
     fun registerPlaybackStateListener(listener: (Boolean) -> Unit) {
         playbackStateListener = listener

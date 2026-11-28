@@ -25,7 +25,7 @@ import com.jme3.renderer.queue.RenderQueue
 import com.jme3.scene.Node
 import org.wysko.midis2jam2.manager.PerformanceManager
 
-class StageManager : BaseManager() {
+class StageManager(context: PerformanceManager) : BaseManager(context) {
     val stageNode: Node = Node()
 
     override fun initialize(app: Application) {
@@ -45,6 +45,6 @@ class StageManager : BaseManager() {
 
     companion object {
         val PerformanceManager.stageManager: StageManager
-            get() = app.stateManager.getState(StageManager::class.java)
+            get() = stage
     }
 }

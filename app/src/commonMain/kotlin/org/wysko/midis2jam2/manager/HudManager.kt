@@ -26,7 +26,6 @@ import com.jme3.math.ColorRGBA
 import com.jme3.font.Rectangle
 import com.jme3.scene.Node
 import com.jme3.scene.Spatial
-import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
 import org.wysko.midis2jam2.util.loc
 import org.wysko.midis2jam2.util.scale
 import org.wysko.midis2jam2.util.v3
@@ -42,14 +41,12 @@ private const val MAXIMUM_FILLBAR_SCALE = (FILLBAR_BOX_WIDTH - (FILLBAR_LOCATION
 /** The base pixel size `Assets/Fonts/Inter_24.fnt` (and any dynamic atlas standing in for it) is rendered at. */
 private const val HUD_FONT_BASE_SIZE = 24
 
-class HudManager : BaseManager() {
-    private var fadeManager: FadeManager? = null
+class HudManager(context: PerformanceManager) : BaseManager(context) {
     private lateinit var root: Node
     private lateinit var fillbar: Sprite
 
     override fun initialize(app: Application) {
         super.initialize(app)
-        fadeManager = application.stateManager.getState(FadeManager::class.java)
 
         val fillbarBox = loadSprite(Textures.Interface.SongFillbarBox.path).apply {
             loc = v3(0, 0, -10)
@@ -79,13 +76,12 @@ class HudManager : BaseManager() {
 
     override fun update(tpf: Float) {
         super.update(tpf)
-        val scale = (MAXIMUM_FILLBAR_SCALE * (app.time / context.sequence.duration).coerceIn(0.0..1.0)).toFloat()
+        val scale = (MAXIMUM_FILLBAR_SCALE * (context.time / context.sequence.duration).coerceIn(0.0..1.0)).toFloat()
         fillbar.scale = v3(scale, VERTICAL_FILLBAR_SCALE, 1f)
 
-        fadeManager?.let { fadeManager ->
-            root.children.forEach {
-                setSpriteOpacity(it, fadeManager.fadeValue)
-            }
+        val fadeValue = context.fade.fadeValue
+        root.children.forEach {
+            setSpriteOpacity(it, fadeValue)
         }
     }
 

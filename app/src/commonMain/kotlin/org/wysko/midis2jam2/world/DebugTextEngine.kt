@@ -30,7 +30,6 @@ import midis2jam2.app.generated.resources.build_version
 import midis2jam2.app.generated.resources.build_version_code
 import org.jetbrains.compose.resources.getString
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.manager.camera.cinematic.CinematicCamPlugin
 import org.wysko.midis2jam2.util.wrap
 
 internal expect fun getGlRendererInfo(): String
@@ -71,7 +70,7 @@ class DebugTextEngine(private val context: PerformanceManager) {
 
     /** What the cinematic camera is filming and why, while it has the camera. */
     private fun cinematicSection(): List<Pair<String, List<String>>> {
-        val cinematic = context.app.stateManager.getState(CinematicCamPlugin::class.java)
+        val cinematic = context.camera.cinematic
         return if (cinematic?.isEnabled == true) listOf("Camera" to listOf(cinematic.describe())) else emptyList()
     }
 

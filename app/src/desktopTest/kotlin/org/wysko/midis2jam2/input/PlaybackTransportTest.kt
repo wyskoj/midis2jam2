@@ -17,16 +17,18 @@
 
 package org.wysko.midis2jam2.input
 
+import com.jme3.app.state.AbstractAppState
 import com.jme3.input.KeyInput
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.domain.settings.AppSettings.PlaybackSettings.MidiSpecificationResetSettings.MidiSpecification
+import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.instrument.algorithmic.Collector
 import org.wysko.midis2jam2.manager.CollectorsManager.Companion.registerCollector
 import org.wysko.midis2jam2.manager.INTRO
 import org.wysko.midis2jam2.manager.OUTRO
+import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.PlaybackManager
-import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
 import org.wysko.midis2jam2.testing.HeadlessPerformance
 import org.wysko.midis2jam2.testing.InputHarness
 import org.wysko.midis2jam2.testing.MidiFixtures
@@ -39,6 +41,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration
@@ -145,24 +149,66 @@ class PlaybackTransportTest {
         }
     }
 
+    /**
+     * The performance ticks the band itself here, as it does on screen, and a [TickProbe] joins the band to hear what
+     * it is ticked with. Each frame, that should be the frame's reading of the transport: read before anything ticks,
+     * not left over from the frame before (as it would be if the playback read it in its own update, after the band).
+     */
     @Test
-    fun `on every frame the band is drawn at that frame's time, not the time of the frame before`() {
-        HeadlessPerformance.start(MidiFixtures.longSong(), fixedStepFps = FIXED_FPS).use { performance ->
+    fun `on every frame the band is ticked with the time read from the transport at the start of that frame`() {
+        val song = MidiFixtures.longSong()
+        HeadlessPerformance.start(song, fixedStepFps = FIXED_FPS, ticksInstruments = true).use { performance ->
+            val frames = performance.onEngineThread {
+                val probe = TickProbe(performance.performance)
+                joinBand(performance.performance, probe)
+                FrameTicks(probe, performance.performance.playback).also(performance.app.stateManager::attach)
+            }
             performance.awaitFrames(FIXED_FPS)
-            val band = performance.bandTimeOnEachFrame
-            val frame = performance.timeOnEachFrame
-            val frames = minOf(band.size, frame.size)
+            val ticks = performance.onEngineThread { frames.ticks.toList() }
 
             assertTrue(
-                frame.take(frames).distinct().size > FIXED_FPS / 2,
-                "The clock should have started moving, but read $frame",
+                ticks.map { (_, read) -> read }.distinct().size > FIXED_FPS / 2,
+                "The clock should have started moving, but read ${ticks.map { (_, read) -> read }}",
             )
-            assertEquals(
-                frame.take(frames),
-                band.take(frames),
-                "The transport's position is read once a frame, and every part of the performance should see that " +
-                    "frame's reading, but the band (updated before the playback manager) got these times instead",
-            )
+            ticks.forEachIndexed { frame, (ticked, read) ->
+                assertEquals(
+                    read,
+                    ticked,
+                    "On frame $frame the transport read $read, and the band should have been ticked with that",
+                )
+            }
+        }
+    }
+
+    /** An instrument that plays nothing, and keeps the time it was last ticked with. */
+    private class TickProbe(context: PerformanceManager) : Instrument(context) {
+        var lastTicked: Duration? = null
+
+        override fun tick(time: Duration, delta: Duration) {
+            lastTicked = time
+        }
+
+        override fun calculateVisibility(time: Duration): Boolean = false
+    }
+
+    /** After each frame, records what [probe] was ticked with (null if it wasn't) and the time [playback] read. */
+    private class FrameTicks(private val probe: TickProbe, private val playback: PlaybackManager) : AbstractAppState() {
+        val ticks = mutableListOf<Pair<Duration?, Duration>>()
+
+        override fun postRender() {
+            ticks += probe.lastTicked to playback.time
+            probe.lastTicked = null
+        }
+    }
+
+    /**
+     * Adds [instrument] to [performance]'s band, which the instrument assignment builds from the song with no way in
+     * for a test's own instrument; so it is set by reflection, between frames.
+     */
+    private fun joinBand(performance: PerformanceManager, instrument: Instrument) {
+        PerformanceManager::class.java.getDeclaredField("band").apply {
+            isAccessible = true
+            set(performance, performance.instruments + instrument)
         }
     }
 
@@ -177,7 +223,7 @@ class PlaybackTransportTest {
     ): List<Pair<Duration, Duration>> = List(5) {
         input.frames(2)
         performance.onEngineThread {
-            assertEquals(playback.time, performance.app.time, "The instruments should get the playback's time")
+            assertEquals(playback.time, performance.performance.time, "The instruments should get the playback's time")
             playback.time to performance.transport.position
         }
     }
@@ -226,18 +272,29 @@ class PlaybackTransportTest {
                 copy(isSendSpecificationResetMessage = true, midiSpecification = MidiSpecification.GeneralStandard)
             }
             .withSynthesizer { copy(isUseReverb = false) }
-        withPlayback(MidiFixtures.longSong(), settings) { performance, input, _ ->
-            val next = MidiFixtures.singleProgram(program = ORGAN)
-            // Paused, so nothing more of the first song is sent; the next song plays all the same.
-            input.tap(KeyInput.KEY_SPACE)
-            performance.output.clear()
+        val next = MidiFixtures.singleProgram(program = ORGAN)
+        val queue = listOf(MidiFixtures.longSong(), next)
+        HeadlessPerformance.start(queue, settings, fixedStepFps = FIXED_FPS).use { performance ->
+            val input = InputHarness(performance)
+            input.frames(SETTLE_FRAMES)
+            val transport = performance.transport
+            val first = performance.performance
 
-            performance.startNextQueuedTrack(next)
-            val playback = assertNotNull(performance.app.stateManager.getState(PlaybackManager::class.java))
+            // Into the first song's outro, where nothing more of it is sent once its catch-up has gone out; then the
+            // outro plays out and the queue moves on by itself.
+            performance.onEngineThread { first.playback.seek(first.playback.duration + OUTRO - 1.seconds) }
+            input.framesUntil("the first song should have caught up after the seek") {
+                performance.onEngineThread { !performance.transport.isSettling }
+            }
+            performance.onEngineThread { performance.output.clear() }
             input.framesUntil("the next song's first note should be sent") {
                 performance.output.messages.any { it.startsWith("noteOn") }
             }
 
+            val playback = performance.performance.playback
+            assertNotSame(first, performance.performance, "The next song should be played on a performance of its own")
+            assertEquals(listOf(0, 1), performance.startedSongs, "The next song's start should be reported")
+            assertSame(transport, performance.transport, "The queue should play every song on its one transport")
             assertTrue(performance.output.isOpen, "The queue should keep the MIDI device open between songs")
             assertEquals(0, performance.output.closeCount, "The queue should not close the MIDI device between songs")
             assertEquals(next.duration, performance.onEngineThread { performance.transport.duration })
@@ -261,6 +318,7 @@ class PlaybackTransportTest {
                 sent.lastOrNull { it.message.startsWith("programChange") }?.message,
                 "The next song's own events should be the ones sent",
             )
+            performance.throwIfEngineFailed()
         }
     }
 

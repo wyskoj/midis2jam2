@@ -32,7 +32,7 @@ import org.wysko.midis2jam2.util.loc
 import org.wysko.midis2jam2.util.rot
 import org.wysko.midis2jam2.util.v3
 
-class FakeShadowsManager : BaseManager() {
+class FakeShadowsManager(context: PerformanceManager) : BaseManager(context) {
     private lateinit var keyboardShadow: Spatial
     private lateinit var harpShadows: List<Spatial>
     private lateinit var guitarShadows: List<Spatial>

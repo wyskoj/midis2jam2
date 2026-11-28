@@ -97,7 +97,7 @@ class FrettingDebugOverlay(
 
     /** Shows or hides the readout per [FrettingDebugManager], and refreshes it for [time] when shown. */
     fun update(time: Duration) {
-        val visible = context.app.stateManager.getState(FrettingDebugManager::class.java)?.isReadoutVisible == true
+        val visible = context.frettingDebug?.isReadoutVisible == true
         if (!visible) {
             node.cullHint = Spatial.CullHint.Always
             return

@@ -27,7 +27,6 @@ import com.jme3.scene.Geometry
 import com.jme3.scene.Node
 import com.jme3.scene.shape.Quad
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_DEBUG
-import org.wysko.midis2jam2.manager.camera.cinematic.CinematicCamPlugin
 import org.wysko.midis2jam2.manager.camera.cinematic.CinematicDebugGraph
 import org.wysko.midis2jam2.util.loc
 import org.wysko.midis2jam2.util.v3
@@ -36,7 +35,7 @@ import kotlin.time.DurationUnit
 
 private const val SCREEN_MARGIN = 64
 
-class DebugTextManager : BaseManager(), ActionListener {
+class DebugTextManager(context: PerformanceManager) : BaseManager(context), ActionListener {
     private lateinit var engine: DebugTextEngine
     private lateinit var textView: BitmapText
     private val node = Node()
@@ -74,7 +73,7 @@ class DebugTextManager : BaseManager(), ActionListener {
 
     /** Shows the cinematic camera's analysis as a graph while it has the camera, and moves its playhead. */
     private fun updateCinematicGraph() {
-        val cinematic = app.stateManager.getState(CinematicCamPlugin::class.java)?.takeIf { it.isEnabled }
+        val cinematic = context.camera.cinematic?.takeIf { it.isEnabled }
         val analysis = cinematic?.songAnalysis
         val plan = cinematic?.plan
         if (analysis == null || plan == null) {
@@ -97,7 +96,7 @@ class DebugTextManager : BaseManager(), ActionListener {
             }
             cinematicGraph = graph
         }
-        graph.update(app.stateManager.getState(PlaybackManager::class.java).time.toDouble(DurationUnit.SECONDS))
+        graph.update(context.time.toDouble(DurationUnit.SECONDS))
     }
 
     override fun onAction(name: String?, isPressed: Boolean, tpf: Float) {

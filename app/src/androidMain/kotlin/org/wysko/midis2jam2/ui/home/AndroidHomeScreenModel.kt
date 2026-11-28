@@ -66,6 +66,10 @@ class AndroidHomeScreenModel(
     override val isPlayButtonEnabled: Flow<Boolean>
         get() = flowOf(true)
 
+    /** Play opens the performance screen straight away, which shows the loading itself. */
+    override val isPlayButtonLoading: Flow<Boolean>
+        get() = flowOf(false)
+
     override val soundbanks: Flow<List<PlatformFile>>
         get() = soundbankManager.soundbanks
 

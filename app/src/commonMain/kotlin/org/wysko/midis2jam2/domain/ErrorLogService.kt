@@ -20,6 +20,7 @@ package org.wysko.midis2jam2.domain
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import org.wysko.midis2jam2.session.SessionFailure
 
 class ErrorLogService {
     private val _errors = MutableStateFlow<List<ErrorLogEntry>>(listOf())
@@ -37,6 +38,9 @@ class ErrorLogService {
         _errors.value += newEntry
         _mapIsRead.value += (newEntry to false)
     }
+
+    /** Logs what a performance's session reported as failing: its message, and the stack trace of its cause. */
+    fun addFailure(failure: SessionFailure) = addError(failure.message, failure.cause.stackTraceToString())
 
     fun removeError(entry: ErrorLogEntry) {
         _errors.value -= entry

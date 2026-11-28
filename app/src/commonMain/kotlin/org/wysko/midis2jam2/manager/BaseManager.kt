@@ -20,19 +20,42 @@ package org.wysko.midis2jam2.manager
 import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
 import com.jme3.app.state.BaseAppState
-import org.wysko.midis2jam2.manager.PerformanceManager
 
-abstract class BaseManager() : BaseAppState() {
-    protected lateinit var context: PerformanceManager
-
-    override fun initialize(app: Application) {
-        context = application.stateManager.getState(PerformanceManager::class.java)
-    }
+/**
+ * One concern of a running performance, attached to the engine as an app state.
+ *
+ * **Teardown contract.** A manager, and every sub-state it attaches (the camera plugins, for instance), leaves things
+ * as it found them when it is detached and cleaned up:
+ *
+ * - the children of the root node and of the GUI node,
+ * - the input mappings, and the listeners on them,
+ * - the viewport processors and post-processing filters,
+ * - the attached app states.
+ *
+ * Whatever a manager adds in `initialize` (or `onEnable`), it removes in `cleanup` (or `onDisable`). A manager's
+ * sub-states may be cleaned up a frame after the manager itself, because the engine initialises and cleans up a state
+ * attached from within another's `initialize` on the following update. A song's managers are replaced by the next
+ * song's, so one that forgets leaves something of every song it has played (`SongSwapTeardownTest` enforces this).
+ *
+ * A manager is made with the song's [PerformanceManager] and finds its siblings through it, never by asking the engine
+ * for an app state: the performance holds a reference to each manager the others need.
+ */
+abstract class BaseManager(
+    /** The song's performance, which a manager reaches its siblings and the song's helpers through. */
+    protected val context: PerformanceManager,
+) : BaseAppState() {
+    override fun initialize(app: Application): Unit = Unit
 
     override fun cleanup(app: Application?): Unit = Unit
     override fun onEnable(): Unit = Unit
     override fun onDisable(): Unit = Unit
 
+    /**
+     * The song has played to the end of its outro. Told once, on the render thread, before the song is torn down; a
+     * song torn down before its end (the performance closed, or an error) isn't told, and is only cleaned up.
+     */
+    open fun songFinished(): Unit = Unit
+
     protected val app: SimpleApplication
-        get() = application as SimpleApplication
+        get() = context.app
 }

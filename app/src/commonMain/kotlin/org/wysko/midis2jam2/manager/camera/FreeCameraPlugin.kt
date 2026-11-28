@@ -26,7 +26,7 @@ import com.jme3.renderer.Camera
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_FAST
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_SLOW
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_PLUGIN_FREE
-import org.wysko.midis2jam2.manager.performanceConfig
+import org.wysko.midis2jam2.manager.PerformanceManager
 
 private const val DEFAULT_MOVE_SPEED = 100f
 private const val SLOW_MOVE_SPEED = 10f
@@ -37,7 +37,7 @@ private const val NUM_CATEGORIES = 6
 /** The field of view, in degrees, the free camera is kept within. */
 internal val FOV_VALID_RANGE = 5f..150f
 
-class FreeCameraPlugin(val onCameraInput: () -> Unit = {}) : CameraPlugin(), ActionListener {
+class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Unit = {}) : CameraPlugin(context), ActionListener {
     private val cameraAngleCategories = CameraAngleCategory.categories
     private var category = 1
     private var index = 0
@@ -56,16 +56,16 @@ class FreeCameraPlugin(val onCameraInput: () -> Unit = {}) : CameraPlugin(), Act
         (app as SimpleApplication).flyByCamera.unregisterInput()
         dummyCamera = Camera(app.camera.width, app.camera.height).apply {
             isParallelProjection = false
-            fov = app.performanceConfig.settings.cameraSettings.defaultFieldOfView
+            fov = context.config.settings.cameraSettings.defaultFieldOfView
         }
         dummyFlyByCamera = ExtendedJoystickFlyByCamera(
             dummyCamera,
             onCameraInput,
-            app.performanceConfig.settings.controlsSettings.isGamepadEnabled,
+            context.config.settings.controlsSettings.isGamepadEnabled,
         ).apply {
             registerWithInput(app.inputManager)
             isDragToRotate =
-                !app.performanceConfig.settings.controlsSettings.isLockCursor
+                !context.config.settings.controlsSettings.isLockCursor
             moveSpeed = DEFAULT_MOVE_SPEED
             zoomSpeed = DEFAULT_ZOOM_SPEED
         }
@@ -140,7 +140,7 @@ class FreeCameraPlugin(val onCameraInput: () -> Unit = {}) : CameraPlugin(), Act
      * again.
      */
     private fun handleSpeedModifier(name: String, isPressed: Boolean) {
-        val isSticky = application.performanceConfig.settings.controlsSettings.isSpeedModifierKeysSticky
+        val isSticky = context.config.settings.controlsSettings.isSpeedModifierKeysSticky
 
         activeSpeedModifier = when (isSticky) {
             true -> {

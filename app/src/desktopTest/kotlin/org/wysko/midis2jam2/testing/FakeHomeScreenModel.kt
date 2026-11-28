@@ -46,6 +46,7 @@ class FakeHomeScreenModel(
     override val isLooping = MutableStateFlow(isLooping)
 
     override val isPlayButtonEnabled: Flow<Boolean> = selectedMidiFile.map { it != null }
+    override val isPlayButtonLoading: Flow<Boolean> = MutableStateFlow(false)
     override val soundbanks: Flow<List<PlatformFile>> = MutableStateFlow(emptyList())
     override val backgroundWarning: Flow<BackgroundWarning?> = MutableStateFlow(null)
 

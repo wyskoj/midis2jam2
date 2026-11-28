@@ -29,15 +29,9 @@ import com.jme3.post.filters.BloomFilter.GlowMode.Objects
 import com.jme3.renderer.queue.RenderQueue
 import com.jme3.shadow.DirectionalLightShadowFilter
 import com.jme3.shadow.EdgeFilteringMode
-import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.domain.settings.AppSettings
-import org.wysko.midis2jam2.manager.instantiateManagers
+import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
-import org.wysko.midis2jam2.midi.system.MidiPorts
-import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
-import org.wysko.midis2jam2.midi.transport.LiveTransport
-import org.wysko.midis2jam2.midi.transport.Transport
-import org.wysko.midis2jam2.midi.transport.TransportOptions
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.world.LightingSetup
 import org.wysko.midis2jam2.world.graphics.antiAliasingQualityDefinition
@@ -52,56 +46,14 @@ import java.util.logging.Logger
  * such as a missing texture, are still logged.
  *
  * Kept in a property, since java.util.logging holds loggers weakly and could otherwise drop the level set here.
- * Each platform's [Midis2jam2Application] reads it before jME starts.
+ * Each platform's jME application reads it before jME starts.
  */
 internal val assetConfigLogger: Logger = Logger.getLogger(AssetConfig::class.java.name).apply { level = Level.SEVERE }
 
 /** How many times smaller than the screen bloom's glow and blur passes are rendered on Android. */
 private const val ANDROID_BLOOM_DOWNSAMPLING = 2f
 
-internal expect class Midis2jam2Application : SimpleApplication {
-    fun execute()
-    override fun simpleInitApp()
-    override fun stop()
-    override fun destroy()
-}
-
-internal expect fun getCameraManager(): CameraManager
-
-internal fun SimpleApplication.addManagers(
-    config: PerformanceConfig,
-    sequence: TimeBasedSequence,
-    transport: Transport,
-    onPlaybackComplete: (() -> Unit)? = null,
-    isRecording: Boolean = false,
-) {
-    val managers = instantiateManagers(
-        config = config,
-        sequence = sequence,
-        transport = transport,
-        onPlaybackComplete = onPlaybackComplete,
-        isRecording = isRecording,
-    )
-    stateManager.attachAll(*managers.toTypedArray())
-}
-
-/**
- * The transport a live performance of [sequence] plays on [ports]: preparing the devices as the settings say, starting
- * again after the outro if [isLooping], and paused at the start of its intro until the band is on screen.
- */
-internal fun PerformanceConfig.liveTransport(
-    sequence: TimeBasedSequence,
-    ports: MidiPorts,
-    isLooping: Boolean = this.isLooping,
-): LiveTransport = LiveTransport(
-    sequence = sequence,
-    ports = ports,
-    options = TransportOptions(
-        preparation = DevicePreparationSettings.from(settings),
-        isLooping = isLooping,
-        startsPaused = true,
-    ),
-)
+internal expect fun getCameraManager(context: PerformanceManager): CameraManager
 
 internal fun SimpleApplication.setupState(
     config: PerformanceConfig,

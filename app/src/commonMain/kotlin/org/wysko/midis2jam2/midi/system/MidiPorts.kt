@@ -45,8 +45,20 @@ class MidiPorts(val devices: List<MidiDevice>) {
     /** The device [port] is played on. */
     operator fun get(port: Int): MidiDevice = devices[port % devices.size]
 
-    /** Opens every device. */
-    fun open(): Unit = distinctDevices.forEach { it.open() }
+    /** Opens every device. If one can't be opened, those already opened are closed again, and the failure is thrown. */
+    @Suppress("TooGenericExceptionCaught")
+    fun open() {
+        val opened = mutableListOf<MidiDevice>()
+        try {
+            distinctDevices.forEach {
+                it.open()
+                opened += it
+            }
+        } catch (e: Exception) {
+            opened.forEach { device -> runCatching { device.close() } }
+            throw e
+        }
+    }
 
     /** Closes every device. */
     fun close(): Unit = distinctDevices.forEach { it.close() }

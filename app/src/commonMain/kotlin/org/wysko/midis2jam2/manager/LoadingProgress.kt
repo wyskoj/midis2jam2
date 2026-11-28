@@ -19,16 +19,17 @@ package org.wysko.midis2jam2.manager
 
 import org.wysko.midis2jam2.starter.LoadingStage
 import org.wysko.midis2jam2.starter.ProgressListener
-import org.wysko.midis2jam2.util.state
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Passes loading progress on to its listeners, and tells them when the performance is ready.
  *
- * Progress arrives from the loading coroutine and from the render thread, and listeners register from the UI thread,
- * so it can be used before it is attached. A listener that registers late is caught up on where loading has got to.
+ * Progress arrives from the load step's thread and from the render thread, and listeners register from the UI thread,
+ * so this exists before the performance does: Android's shell reports the load's stages to it, and passes on what its
+ * session reports (the band's build progress, then the song started, when it is ready). A listener that registers late
+ * is caught up on where loading has got to.
  */
-class LoadingProgressManager : BaseManager() {
+class LoadingProgress {
     private val listeners = CopyOnWriteArrayList<ProgressListener>()
 
     @Volatile
@@ -57,12 +58,8 @@ class LoadingProgressManager : BaseManager() {
         listeners.forEach { it.onLoadingProgress(progress) }
     }
 
-    private fun onReady() {
+    internal fun onReady() {
         isReady = true
         listeners.forEach { it.onReady() }
-    }
-
-    override fun update(tpf: Float) {
-        if (!isReady && app.state<PerformanceManager>()?.isInitialized ?: false) onReady()
     }
 }

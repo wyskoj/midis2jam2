@@ -20,13 +20,11 @@ package org.wysko.midis2jam2.manager
 import com.jme3.app.Application
 import com.jme3.post.FilterPostProcessor
 import com.jme3.post.filters.FadeFilter
-import org.wysko.midis2jam2.manager.PlaybackManager.Companion.sequence
-import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
 import org.wysko.midis2jam2.util.Utils
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-class FadeManager : BaseManager() {
+class FadeManager(context: PerformanceManager) : BaseManager(context) {
     private lateinit var fadeFilter: FadeFilter
 
     val fadeValue: Float
@@ -50,20 +48,20 @@ class FadeManager : BaseManager() {
     override fun update(tpf: Float) {
         super.update(tpf)
         fadeFilter.value = when {
-            app.time in (-2.0).seconds..(-1.5).seconds -> {
+            context.time in (-2.0).seconds..(-1.5).seconds -> {
                 0.0f
             }
 
-            app.time in (-1.5).seconds..(-1.0).seconds -> {
-                Utils.mapRangeClamped(app.time.toDouble(DurationUnit.SECONDS), -1.5, -1.0, 0.0, 1.0)
+            context.time in (-1.5).seconds..(-1.0).seconds -> {
+                Utils.mapRangeClamped(context.time.toDouble(DurationUnit.SECONDS), -1.5, -1.0, 0.0, 1.0)
                     .toFloat()
             }
 
-            (app.sequence.duration + 3.seconds - app.time) < 0.5.seconds -> {
+            (context.playback.duration + 3.seconds - context.time) < 0.5.seconds -> {
                 Utils.mapRangeClamped(
-                    app.time.toDouble(DurationUnit.SECONDS),
-                    ((app.sequence.duration + 3.seconds) - 0.5.seconds).toDouble(DurationUnit.SECONDS),
-                    (app.sequence.duration + 3.seconds).toDouble(DurationUnit.SECONDS),
+                    context.time.toDouble(DurationUnit.SECONDS),
+                    ((context.playback.duration + 3.seconds) - 0.5.seconds).toDouble(DurationUnit.SECONDS),
+                    (context.playback.duration + 3.seconds).toDouble(DurationUnit.SECONDS),
                     1.0,
                     0.0
                 ).toFloat()

@@ -47,7 +47,7 @@ object MidiFixtures {
         format = StandardMidiFile.Header.Format.Format0
         division = tpq(TICKS_PER_QUARTER)
         track { tempo(120) }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** A single melodic channel playing [noteCount] notes under one program. */
     fun singleProgram(program: Int, noteCount: Int = 4, note: Int = 60): TimeBasedSequence = smf {
@@ -60,7 +60,7 @@ object MidiFixtures {
                 repeat(noteCount) { note(note + it, duration = 1.quarter) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** How long [longSong] lasts, so tests that seek around in it know how much room they have. */
     val LONG_SONG_DURATION = 120.seconds
@@ -79,7 +79,7 @@ object MidiFixtures {
                 repeat(240) { note(60, duration = 1.quarter, absoluteTime = it * TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** Where [longSongSwitchingProgram] switches program: a minute in. */
     val LONG_SONG_SWITCH = 60.seconds
@@ -99,7 +99,7 @@ object MidiFixtures {
                 repeat(240) { note(60, duration = 1.quarter, absoluteTime = it * TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * The file from kmidi issue #2: a music box playing one note, in a file whose only tempo event (60 BPM) comes three
@@ -115,7 +115,7 @@ object MidiFixtures {
                 note(60, duration = 1.eighth, absoluteTime = 9 * TICKS_PER_QUARTER / 2)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * A piano playing one note, [restQuarters] quarter notes into the file (at 120 BPM, half a second each), so the
@@ -131,7 +131,7 @@ object MidiFixtures {
                 note(60, duration = 1.quarter, absoluteTime = restQuarters * TICKS_PER_QUARTER)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** One channel playing four notes under [first], then switching to [second] for four more. */
     fun programSwitch(first: Int, second: Int): TimeBasedSequence = smf {
@@ -146,7 +146,7 @@ object MidiFixtures {
                 repeat(4) { note(60 + it, duration = 1.quarter, absoluteTime = (4 + it) * TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The note [noteHeldAcrossProgramChange] holds across the program change. */
     const val HELD_NOTE = 60
@@ -167,7 +167,7 @@ object MidiFixtures {
                 note(HELD_NOTE + 7, duration = 1.quarter, absoluteTime = TICKS_PER_QUARTER)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * A file with no program change at all.
@@ -183,7 +183,7 @@ object MidiFixtures {
                 repeat(4) { note(60 + it, duration = 1.quarter) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Every General MIDI program, spread across the melodic channels.
@@ -209,7 +209,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** Every General MIDI percussion note, on the percussion channel. */
     fun everyPercussionNote(): TimeBasedSequence = smf {
@@ -223,7 +223,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The beats, at 120 BPM (half a second each), during which [soloOverBand]'s saxophone takes its solo. */
     val SOLO_BEATS: IntRange = 16 until 32
@@ -271,7 +271,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The beat at which [secondPianoJoins]'s second piano comes in: at 120 BPM, 8 seconds in. */
     const val SECOND_PIANO_BEAT = 16
@@ -296,7 +296,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** Everything at once: all melodic programs and all percussion notes. */
     fun theWholeBand(): TimeBasedSequence = smf {
@@ -320,7 +320,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** Channel 11 in one-based terms: the channel `take5.mid` turns into a second rhythm channel. */
     const val SECOND_RHYTHM_CHANNEL = 10
@@ -374,7 +374,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Two tracks on channel 1 of different MIDI ports, as MuseScore writes a score with more than 16 instruments:
@@ -393,7 +393,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** A piano on port 1, and [beats] of [PRIMARY_RHYTHM_NOTE] on channel 10 of port 2. */
     fun drumsOnSecondPort(beats: Int = 8): TimeBasedSequence = smf {
@@ -414,7 +414,7 @@ object MidiFixtures {
                 repeat(beats) { note(PRIMARY_RHYTHM_NOTE, duration = 1.eighth, absoluteTime = it * TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Channel 11 of port 1 set as a GS rhythm part on [kit], playing [beats] of [SECOND_RHYTHM_NOTE], while port 2
@@ -446,7 +446,7 @@ object MidiFixtures {
                 repeat(4) { note(60 + it, duration = 1.quarter, absoluteTime = (it + 1) * TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Channel 1 of port 1 turned all the way down, and a piano note on channel 1 of port 2, [restQuarters] quarter
@@ -469,7 +469,7 @@ object MidiFixtures {
                 note(60, duration = 1.quarter, absoluteTime = restQuarters * TICKS_PER_QUARTER)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** Channel volume. */
     private const val VOLUME_CONTROLLER = 7
@@ -518,7 +518,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     private fun bytes(vararg values: Int): ByteArray = ByteArray(values.size) { values[it].toByte() }
 
@@ -558,7 +558,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * [withLyrics]'s two lines with a long rest between them, the kind of break between stanzas
@@ -581,7 +581,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The rest [withStanzaBreak] adds before its second line: ten seconds at its tempo. */
     private const val STANZA_BREAK_QUARTERS = 20
@@ -611,7 +611,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The syllables [withNonAsciiLyrics] sings, in order. */
     val NON_ASCII_LYRIC_SYLLABLES: List<String> = listOf(
@@ -643,7 +643,7 @@ object MidiFixtures {
                 note(85, duration = 1.quarter, absoluteTime = 18 * eighth)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** Steel-string acoustic guitar (zero-based General MIDI program). */
     const val STEEL_GUITAR_PROGRAM = 25
@@ -675,7 +675,7 @@ object MidiFixtures {
                 chords(OPEN_CHORDS + OPEN_CHORDS, duration = 2 * TICKS_PER_QUARTER, spread = 2, lateOff = HUMANIZED_LATE_OFF)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The chords [humanizedGuitarChords] plays, twice over. */
     val OPEN_CHORDS: List<List<Int>> = listOf(
@@ -704,7 +704,7 @@ object MidiFixtures {
                 )
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** The note of [guitarSoloWithBends] that is bent up a whole step. */
     const val BENT_NOTE_INDEX = 3
@@ -726,7 +726,7 @@ object MidiFixtures {
                 pitch(0.0, absoluteTime = (BENT_NOTE_INDEX + 1) * eighth)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Open-chord shapes (G, C, D, Em) strummed on a steel-string acoustic two frets up, which the engine plays with a
@@ -749,7 +749,7 @@ object MidiFixtures {
                 chords(song, duration = 2 * TICKS_PER_QUARTER, spread = 2, offset = TUNED_PART_START_TICKS)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * A rock groove on the standard kit, for the smart drum sticks: two bars of eighth-note hi-hat with the snare on
@@ -776,7 +776,7 @@ object MidiFixtures {
                 note(36, duration = 1.quarter, absoluteTime = 16 * eighth + 12 * sixteenth)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * A ride pattern of ride, ride, bell with ride, ride, four times over, in eighth notes: the ride and its bell are
@@ -795,7 +795,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * The ride, its bell and the second ride, struck once, all together, and never again: the shape of issue 486's
@@ -810,7 +810,7 @@ object MidiFixtures {
                 listOf(51, 53, 59).forEach { note(it, duration = 1.quarter, absoluteTime = TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Open-chord shapes strummed on a tenor banjo (tuned C-G-D-A) two frets up, which the engine plays with a capo on the
@@ -833,7 +833,7 @@ object MidiFixtures {
                 chords(song, duration = 2 * TICKS_PER_QUARTER, spread = 2, offset = TUNED_PART_START_TICKS)
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     private const val BANJO_PROGRAM = 105
 
@@ -867,7 +867,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /** A rock bass line in eighth notes, with octave jumps. */
     fun bassLine(): TimeBasedSequence = smf {
@@ -884,7 +884,7 @@ object MidiFixtures {
                 }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * A melody that starts after two bars of silence, which is spent choosing its instrument. The second track picks
@@ -904,7 +904,7 @@ object MidiFixtures {
                 repeat(4) { note(60 + it, duration = TICKS_PER_QUARTER, absoluteTime = (8 + it) * TICKS_PER_QUARTER) }
             }
         }
-    }.toTimeBasedSequence()
+    }.toFixture()
 
     /**
      * Plays [chords] one after another, each lasting [duration] ticks, with [spread] ticks between the strings
@@ -927,4 +927,10 @@ object MidiFixtures {
             }
         }
     }
+
+    /**
+     * This file as a fixture: put [in play order][inPlayOrder], then read as a sequence. The tests write their songs
+     * to bytes and read them back as the app does, so the fixtures must survive that.
+     */
+    private fun StandardMidiFile.toFixture(): TimeBasedSequence = inPlayOrder().toTimeBasedSequence()
 }

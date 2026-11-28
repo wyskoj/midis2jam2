@@ -155,6 +155,11 @@ class LyricController(private val context: PerformanceManager, private val event
     /** The top of [line]'s text, in gui space. */
     internal fun topOf(line: LyricLine): Float = layouts.getValue(line).top.value
 
+    /** Takes the lyric texts off the GUI node, leaving it as this controller found it. */
+    fun detach() {
+        texts.values.forEach { it.removeFromParent() }
+    }
+
     /**
      * Updates the controller.
      *

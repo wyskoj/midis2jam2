@@ -28,7 +28,7 @@ import kotlinx.serialization.Transient
 import kotlinx.serialization.decodeFromString
 import org.wysko.midis2jam2.util.resourceToString
 
-class ActionsManager : BaseManager() {
+class ActionsManager(context: PerformanceManager) : BaseManager(context) {
     private var registeredActions: List<Action> = emptyList()
 
     override fun initialize(app: Application) {

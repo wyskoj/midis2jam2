@@ -18,5 +18,6 @@
 package org.wysko.midis2jam2.manager.camera
 
 import com.jme3.input.controls.ActionListener
+import org.wysko.midis2jam2.manager.PerformanceManager
 
-abstract class AutoCamPlugin : CameraPlugin(), ActionListener
+abstract class AutoCamPlugin(context: PerformanceManager) : CameraPlugin(context), ActionListener

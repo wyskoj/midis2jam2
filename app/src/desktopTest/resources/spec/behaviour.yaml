@@ -29,6 +29,10 @@
   platforms: [desktop, android]
   claim: "Clicking Play opens the performance screen and starts the MIDI file"
   waived: "Requires a real window and MIDI device; covered indirectly by the headless harness."
+- id: home.play.shows-loading
+  source: code
+  platforms: [desktop]
+  claim: "From clicking Play until the first song starts, or the run ends without one, Play's label slides away and its arrow becomes a spinner, and it can't be pressed; the queue's Play stays on screen while it does"
 
 # ------------------------------------------------------------------------------- faq (faq.md)
 - id: midi.assignment.by-program-change
@@ -174,6 +178,10 @@
   source: features/background.md
   platforms: [desktop, android]
   claim: "A solid colour can be set as the performance background"
+- id: background.fallback-on-failure
+  source: code
+  platforms: [desktop, android]
+  claim: "A background that can't be loaded is replaced by the default one, and the reason is reported in the error log"
 
 # --------------------------------------------------------------------------- camera (camera.md)
 - id: camera.modes.three
@@ -736,6 +744,46 @@
   source: features/queue.md
   platforms: [desktop]
   claim: "The Play button only appears if there is at least one song in the queue"
+- id: queue.plays-songs-in-turn
+  source: code
+  platforms: [desktop]
+  claim: "A queue plays its songs one after another on the same open MIDI device, each once the one before has played out, and ends after the last"
+- id: queue.never-loops
+  source: code
+  platforms: [desktop]
+  claim: "A queue of several songs never loops, even with looping on; only a single file loops"
+- id: queue.skips-unreadable-files
+  source: code
+  platforms: [desktop]
+  claim: "A queue skips a file that can't be read as MIDI, saying which one and why, and plays the others; if none can be read, it says so, finishes once and opens no window"
+- id: queue.skips-unbuildable-songs
+  source: code
+  platforms: [desktop]
+  claim: "A queue skips a song whose band can't be built, saying which one, and goes on to the next song, or finishes once if it was the last"
+- id: queue.next-and-previous
+  source: code
+  platforms: [desktop]
+  claim: "On request, between frames, a queue moves to the next or the previous song, on the same open MIDI device, each starting from the beginning of its intro"
+- id: queue.previous-at-first-replays
+  source: code
+  platforms: [desktop]
+  claim: "Asking for the previous song while on the first plays the first song again from the start"
+- id: queue.next-at-last-ends
+  source: code
+  platforms: [desktop]
+  claim: "Asking for the next song while on the last finishes the queue once"
+- id: queue.navigation-skips-unbuildable
+  source: code
+  platforms: [desktop]
+  claim: "Moving to the next or previous song skips songs whose band can't be built, in the direction of travel; if no earlier song builds, the current one is played again"
+- id: queue.position-and-count
+  source: code
+  platforms: [desktop]
+  claim: "The queue knows which song it is on and how many songs there are, counting only the songs that could be read"
+- id: app.run-state.outlives-songs
+  source: code
+  platforms: [desktop]
+  claim: "State kept for the whole run (such as the HUD being hidden) is the same for every song of a queue, however the run moves between songs"
 
 # ---------------------------------------------------------------------------- search (search.md)
 - id: search.scans-subfolders
@@ -848,6 +896,22 @@
   source: code
   platforms: [desktop, android]
   claim: "Every performance manager initialises and cleans up without error"
+- id: app.song-swap.leaves-nothing-behind
+  source: code
+  platforms: [desktop, android]
+  claim: "A song leaves nothing behind when the next one starts: the scene's nodes, the input listeners, the viewport processors and the attached states are as the previous song found them"
+- id: app.performance.ends-once
+  source: code
+  platforms: [desktop]
+  claim: "A performance ends once however it is closed, by its window or otherwise: the app is told it finished exactly once, and the MIDI output is closed"
+- id: app.performance.crash-reported-and-closed
+  source: code
+  platforms: [desktop, android]
+  claim: "A crash during a performance is reported in the error log and closes it"
+- id: app.failures.each-kind-has-own-message
+  source: code
+  platforms: [desktop]
+  claim: "Each way loading a performance can fail is reported with a message of its own, naming the file, MIDI device or soundbank at fault: a file that can't be read, none of the songs playable, a MIDI device that can't be opened, a soundbank that can't be loaded, and a band that can't be built"
 - id: app.actions.match-docs
   source: code
   platforms: [desktop]

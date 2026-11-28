@@ -20,11 +20,14 @@ package org.wysko.midis2jam2.performance
 import com.charleskorn.kaml.Yaml
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.manager.ActionsManager
-import org.wysko.midis2jam2.manager.CollectorsManager
 import org.wysko.midis2jam2.manager.DrumSetVisibilityManager
+import org.wysko.midis2jam2.manager.FadeManager
+import org.wysko.midis2jam2.manager.FrettingDebugManager
+import org.wysko.midis2jam2.manager.HudManager
+import org.wysko.midis2jam2.manager.LyricManager
 import org.wysko.midis2jam2.manager.PlaybackManager
-import org.wysko.midis2jam2.manager.PerformanceConfigState
 import org.wysko.midis2jam2.manager.StageManager
 import org.wysko.midis2jam2.manager.StandManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
@@ -35,6 +38,9 @@ import org.wysko.midis2jam2.testing.Spec
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -49,7 +55,13 @@ class ManagerLifecycleTest {
     @Test
     @Spec("app.managers.lifecycle")
     fun `the managers a performance needs are all attached and initialised`() {
-        HeadlessPerformance.start(MidiFixtures.singleProgram(program = 0)).use { performance ->
+        // A file with lyrics, and the lyrics and the HUD shown (as they are by default), so every optional manager is
+        // wanted.
+        val settings = AppSettings()
+        assertTrue(settings.onScreenElementsSettings.lyricsSettings.isShowLyrics, "Lyrics should be shown by default")
+        assertTrue(settings.onScreenElementsSettings.isShowHeadsUpDisplay, "The HUD should be shown by default")
+
+        HeadlessPerformance.start(MidiFixtures.withLyrics(), settings).use { performance ->
             val attached = performance.app.stateManager
 
             EXPECTED_MANAGERS.forEach { manager ->
@@ -58,12 +70,46 @@ class ManagerLifecycleTest {
                     "${manager.simpleName} was not attached to the performance"
                 )
             }
+            assertTrue(
+                attached.getState(HudManager::class.java)?.isEnabled == true,
+                "The HUD is shown in the settings, so its manager should be enabled"
+            )
 
             assertTrue(
                 performance.managers.all { it.isInitialized },
                 "Some managers never finished initialising: " +
                     performance.managers.filterNot { it.isInitialized }.map { it::class.simpleName }
             )
+        }
+    }
+
+    @Test
+    fun `the performance holds the very managers that were attached, for the others to reach it through`() {
+        HeadlessPerformance.start(MidiFixtures.singleProgram(program = 0)).use { performance ->
+            val song = performance.performance
+            val attached = performance.managers
+
+            assertSame(attached.filterIsInstance<PlaybackManager>().single(), song.playback)
+            assertSame(attached.filterIsInstance<DrumSetVisibilityManager>().single(), song.drumSetVisibility)
+            assertSame(attached.filterIsInstance<StageManager>().single(), song.stage)
+            assertSame(attached.filterIsInstance<FadeManager>().single(), song.fade)
+            assertSame(attached.filterIsInstance<CameraManager>().single(), song.camera)
+            assertSame(attached.filterIsInstance<FrettingDebugManager>().single(), song.frettingDebug)
+            assertNull(song.debugText, "A headless performance has no debug text")
+        }
+    }
+
+    @Test
+    fun `a manager read from the performance before the managers are made fails saying which`() {
+        HeadlessPerformance.start(MidiFixtures.singleProgram(program = 0), attachManagers = false).use { performance ->
+            val song = performance.performance
+
+            val failure = assertFailsWith<IllegalStateException> { song.playback }
+            assertTrue(
+                "playback" in failure.message.orEmpty() && "fixture.mid" in failure.message.orEmpty(),
+                "The failure should name the manager and the song, but said: ${failure.message}"
+            )
+            assertNull(song.frettingDebug, "The fretting readout is simply off while there are no managers")
         }
     }
 
@@ -124,13 +170,18 @@ class ManagerLifecycleTest {
 
     private companion object {
 
-        /** The managers every performance is assembled from, whether or not a screen exists. */
+        /**
+         * The managers every performance is assembled from, whether or not a screen exists, when the file has lyrics
+         * and the lyrics and the HUD are shown.
+         */
         val EXPECTED_MANAGERS = listOf(
-            PerformanceConfigState::class,
             ActionsManager::class,
             CameraManager::class,
-            CollectorsManager::class,
             DrumSetVisibilityManager::class,
+            FadeManager::class,
+            FrettingDebugManager::class,
+            HudManager::class,
+            LyricManager::class,
             StageManager::class,
             StandManager::class,
             PlaybackManager::class,

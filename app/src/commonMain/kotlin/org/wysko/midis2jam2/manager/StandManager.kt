@@ -27,7 +27,7 @@ import kotlinx.serialization.decodeFromString
 import org.wysko.midis2jam2.datastructure.Vector3fAsStruct
 import org.wysko.midis2jam2.util.*
 
-class StandManager : BaseManager() {
+class StandManager(context: PerformanceManager) : BaseManager(context) {
     @Serializable
     private data class StandConfiguration(
         /** The stand's converted model, as its path under `sharedAssets/models` (`Stands/PianoStand`). */

@@ -25,11 +25,9 @@ import com.jme3.scene.Geometry
 import com.jme3.scene.debug.WireBox
 import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.instrument.family.animusic.SpaceLaser
-import org.wysko.midis2jam2.manager.DebugTextManager
 import com.jme3.math.FastMath
 import com.jme3.math.Vector3f
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.manager.PlaybackManager
 import org.wysko.midis2jam2.manager.camera.CameraPlugin
 import org.wysko.midis2jam2.manager.camera.FOV_VALID_RANGE
 import org.wysko.midis2jam2.manager.camera.cinematic.analysis.BeatGrid
@@ -50,7 +48,6 @@ import org.wysko.midis2jam2.manager.camera.cinematic.planning.Transition
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.ShotPlan
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.ShotPlanner
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.ShotSize
-import org.wysko.midis2jam2.manager.performanceConfig
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.tan
@@ -172,9 +169,7 @@ private val FALLBACK_STAGE = Box3(Vector3f(-2f, 30f, 0f), Vector3f(80f, 30f, 60f
  * The plan is indexed by time, so seeking simply lands in another shot. The same song is always filmed the same
  * way; [reroll] plans a different edit.
  */
-class CinematicCamPlugin : CameraPlugin() {
-    private lateinit var performanceManager: PerformanceManager
-    private lateinit var playbackManager: PlaybackManager
+class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
 
     private var analysis: SongAnalysis? = null
     private var envelope: StageEnvelope? = null
@@ -220,7 +215,7 @@ class CinematicCamPlugin : CameraPlugin() {
 
     /** Whether the debug view is open, so the subject's box should be drawn. */
     internal var isDebugViewOpen: () -> Boolean = {
-        application.stateManager.getState(DebugTextManager::class.java)?.isEnabled == true
+        context.debugText?.isEnabled == true
     }
 
     private var lastPose: CameraPose? = null
@@ -267,10 +262,7 @@ class CinematicCamPlugin : CameraPlugin() {
         val glided: Boolean = false,
     )
 
-    override fun initialize(app: Application) {
-        performanceManager = app.stateManager.getState(PerformanceManager::class.java)
-        playbackManager = app.stateManager.getState(PlaybackManager::class.java)
-    }
+    override fun initialize(app: Application): Unit = Unit
 
     override fun onEnable() {
         entering = true
@@ -289,7 +281,7 @@ class CinematicCamPlugin : CameraPlugin() {
      * takes the camera next, if it isn't the free camera (which moves it as it moves the position), calls this.
      */
     fun restoreFieldOfView() {
-        application.camera.fov = application.performanceConfig.settings.cameraSettings.defaultFieldOfView
+        application.camera.fov = context.config.settings.cameraSettings.defaultFieldOfView
     }
 
     override fun cleanup(app: Application?): Unit = Unit
@@ -310,7 +302,7 @@ class CinematicCamPlugin : CameraPlugin() {
 
     override fun update(tpf: Float) {
         val plan = ensurePlanned() ?: return
-        val time = playbackManager.time.toDouble(SECONDS)
+        val time = context.time.toDouble(SECONDS)
 
         val index = plan.indexAt(time)
         if (index != shotIndex) startShot(plan, index)
@@ -372,20 +364,20 @@ class CinematicCamPlugin : CameraPlugin() {
     /** Reads the song and plans the edit, once instruments exist. */
     private fun ensurePlanned(): ShotPlan? {
         plan?.let { return it }
-        if (!performanceManager.isInitialized) return null
+        if (!context.isInitialized) return null
 
         val analysis = analysis ?: run {
-            val subjects = performanceManager.instruments.mapIndexedNotNull { i, instrument ->
-                instrument.toSubjectNotes(i, performanceManager.sequence)
+            val subjects = context.instruments.mapIndexedNotNull { i, instrument ->
+                instrument.toSubjectNotes(i, context.sequence)
             }
-            baseSeed = performanceManager.fileName.hashCode().toLong() * 31 + subjects.sumOf { it.notes.size }
+            baseSeed = context.fileName.hashCode().toLong() * 31 + subjects.sumOf { it.notes.size }
             SongAnalysis.of(
                 subjects,
-                BeatGrid.from(performanceManager.sequence),
-                alwaysVisible = performanceManager.config.settings.instrumentSettings.isAlwaysShowInstruments,
+                BeatGrid.from(context.sequence),
+                alwaysVisible = context.config.settings.instrumentSettings.isAlwaysShowInstruments,
             ).also { analysis = it }
         }
-        val pacing = application.performanceConfig.settings.cameraSettings.cinematicSettings.pacing
+        val pacing = context.config.settings.cameraSettings.cinematicSettings.pacing
         return ShotPlanner.plan(analysis, baseSeed + rerolls, pacing.shotLengthScale).also { plan = it }
     }
 
@@ -394,7 +386,7 @@ class CinematicCamPlugin : CameraPlugin() {
         shotIndex = index
         glideVia = null
         val shot = plan.shots[index]
-        val instruments = performanceManager.instruments
+        val instruments = context.instruments
 
         // Who is on stage is judged from the song, as of when the shot or the music starts, whichever is later: a
         // shot that begins before the first note still frames the band that is about to play.
@@ -491,20 +483,20 @@ class CinematicCamPlugin : CameraPlugin() {
      */
     private fun bothInFrame(previous: List<Int>, next: List<Int>): Box3? {
         if (previous.isEmpty() || next.isEmpty()) return null
-        val instruments = performanceManager.instruments
+        val instruments = context.instruments
         val box = Box3.enclosing((previous + next).distinct().mapNotNull { instruments[it].restingBox() }) ?: return null
         return box.takeIf { maxOf(it.extent.x, it.extent.y, it.extent.z) <= MAX_GROUP_EXTENT }
     }
 
     /** Where the camera stands to film [box], enclosing the players [ids], from the side they face, a little above. */
     private fun bothPose(ids: List<Int>, box: Box3): CameraPose {
-        val instruments = performanceManager.instruments
+        val instruments = context.instruments
         val facing = ids.distinct().mapNotNull { id ->
             instruments[id].restingBox()?.let { PreferredViews.viewOf(instruments[id], it.center)?.first }
         }
         val yaw = (if (facing.isEmpty()) 0f else facing.average().toFloat()).coerceIn(-MAX_WIDE_YAW, MAX_WIDE_YAW)
         val composition = Composition(0f, WIDE_SHOT_TILT, ShotSize.Wide.fill)
-        val fov = application.performanceConfig.settings.cameraSettings.defaultFieldOfView.coerceIn(FOV_VALID_RANGE)
+        val fov = context.config.settings.cameraSettings.defaultFieldOfView.coerceIn(FOV_VALID_RANGE)
         val pose = FramingSolver.place(box, yaw, TYPICAL_PITCH + 4f, fov, aspect, composition, 1f)
         val location = stageEnvelope().constrain(pose.location)
         if (location == pose.location) return pose
@@ -521,7 +513,7 @@ class CinematicCamPlugin : CameraPlugin() {
      */
     private fun compactGroup(ids: List<Int>): List<Int> {
         if (ids.size < 2) return ids
-        val instruments = performanceManager.instruments
+        val instruments = context.instruments
         val kept = mutableListOf<Int>()
         var union: Box3? = null
         ids.forEach { id ->
@@ -737,7 +729,7 @@ class CinematicCamPlugin : CameraPlugin() {
 
     private fun baseFov(shot: PlannedShot): Float {
         val lens = if (laserView?.wideLens == true) LensChoice.Wide else shot.spec.lens
-        return (application.performanceConfig.settings.cameraSettings.defaultFieldOfView * lens.fovScale)
+        return (context.config.settings.cameraSettings.defaultFieldOfView * lens.fovScale)
             .coerceIn(FOV_VALID_RANGE)
     }
 
@@ -746,7 +738,7 @@ class CinematicCamPlugin : CameraPlugin() {
 
     /** Where the camera may go, measured from every instrument the first time it's needed. */
     private fun stageEnvelope(): StageEnvelope = envelope ?: StageEnvelope(
-        Box3.unionOf(performanceManager.instruments.mapNotNull { it.restingBox() }) ?: FALLBACK_STAGE
+        Box3.unionOf(context.instruments.mapNotNull { it.restingBox() }) ?: FALLBACK_STAGE
     ).also { envelope = it }
 
     private fun currentCameraPose(): CameraPose = with(application.camera) {
@@ -757,7 +749,7 @@ class CinematicCamPlugin : CameraPlugin() {
     fun describe(): String {
         val plan = plan ?: return "Cinematic auto-cam: reading the song"
         val shot = currentShot ?: return "Cinematic auto-cam: waiting"
-        val time = playbackManager.time.toDouble(SECONDS)
+        val time = context.time.toDouble(SECONDS)
         val spec = shot.spec
         val subjects = if (spec.subjects.isEmpty()) "stage" else spec.subjects.joinToString { "#$it" }
         return buildString {

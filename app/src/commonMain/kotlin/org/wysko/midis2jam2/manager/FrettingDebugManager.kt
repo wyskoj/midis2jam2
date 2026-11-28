@@ -27,7 +27,7 @@ import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_DEBUG
  *
  * @see org.wysko.midis2jam2.instrument.family.guitar.FrettingDebugOverlay
  */
-class FrettingDebugManager : BaseManager(), ActionListener {
+class FrettingDebugManager(context: PerformanceManager) : BaseManager(context), ActionListener {
     /** Whether fretted instruments show their readout. */
     var isReadoutVisible: Boolean = false
         private set

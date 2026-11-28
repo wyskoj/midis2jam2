@@ -71,6 +71,9 @@ class DesktopHomeScreenModel(
             !isRunning && midiFile != null
         }
 
+    override val isPlayButtonLoading: Flow<Boolean>
+        get() = applicationService.isLoading
+
     override val soundbanks: Flow<List<PlatformFile>> = run {
         val settings: SettingsModel by inject()
         settings.appSettings.map { settings ->

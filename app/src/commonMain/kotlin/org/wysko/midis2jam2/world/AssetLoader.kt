@@ -27,7 +27,6 @@ import com.jme3.texture.Texture
 import org.wysko.midis2jam2.assets.MaterialAsset
 import org.wysko.midis2jam2.assets.ModelAsset
 import org.wysko.midis2jam2.assets.TextureAsset
-import org.wysko.midis2jam2.manager.BaseManager
 import org.wysko.midis2jam2.manager.PerformanceManager
 
 private const val LIGHTING_MAT: String = "Common/MatDefs/Light/Lighting.j3md"
@@ -45,18 +44,19 @@ private fun String.assetPrefix(): String = if (this.startsWith("Assets/")) this 
 
 /**
  * Loads the bundled models, materials and textures, by their references in the generated asset catalog (`Models`,
- * `Materials`, `Textures`; see docs/ASSETS.md).
+ * `Materials`, `Textures`; see docs/ASSETS.md), from the app's [assetManager]. One is made per app, and handed to each
+ * song's [PerformanceManager].
  */
-class AssetLoader : BaseManager() {
+class AssetLoader(private val assetManager: AssetManager) {
 
     /** Loads a converted [model], which arrives with its library materials already applied. */
-    fun load(model: ModelAsset): Spatial = application.assetManager.loadModel(model.path)
+    fun load(model: ModelAsset): Spatial = assetManager.loadModel(model.path)
 
     /** Loads a [material] from the library. Each call returns a copy that can be changed independently. */
-    fun material(material: MaterialAsset): Material = application.assetManager.loadMaterial(material.path)
+    fun material(material: MaterialAsset): Material = assetManager.loadMaterial(material.path)
 
     /** Loads a [texture], flipped as every model's UVs expect. */
-    fun texture(texture: TextureAsset): Texture = application.assetManager.loadTexture(texture.path)
+    fun texture(texture: TextureAsset): Texture = assetManager.loadTexture(texture.path)
 }
 
 /*
@@ -92,9 +92,9 @@ internal fun legacyBlackMaterial(assetManager: AssetManager): Material = Materia
     setColor("Color", Black)
 }
 
-/** The performance's asset loader. */
+/** The performance's asset loader ([PerformanceManager.assets]), by the name the instruments use. */
 val PerformanceManager.assetLoader: AssetLoader
-    get() = app.stateManager.getState(AssetLoader::class.java)
+    get() = assets
 
 /**
  * Loads a converted [model] from the asset catalog (`Models.…`), with its materials already applied.

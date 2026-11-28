@@ -18,12 +18,10 @@
 package org.wysko.midis2jam2.manager.camera
 
 import com.jme3.app.Application
-import com.jme3.app.SimpleApplication
 import com.jme3.math.Vector3f
 import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.manager.ActionsManager
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.manager.PlaybackManager
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
@@ -35,7 +33,7 @@ private const val TRANSITION_SPEED = 0.4f
 private val TRANSITION_DURATION = ((1.0 / ((1 / 60.0) * TRANSITION_SPEED)) / 60.0).seconds
 private val IDLE_TIME = 3.seconds
 
-class ClassicAutoCamPlugin : AutoCamPlugin() {
+class ClassicAutoCamPlugin(context: PerformanceManager) : AutoCamPlugin(context) {
     private val lookAtPoint = Vector3f()
     private var idleTimer: Duration = ZERO
     private var isTransitioning = false
@@ -50,14 +48,6 @@ class ClassicAutoCamPlugin : AutoCamPlugin() {
     }
 
     private var currentCategory: CameraAngleCategory = categories.find { it.category == DEFAULT_CATEGORY }!!
-
-    private val performanceManager by lazy {
-        (application as SimpleApplication).stateManager.getState(PerformanceManager::class.java)
-    }
-
-    private val playbackManager by lazy {
-        (application as SimpleApplication).stateManager.getState(PlaybackManager::class.java)
-    }
 
     override fun initialize(app: Application?) {
         application.inputManager.addListener(this, ActionsManager.ACTION_CAMERA_PLUGIN_AUTO)
@@ -95,7 +85,7 @@ class ClassicAutoCamPlugin : AutoCamPlugin() {
             }
 
             false -> {
-                if (playbackManager.time >= ZERO) {
+                if (context.time >= ZERO) {
                     idleTimer += tpf.toDouble().seconds
                 }
 
@@ -126,7 +116,9 @@ class ClassicAutoCamPlugin : AutoCamPlugin() {
     }
 
     override fun onDisable(): Unit = Unit
-    override fun cleanup(app: Application?): Unit = Unit
+    override fun cleanup(app: Application?) {
+        application.inputManager.removeListener(this)
+    }
 
     private fun skipIdle() {
         idleTimer = IDLE_TIME
@@ -155,22 +147,22 @@ class ClassicAutoCamPlugin : AutoCamPlugin() {
 
         @Suppress("UNCHECKED_CAST")
         val instrumentsOfClass =
-            performanceManager.instruments.filterIsInstance(category.instrumentClass.java) as List<Instrument>
+            context.instruments.filterIsInstance(category.instrumentClass.java) as List<Instrument>
 
         // Needs to be visible at the start and end of an angle
         return when (isJumpCut) {
             true -> {
                 instrumentsOfClass.any {
-                    it.calculateVisibility(playbackManager.time) && it.calculateVisibility(
-                        playbackManager.time + IDLE_TIME
+                    it.calculateVisibility(context.time) && it.calculateVisibility(
+                        context.time + IDLE_TIME
                     )
                 }
             }
 
             false -> {
                 instrumentsOfClass.any {
-                    it.calculateVisibility(playbackManager.time + TRANSITION_DURATION) && it.calculateVisibility(
-                        playbackManager.time + TRANSITION_DURATION + IDLE_TIME
+                    it.calculateVisibility(context.time + TRANSITION_DURATION) && it.calculateVisibility(
+                        context.time + TRANSITION_DURATION + IDLE_TIME
                     )
                 }
             }

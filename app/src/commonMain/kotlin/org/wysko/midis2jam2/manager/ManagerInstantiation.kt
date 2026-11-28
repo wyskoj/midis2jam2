@@ -17,10 +17,8 @@
 
 package org.wysko.midis2jam2.manager
 
-import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.manager.LyricManager.Companion.lyricEvents
 import org.wysko.midis2jam2.midi.transport.Transport
-import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.starter.getCameraManager
 
 /**
@@ -38,46 +36,58 @@ enum class ManagerProfile {
      * system for the screen resolution, which is not something a headless process can answer.
      */
     Headless,
+
+    /**
+     * Only what a band needs to exist and be shown: its drum-set visibility. Nothing plays the song or reads the keys,
+     * so the band moves only when it is ticked by hand. For tests that only look at the band, which boot faster so.
+     */
+    BandOnly,
 }
 
 /**
- * The managers for a performance of [sequence], played on [transport]. The transport is made paused at the start of
- * its intro, looping or not as the performance should; the [PlaybackManager] starts it once the band is on screen.
+ * The managers for [performance], each handed it, played on [transport]. The transport is made paused at the start of
+ * its intro, looping or not as the performance should; the [PlaybackManager] starts it once the band is on screen. The
+ * managers play the performance's song.
+ *
+ * Each manager the others need is registered with [performance] ([PerformanceManager.register]) once they are made, so
+ * the others reach it through that. The managers are returned for the caller to attach, after [performance] itself.
  */
 fun instantiateManagers(
-    config: PerformanceConfig,
-    sequence: TimeBasedSequence,
+    performance: PerformanceManager,
     transport: Transport,
     onPlaybackComplete: (() -> Unit)? = null,
     profile: ManagerProfile = ManagerProfile.Full,
     isRecording: Boolean = false,
 ): List<BaseManager> {
-    val settings = config.settings
+    if (profile == ManagerProfile.BandOnly) {
+        return listOf(DrumSetVisibilityManager(performance)).onEach(performance::register)
+    }
+    val settings = performance.config.settings
+    val sequence = performance.sequence
 
     val managers = buildList {
-        add(PerformanceConfigState(config))
         if (!settings.graphicsSettings.shadowsSettings.isUseShadows) {
-            add(FakeShadowsManager())
+            add(FakeShadowsManager(performance))
         }
-        add(ActionsManager())
-        add(getCameraManager())
-        add(CollectorsManager())
+        add(ActionsManager(performance))
+        add(getCameraManager(performance))
         if (profile == ManagerProfile.Full) {
-            add(DebugTextManager().apply { isEnabled = false })
+            add(DebugTextManager(performance).apply { isEnabled = false })
         }
-        add(FrettingDebugManager())
-        add(DrumSetVisibilityManager())
-        add(FadeManager())
-        add(HudManager().apply { isEnabled = settings.onScreenElementsSettings.isShowHeadsUpDisplay })
-        add(StageManager())
-        add(StandManager())
+        add(FrettingDebugManager(performance))
+        add(DrumSetVisibilityManager(performance))
+        add(FadeManager(performance))
+        add(HudManager(performance).apply { isEnabled = settings.onScreenElementsSettings.isShowHeadsUpDisplay })
+        add(StageManager(performance))
+        add(StandManager(performance))
         // Only worth attaching when the file has something to sing and the user wants to see
         // it; the controller builds a text object per line up front.
         if (settings.onScreenElementsSettings.lyricsSettings.isShowLyrics) {
-            sequence.lyricEvents().takeIf { it.isNotEmpty() }?.let { add(LyricManager(it)) }
+            sequence.lyricEvents().takeIf { it.isNotEmpty() }?.let { add(LyricManager(performance, it)) }
         }
         add(
             PlaybackManager(
+                context = performance,
                 sequence = sequence,
                 transport = transport,
                 onPlaybackComplete = onPlaybackComplete,
@@ -87,5 +97,6 @@ fun instantiateManagers(
         )
     }
 
+    managers.forEach(performance::register)
     return managers
 }

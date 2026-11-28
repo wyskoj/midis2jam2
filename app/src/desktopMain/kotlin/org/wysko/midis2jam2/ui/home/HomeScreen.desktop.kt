@@ -29,17 +29,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -47,6 +46,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
@@ -75,8 +75,6 @@ import kotlinx.coroutines.launch
 import midis2jam2.app.generated.resources.Res
 import midis2jam2.app.generated.resources.midi_device
 import midis2jam2.app.generated.resources.midi_file
-import midis2jam2.app.generated.resources.play
-import midis2jam2.app.generated.resources.play_arrow
 import midis2jam2.app.generated.resources.repeat
 import midis2jam2.app.generated.resources.repeat_on
 import midis2jam2.app.generated.resources.soundbank
@@ -90,6 +88,7 @@ import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
 import org.wysko.midis2jam2.ui.settings.rememberOpenBackgroundSettings
 import org.wysko.midis2jam2.ui.common.component.Midis2jam2Logo
+import org.wysko.midis2jam2.ui.common.component.PlayButtonContent
 import org.wysko.midis2jam2.ui.common.navigation.NavigationModel
 import org.wysko.midis2jam2.ui.history.HistoryScreenButton
 import org.wysko.midis2jam2.ui.home.log.LogScreenButton
@@ -324,14 +323,22 @@ fun PlayButton(
     onClick: () -> Unit,
 ) {
     val isEnabled = model.isPlayButtonEnabled.collectAsState(false)
+    val isLoading = model.isPlayButtonLoading.collectAsState(false)
     Button(
         onClick = onClick,
         modifier = Modifier.width(192.dp).height(56.dp),
-        enabled = isEnabled.value,
+        enabled = isEnabled.value && !isLoading.value,
+        // Loading, it can't be pressed, but it is busy, not unavailable: it keeps its colours.
+        colors = if (isLoading.value) {
+            ButtonDefaults.buttonColors(
+                disabledContainerColor = MaterialTheme.colorScheme.primary,
+                disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        },
     ) {
-        Icon(painterResource(Res.drawable.play_arrow), "", modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(Res.string.play), fontSize = 16.sp)
+        PlayButtonContent(isLoading.value, fontSize = 16.sp)
     }
 }
 

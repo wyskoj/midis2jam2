@@ -27,10 +27,9 @@ import com.jme3.renderer.queue.RenderQueue
 import com.jme3.texture.FrameBuffer
 import com.jme3.texture.FrameBuffer.FrameBufferTarget
 import com.jme3.texture.Image
-import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.manager.BaseManager
 import org.wysko.midis2jam2.manager.OUTRO
-import org.wysko.midis2jam2.manager.PlaybackManager
+import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.util.logger
 import java.io.File
 
@@ -62,49 +61,35 @@ interface RecordingListener {
  * doesn't fit on the display (a 1080p window on a 1080p display loses its title bar's height), and a camera sized to
  * that window would leave the top rows of the video unpainted (#471).
  *
- * This must be attached with a [FixedStepTimer] installed and the window sized to the video, [claimViewPorts] called
- * before anything is laid out against the cameras, and [complete] called when playback ends.
+ * This must be attached with a [FixedStepTimer] installed and the window sized to the video, and with the [frameBuffer]
+ * the viewports were claimed with ([claimViewPortsForVideo]) before anything was laid out against the cameras. The
+ * video is completed when the song has played to its end ([songFinished]), and cancelled if the manager is cleaned up
+ * before then (the performance was closed early).
  */
 class RecordingManager(
+    context: PerformanceManager,
     private val options: RecordOptions,
-    private val sequence: TimeBasedSequence,
     private val synthesizer: OfflineSynthesizer,
     private val listener: RecordingListener,
-) : BaseManager() {
+    /** The video's frame buffer, which the scene and the GUI draw into ([claimViewPortsForVideo]). */
+    private val frameBuffer: FrameBuffer,
+) : BaseManager(context) {
     private val output = File(options.outputPath)
     private lateinit var timeline: RecordingTimeline
-    private lateinit var frameBuffer: FrameBuffer
+    private val capture = Capture()
     private var pipeline: EncodingPipeline? = null
     private var isCaptureFrame = false
     private var isDone = false
 
     override fun initialize(app: Application) {
         super.initialize(app)
-        val playback = app.stateManager.getState(PlaybackManager::class.java)
-        timeline = RecordingTimeline(options.fps, playback.duration + OUTRO)
-    }
-
-    /**
-     * Points [app]'s scene and GUI at the video's frame buffer and sizes their cameras to the video. Call at the start
-     * of `simpleInitApp`, before the filter post-processor is added and before anything reads the cameras' size.
-     */
-    fun claimViewPorts(app: SimpleApplication) {
-        frameBuffer = FrameBuffer(options.width, options.height, 1).apply {
-            addColorTarget(FrameBufferTarget.newTarget(Image.Format.RGBA8))
-            setDepthTarget(FrameBufferTarget.newTarget(Image.Format.Depth))
-        }
-        // Before the first frame, so the filter post-processor picks it up as its output when it initializes.
-        app.viewPort.outputFrameBuffer = frameBuffer
-        app.guiViewPort.outputFrameBuffer = frameBuffer
-        // The cameras were made at the window's size, which isn't the video's if the window had to shrink.
-        app.camera.resize(options.width, options.height, true)
-        app.guiViewPort.camera.resize(options.width, options.height, true)
-        app.guiViewPort.addProcessor(Capture())
+        timeline = RecordingTimeline(options.fps, context.playback.duration + OUTRO)
+        this.app.guiViewPort.addProcessor(capture)
     }
 
     override fun update(tpf: Float) {
         if (isDone) return
-        val time = app.stateManager.getState(PlaybackManager::class.java).time
+        val time = context.time
         isCaptureFrame = timeline.onFrame(time)
         if (!isCaptureFrame) return
 
@@ -117,9 +102,10 @@ class RecordingManager(
         }
     }
 
-    /**
-     * Finishes the video. Call when playback ends, then stop the application.
-     */
+    /** The song has played to the end of its outro, so the video is complete. */
+    override fun songFinished() = complete()
+
+    /** Finishes the video, if it hasn't finished or been cancelled. */
     fun complete() {
         if (isDone) return
         isDone = true
@@ -136,7 +122,10 @@ class RecordingManager(
         }
     }
 
-    override fun cleanup(app: Application?) = cancel()
+    override fun cleanup(app: Application?) {
+        this.app.guiViewPort.removeProcessor(capture)
+        cancel()
+    }
 
     /**
      * Abandons the recording, if it hasn't finished, and deletes the partial file. Happens when the performance is
@@ -151,7 +140,7 @@ class RecordingManager(
     }
 
     private fun startEncoding() {
-        synthesizer.queue(sequence)
+        synthesizer.queue(context.sequence)
         val audio = synthesizer.withLeadingSilence(timeline.audioDelay)
         pipeline = EncodingPipeline(options.width, options.height) {
             VideoEncoder(output, options.width, options.height, options.fps, options.quality.crf, audio, options.encoder.resolve())
@@ -206,4 +195,23 @@ class RecordingManager(
         override fun cleanup() = Unit
         override fun setProfiler(profiler: AppProfiler?) = Unit
     }
+}
+
+/**
+ * Points [app]'s scene and GUI at a frame buffer the size of the video in [options], and sizes their cameras to the
+ * video; returns the frame buffer, for the [RecordingManager]. Call once, at the start of `simpleInitApp`, before the
+ * filter post-processor is added and before anything reads the cameras' size.
+ */
+fun claimViewPortsForVideo(app: SimpleApplication, options: RecordOptions): FrameBuffer {
+    val frameBuffer = FrameBuffer(options.width, options.height, 1).apply {
+        addColorTarget(FrameBufferTarget.newTarget(Image.Format.RGBA8))
+        setDepthTarget(FrameBufferTarget.newTarget(Image.Format.Depth))
+    }
+    // Before the first frame, so the filter post-processor picks it up as its output when it initializes.
+    app.viewPort.outputFrameBuffer = frameBuffer
+    app.guiViewPort.outputFrameBuffer = frameBuffer
+    // The cameras were made at the window's size, which isn't the video's if the window had to shrink.
+    app.camera.resize(options.width, options.height, true)
+    app.guiViewPort.camera.resize(options.width, options.height, true)
+    return frameBuffer
 }

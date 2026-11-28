@@ -58,6 +58,15 @@ class QueueTabModel(
             !isRunning && queue.isNotEmpty()
         }
 
+    /**
+     * Play stays on screen while a performance loads (if the queue has songs), saying so, until it starts. The run may
+     * be the home screen's: it is the reason Play can't be pressed either way.
+     */
+    val isPlayButtonLoading: Flow<Boolean>
+        get() = _queue.combine(applicationService.isLoading) { queue, isLoading ->
+            isLoading && queue.isNotEmpty()
+        }
+
     val backgroundWarning: Flow<BackgroundWarning?> = run {
         val settings: SettingsModel by inject()
         settings.appSettings.map { appSettings ->

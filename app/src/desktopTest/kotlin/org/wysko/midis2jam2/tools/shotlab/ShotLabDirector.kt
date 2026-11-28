@@ -24,7 +24,6 @@ import org.wysko.midis2jam2.manager.PlaybackManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.manager.camera.cinematic.CinematicCamPlugin
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.PlannedShot
-import org.wysko.midis2jam2.manager.performanceConfig
 import java.time.OffsetDateTime
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -226,7 +225,7 @@ class ShotLabDirector(
         val plan = cinematic.plan!!
         val shot = plan.shots[index]
         val analysis = cinematic.songAnalysis
-        val settings = application.performanceConfig.settings
+        val settings = performance.config.settings
         val framing = cinematic.framing
         fun subjects(ids: List<Int>) = ids.map { id ->
             RatedSubject(

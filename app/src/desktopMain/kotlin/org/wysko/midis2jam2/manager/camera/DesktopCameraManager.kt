@@ -18,17 +18,17 @@
 package org.wysko.midis2jam2.manager.camera
 
 import org.wysko.midis2jam2.manager.ActionsManager
-import org.wysko.midis2jam2.manager.performanceConfig
+import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.FreeCameraPlugin.MovementType.Normal
 import org.wysko.midis2jam2.manager.camera.FreeCameraPlugin.MovementType.Smooth
 
-class DesktopCameraManager : CameraManager() {
+class DesktopCameraManager(context: PerformanceManager) : CameraManager(context) {
     override fun getDeviceCameraPlugin(): CameraPlugin {
-        return FreeCameraPlugin {
+        return FreeCameraPlugin(context) {
             setCurrentCameraPlugin<FreeCameraPlugin>()
         }.apply {
             movementType =
-                if (app.performanceConfig.settings.cameraSettings.isSmoothFreecam) Smooth else Normal
+                if (context.config.settings.cameraSettings.isSmoothFreecam) Smooth else Normal
         }
     }
 

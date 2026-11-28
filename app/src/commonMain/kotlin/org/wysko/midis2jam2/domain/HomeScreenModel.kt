@@ -30,6 +30,9 @@ interface HomeScreenModel {
     val selectedSoundbank: StateFlow<PlatformFile?>
     val isLooping: StateFlow<Boolean>
     val isPlayButtonEnabled: Flow<Boolean>
+
+    /** A performance is loading, so Play says so (and can't be pressed) until it starts. */
+    val isPlayButtonLoading: Flow<Boolean>
     val soundbanks: Flow<List<PlatformFile>>
     val backgroundWarning: Flow<BackgroundWarning?>
 

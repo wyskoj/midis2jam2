@@ -23,9 +23,8 @@ import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.algorithmic.EventCollector
 import org.wysko.midis2jam2.instrument.algorithmic.Visibility
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.DrumSet
-import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
 
-class DrumSetVisibilityManager() : BaseManager() {
+class DrumSetVisibilityManager(context: PerformanceManager) : BaseManager(context) {
     private lateinit var drumSets: List<DrumSet>
     private lateinit var collectors: Map<DrumSet, EventCollector<NoteEvent.NoteOn>>
 
@@ -45,13 +44,13 @@ class DrumSetVisibilityManager() : BaseManager() {
     }
 
     override fun update(tpf: Float) {
-        val collectorResults = collectors.mapValues { it.value.advanceCollectOne(app.time) }
+        val collectorResults = collectors.mapValues { it.value.advanceCollectOne(context.time) }
 
         val individuallyComputedVisibilities = collectors.entries.associateWith {
             Visibility.standardRules(
                 context = context,
                 collector = it.value,
-                time = app.time,
+                time = context.time,
             )
         }
         // If we go from a non-visible state to a visible state, we want to make sure that the drum set that is
@@ -68,6 +67,6 @@ class DrumSetVisibilityManager() : BaseManager() {
 
     companion object {
         val PerformanceManager.drumSetVisibilityManagerReal: DrumSetVisibilityManager
-            get() = this.app.stateManager.getState(DrumSetVisibilityManager::class.java)
+            get() = drumSetVisibility
     }
 }

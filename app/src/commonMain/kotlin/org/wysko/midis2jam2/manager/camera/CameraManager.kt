@@ -23,14 +23,18 @@ import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.AutoCamMo
 import org.wysko.midis2jam2.manager.ActionsManager
 import org.wysko.midis2jam2.manager.BaseManager
 import org.wysko.midis2jam2.manager.camera.cinematic.CinematicCamPlugin
-import org.wysko.midis2jam2.manager.performanceConfig
+import org.wysko.midis2jam2.manager.PerformanceManager
 
-abstract class CameraManager : BaseManager(), ActionListener {
+abstract class CameraManager(context: PerformanceManager) : BaseManager(context), ActionListener {
     protected lateinit var cameraPlugins: List<CameraPlugin>
     protected lateinit var currentCameraPlugin: CameraPlugin
 
     /** The camera the auto-cam key turns on, as chosen in the settings. */
     protected lateinit var autoCamPlugin: CameraPlugin
+
+    /** The smart auto-cam, if that is the auto-cam the settings chose and this has made it. */
+    val cinematic: CinematicCamPlugin?
+        get() = if (::autoCamPlugin.isInitialized) autoCamPlugin as? CinematicCamPlugin else null
 
     protected abstract fun getDeviceCameraPlugin(): CameraPlugin
     protected abstract fun getDeviceCameraActions(): Array<String>
@@ -39,14 +43,14 @@ abstract class CameraManager : BaseManager(), ActionListener {
 
     override fun initialize(app: Application) {
         super.initialize(app)
-        autoCamPlugin = when (app.performanceConfig.settings.cameraSettings.autoCamMode) {
-            AutoCamMode.Smart -> CinematicCamPlugin()
-            AutoCamMode.Classic -> ClassicAutoCamPlugin()
-            AutoCamMode.Legacy -> StandardAutoCamPlugin()
+        autoCamPlugin = when (context.config.settings.cameraSettings.autoCamMode) {
+            AutoCamMode.Smart -> CinematicCamPlugin(context)
+            AutoCamMode.Classic -> ClassicAutoCamPlugin(context)
+            AutoCamMode.Legacy -> StandardAutoCamPlugin(context)
         }
-        cameraPlugins = listOf(getDeviceCameraPlugin(), autoCamPlugin, RotatingCameraPlugin())
+        cameraPlugins = listOf(getDeviceCameraPlugin(), autoCamPlugin, RotatingCameraPlugin(context))
         app.stateManager.attachAll(cameraPlugins)
-        currentCameraPlugin = when (app.performanceConfig.settings.cameraSettings.isStartAutocamWithSong) {
+        currentCameraPlugin = when (context.config.settings.cameraSettings.isStartAutocamWithSong) {
             true -> {
                 cameraStateListeners.forEach { it.onAutoCameraEnabled() }
                 autoCamPlugin

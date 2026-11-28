@@ -17,8 +17,17 @@
 
 package org.wysko.midis2jam2.record
 
+import com.jme3.app.SimpleApplication
+import com.jme3.asset.DesktopAssetManager
+import com.jme3.texture.FrameBuffer
+import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.domain.settings.AppSettings
+import org.wysko.midis2jam2.manager.CollectorsManager
+import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.testing.MidiFixtures
 import org.wysko.midis2jam2.testing.Spec
+import org.wysko.midis2jam2.world.AssetLoader
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -66,11 +75,25 @@ class RecordingManagerTest {
         assertEquals(listOf("failed"), listener.events, "It should fail once, and not also count as cancelled")
     }
 
-    private fun newManager(output: File, listener: RecordingListener) = RecordingManager(
+    private fun newManager(output: File, listener: RecordingListener): RecordingManager = RecordingManager(
+        unattachedPerformance(MidiFixtures.singleProgram(0)),
         RecordOptions(outputPath = output.path, width = 64, height = 64, fps = 30),
-        MidiFixtures.singleProgram(0),
         OfflineSynthesizer(soundbank = null),
         listener,
+        FrameBuffer(64, 64, 1),
+    )
+
+    /** A performance that was never started or attached: all a manager that is only cancelled or completed needs. */
+    private fun unattachedPerformance(sequence: TimeBasedSequence): PerformanceManager = PerformanceManager(
+        app = object : SimpleApplication() {
+            override fun simpleInitApp() = Unit
+        },
+        sequence = sequence,
+        fileName = "fixture.mid",
+        config = PerformanceConfig(settings = AppSettings()),
+        assets = AssetLoader(DesktopAssetManager()),
+        collectors = CollectorsManager(),
+        onError = { _, cause -> throw cause },
     )
 
     private class RecordingEvents : RecordingListener {

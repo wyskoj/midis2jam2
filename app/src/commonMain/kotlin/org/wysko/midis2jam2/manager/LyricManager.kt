@@ -19,7 +19,6 @@ package org.wysko.midis2jam2.manager
 
 import com.jme3.app.Application
 import org.wysko.kmidi.midi.event.MetaEvent
-import org.wysko.midis2jam2.manager.PlaybackManager.Companion.time
 import org.wysko.midis2jam2.world.lyric.LyricController
 import kotlin.time.Duration.Companion.seconds
 
@@ -29,7 +28,7 @@ import kotlin.time.Duration.Companion.seconds
  * Only attached when the file actually contains lyric events and the setting is on, so a file
  * without lyrics costs nothing.
  */
-class LyricManager(private val lyrics: List<MetaEvent.Lyric>) : BaseManager() {
+class LyricManager(context: PerformanceManager, private val lyrics: List<MetaEvent.Lyric>) : BaseManager(context) {
 
     /** The controller driving the on-screen text, once this manager has initialised. */
     var controller: LyricController? = null
@@ -42,7 +41,13 @@ class LyricManager(private val lyrics: List<MetaEvent.Lyric>) : BaseManager() {
 
     override fun update(tpf: Float) {
         super.update(tpf)
-        controller?.tick(app.time, tpf.toDouble().seconds)
+        controller?.tick(context.time, tpf.toDouble().seconds)
+    }
+
+    override fun cleanup(app: Application?) {
+        controller?.detach()
+        controller = null
+        super.cleanup(app)
     }
 
     companion object {

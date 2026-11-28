@@ -50,8 +50,6 @@ import org.wysko.midis2jam2.instrument.family.soundeffects.TelephoneRing
 import org.wysko.midis2jam2.instrument.family.strings.*
 import org.wysko.midis2jam2.manager.DrumSetVisibilityManager.Companion.drumSetVisibilityManagerReal
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.manager.PlaybackManager
-import org.wysko.midis2jam2.manager.performanceConfig
 import org.wysko.midis2jam2.util.Utils
 import kotlin.math.pow
 import kotlin.time.Duration
@@ -63,7 +61,7 @@ private val WAIT_TIME = 3.seconds
 // they're loaded first (as the smart auto-cam does), a stored value here would be read before it existed: null.
 private val DEFAULT_CAMERA_ANGLE get() = AutoCamPosition.GENERAL_A
 
-class StandardAutoCamPlugin : AutoCamPlugin() {
+class StandardAutoCamPlugin(context: PerformanceManager) : AutoCamPlugin(context) {
     private var waiting = 0.seconds
     private var moving = false
 
@@ -75,14 +73,8 @@ class StandardAutoCamPlugin : AutoCamPlugin() {
     var currentLocation: Vector3f = DEFAULT_CAMERA_ANGLE.location.clone()
     var currentRotation: Quaternion = DEFAULT_CAMERA_ANGLE.rotation.clone()
 
-    private lateinit var performanceManager: PerformanceManager
-    private lateinit var playbackManager: PlaybackManager
-
     override fun initialize(app: Application) {
-        performanceManager = application.stateManager.getState(PerformanceManager::class.java)
-        playbackManager = application.stateManager.getState(PlaybackManager::class.java)
-
-        if (app.performanceConfig.settings.cameraSettings.isStartAutocamWithSong) {
+        if (context.config.settings.cameraSettings.isStartAutocamWithSong) {
             application.camera.location = DEFAULT_CAMERA_ANGLE.location.clone()
             application.camera.rotation = DEFAULT_CAMERA_ANGLE.rotation.clone()
         }
@@ -91,13 +83,13 @@ class StandardAutoCamPlugin : AutoCamPlugin() {
     override fun onEnable() {
         startLocation = application.camera.location.clone()
         startRotation = application.camera.rotation.clone()
-        angles.add(randomCamera(playbackManager.time))
+        angles.add(randomCamera(context.time))
         moving = true
         interpolationFactor = 0f
     }
 
     override fun update(tpf: Float) {
-        if (!moving && playbackManager.time > 0.seconds) {
+        if (!moving && context.time > 0.seconds) {
             waiting += tpf.toDouble().seconds
 
             startLocation = application.camera.location.clone()
@@ -107,7 +99,7 @@ class StandardAutoCamPlugin : AutoCamPlugin() {
         if (waiting >= WAIT_TIME) {
             waiting = Duration.ZERO
 
-            angles.add(randomCamera(playbackManager.time))
+            angles.add(randomCamera(context.time))
             moving = true
 
             if (Math.random() < 0.2) {
@@ -137,7 +129,7 @@ class StandardAutoCamPlugin : AutoCamPlugin() {
     }
 
     private fun randomCamera(time: Duration): AutoCamPosition {
-        val nearEndOfPerformance = performanceManager.sequence.duration - time < WAIT_TIME * 2.5
+        val nearEndOfPerformance = context.sequence.duration - time < WAIT_TIME * 2.5
         if (nearEndOfPerformance) {
             return DEFAULT_CAMERA_ANGLE
         }
@@ -151,17 +143,17 @@ class StandardAutoCamPlugin : AutoCamPlugin() {
             val validInstrumentCameras = AutoCamPosition.entries
                 .filter {
                     it.type == AutoCamPositionType.INSTRUMENT &&
-                            it.pickMe.invoke(time, performanceManager.instruments, performanceManager)
+                            it.pickMe.invoke(time, context.instruments, context)
                 }
             val lastUsedInstrumentCameras = angles.filter { it.type == AutoCamPositionType.INSTRUMENT }
-                .takeLast((performanceManager.instruments.filter { it.isVisible }.size - 2).coerceAtLeast(1))
+                .takeLast((context.instruments.filter { it.isVisible }.size - 2).coerceAtLeast(1))
             val notRecentlyUsedInstrumentAngles = validInstrumentCameras.minus(lastUsedInstrumentCameras.toSet())
             if (notRecentlyUsedInstrumentAngles.isNotEmpty()) {
                 notRecentlyUsedInstrumentAngles.random()
             } else {
                 angles.firstOrNull {
                     it.type == AutoCamPositionType.INSTRUMENT &&
-                            it.pickMe(time, performanceManager.instruments, performanceManager)
+                            it.pickMe(time, context.instruments, context)
                 } ?: DEFAULT_CAMERA_ANGLE
             }
         }

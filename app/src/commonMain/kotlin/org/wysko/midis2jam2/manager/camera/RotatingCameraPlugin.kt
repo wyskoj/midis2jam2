@@ -22,7 +22,6 @@ import com.jme3.math.FastMath
 import com.jme3.math.Quaternion
 import com.jme3.math.Vector3f
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.manager.PlaybackManager
 import org.wysko.midis2jam2.util.NumberSmoother
 import org.wysko.midis2jam2.util.Utils
 import org.wysko.midis2jam2.util.v3
@@ -37,10 +36,8 @@ private const val Y_BASELINE = 92f
 private val BRAKING_DURATION = 20.seconds
 private val LOOK_AT = v3(-2, 47.32, 0)
 
-class RotatingCameraPlugin : CameraPlugin() {
+class RotatingCameraPlugin(context: PerformanceManager) : CameraPlugin(context) {
     private val state = State()
-    private lateinit var playbackManager: PlaybackManager
-    private lateinit var performanceManager: PerformanceManager
 
     override fun update(tpf: Float) {
 
@@ -61,7 +58,7 @@ class RotatingCameraPlugin : CameraPlugin() {
 
     private fun updateBrakesFactor() {
         state.brakesFactor =
-            ((BRAKING_DURATION - (playbackManager.duration - playbackManager.time)) / BRAKING_DURATION).toFloat()
+            ((BRAKING_DURATION - (context.playback.duration - context.time)) / BRAKING_DURATION).toFloat()
                 .coerceIn(0f, 1f)
     }
 
@@ -129,10 +126,7 @@ class RotatingCameraPlugin : CameraPlugin() {
         Clockwise(-1), Anticlockwise(1)
     }
 
-    override fun initialize(app: Application) {
-        playbackManager = app.stateManager.getState(PlaybackManager::class.java)
-        performanceManager = app.stateManager.getState(PerformanceManager::class.java)
-    }
+    override fun initialize(app: Application): Unit = Unit
 
     override fun onDisable(): Unit = Unit
     override fun cleanup(app: Application?): Unit = Unit

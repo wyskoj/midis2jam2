@@ -18,5 +18,7 @@
 package org.wysko.midis2jam2.manager.camera
 
 import com.jme3.app.state.BaseAppState
+import org.wysko.midis2jam2.manager.PerformanceManager
 
-abstract class CameraPlugin : BaseAppState()
+/** One way the camera can be driven, attached by the [CameraManager] that makes it, which hands it the song's [context]. */
+abstract class CameraPlugin(protected val context: PerformanceManager) : BaseAppState()

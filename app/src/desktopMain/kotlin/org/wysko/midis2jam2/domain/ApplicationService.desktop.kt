@@ -22,10 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.wysko.kmidi.midi.reader.StandardMidiFileReader
-import org.wysko.kmidi.midi.reader.readFile
-import org.wysko.midis2jam2.midi.portCount
-import org.wysko.midis2jam2.midi.toPerformanceSequence
 import org.wysko.midis2jam2.record.GERVILL_EXPORTS_FLAG
 import org.wysko.midis2jam2.record.ProgressEstimator
 import org.wysko.midis2jam2.record.RecordOptions
@@ -34,12 +30,11 @@ import org.wysko.midis2jam2.record.RecordingState
 import org.wysko.midis2jam2.renderer.RendererBundle
 import org.wysko.midis2jam2.renderer.RendererCommand
 import org.wysko.midis2jam2.renderer.RendererMessage
-import org.wysko.midis2jam2.starter.MidiPackage
-import org.wysko.midis2jam2.starter.Midis2jam2Application
-import org.wysko.midis2jam2.starter.Midis2jam2QueueApplication
-import org.wysko.midis2jam2.starter.applyConfigurations
+import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfigFactory
+import org.wysko.midis2jam2.starter.launchSession
+import org.wysko.midis2jam2.starter.playRequest
 import org.wysko.midis2jam2.util.isMacOs
 import org.wysko.midis2jam2.util.logger
 import java.io.File
@@ -51,15 +46,26 @@ import java.util.concurrent.atomic.AtomicBoolean
 private const val PROCESS_EXIT_GRACE_SECONDS = 5L
 private const val RENDERER_DEBUG_ENV = "MIDIS2JAM2_RENDERER_DEBUG"
 
+/**
+ * A developer switch: set (to anything but `0` or `false`), Windows and Linux play files and queues in the renderer
+ * child, as macOS always does, so that path can be checked by hand without a Mac.
+ */
+private const val FORCE_RENDERER_ENV = "MIDIS2JAM2_FORCE_RENDERER"
+
 actual class ApplicationService : KoinComponent, Recorder {
     private val errorLogService: ErrorLogService by inject()
     private val playbackHistoryStore: PlaybackHistoryStore by inject()
-    private val _isApplicationRunning = MutableStateFlow(false)
+    private val reports by lazy { PerformanceReports(errorLogService, playbackHistoryStore) }
+    private val run = PerformanceRun()
     actual val isApplicationRunning: StateFlow<Boolean>
-        get() = _isApplicationRunning
+        get() = run.isRunning
 
     override val isBusy: StateFlow<Boolean>
-        get() = _isApplicationRunning
+        get() = run.isRunning
+
+    /** A performance has been asked for and hasn't started yet: see [PerformanceRun.isLoading]. */
+    val isLoading: StateFlow<Boolean>
+        get() = run.isLoading
 
     private val _recordingState = MutableStateFlow<RecordingState>(RecordingState.Idle)
     override val recordingState: StateFlow<RecordingState>
@@ -74,8 +80,8 @@ actual class ApplicationService : KoinComponent, Recorder {
      * can be stopped cleanly with [cancelRecording].
      */
     override fun startRecording(midiFile: File, options: RecordOptions) {
-        check(!_isApplicationRunning.value) { "A performance is already running." }
-        _isApplicationRunning.value = true
+        check(!run.isRunning.value) { "A performance is already running." }
+        run.record()
         _recordingState.value = RecordingState.Rendering(progress = null)
         progressEstimator.reset()
         val bundle = encodeBundle(
@@ -95,103 +101,43 @@ actual class ApplicationService : KoinComponent, Recorder {
         Thread({ stopRenderer(process) }, "renderer-stop").apply { isDaemon = true }.start()
     }
 
-    actual fun startApplication(executionState: ExecutionState) {
-        _isApplicationRunning.value = true
-        val config = createConfig(isLooping = executionState.isLooping)
-        val midiFile = executionState.midiFile
+    actual fun startApplication(executionState: ExecutionState) =
+        play(listOf(executionState.midiFile.file), createConfig(isLooping = executionState.isLooping))
 
-        when {
-            isMacOs() -> {
-                val bundle = encodeBundle(
-                    RendererBundle(midiFiles = listOf(midiFile.file.absolutePath), config)
-                )
-                val process = launchRendererProcess(extraArgs = listOf(bundle))
-                manageRendererProcess(process)
-            }
+    actual fun startQueueApplication(executionState: QueueExecutionState) =
+        play(executionState.queue.map { it.file }, createConfig(isLooping = false))
 
-            else -> {
-                val midiPackage = runCatching {
-                    MidiPackage.build(
-                        midiFile.file,
-                        config
-                    )
-                }.onFailure { t ->
-                    errorLogService.addError("There was an error initializing the MIDI device.", t.stackTraceToString())
-                    _isApplicationRunning.value = false
-                    return
-                }
-                with(midiPackage.getOrNull() ?: return) {
-                    recordPlaybackHistory(midiFile.file)
-                    Midis2jam2Application(
-                        sequence!!,
-                        fileName = midiFile.file.name,
-                        config,
-                        onFinish = {
-                            _isApplicationRunning.value = false
-                        },
-                        transport!!,
-                        synthesizer,
-                    ).execute()
-                }
-            }
+    /**
+     * Plays [files] in turn (one file, or a queue) with [config]. On macOS (or with the developer switch) a renderer
+     * child plays them; otherwise a session in this process does, loading on a thread of its own, so the main window
+     * stays responsive while a soundbank loads, and opening its window once loaded.
+     *
+     * Either way, the run is [isLoading] until its first song starts, each song that starts goes in History, failures
+     * go to the error log, and the app is free to play again once the run has ended, window or not.
+     */
+    private fun play(files: List<File>, config: PerformanceConfig) {
+        run.play()
+        if (isMacOs() || isRendererForced()) {
+            val bundle = encodeBundle(RendererBundle(midiFiles = files.map { it.absolutePath }, config))
+            manageRendererProcess(launchRendererProcess(extraArgs = listOf(bundle)), files)
+            return
         }
+        val listener = reports.listenerFor(files, onSongStarted = run::songStarted, onFinished = run::ended)
+        val session = PerformanceSession(playRequest(files, config, listener))
+        Thread({ launchSession(session) }, "performance-load").start()
     }
 
-    actual fun startQueueApplication(executionState: QueueExecutionState) {
-        _isApplicationRunning.value = true
-        val midiFiles = executionState.queue
-        val config = createConfig(isLooping = false)
+    private fun isRendererForced(): Boolean =
+        System.getenv(FORCE_RENDERER_ENV)?.trim()?.lowercase()?.let { it.isNotEmpty() && it != "0" && it != "false" }
+            ?: false
 
-        when {
-            isMacOs() -> {
-                val bundle = encodeBundle(
-                    RendererBundle(midiFiles = midiFiles.map { it.file.absolutePath }, config)
-                )
-                val process = launchRendererProcess(extraArgs = listOf(bundle))
-                manageRendererProcess(process, midiFiles.map { it.file })
-            }
-
-            else -> {
-                val reader = StandardMidiFileReader()
-                val sequences = executionState.queue.map { reader.readFile(it.file).toPerformanceSequence(config.settings) }
-
-                // Enough ports for whichever song needs the most.
-                val portCount = sequences.maxOfOrNull { it.smf.portCount } ?: 1
-                val midiPackage = runCatching { MidiPackage.build(null, config, portCount) }.onFailure { t ->
-                    errorLogService.addError("There was an error initializing the MIDI device.", t.stackTraceToString())
-                    _isApplicationRunning.value = false
-                    return
-                }
-
-                with(midiPackage.getOrNull() ?: return) {
-                    Midis2jam2QueueApplication(
-                        sequences = sequences,
-                        fileNames = executionState.queue.map { it.file.name },
-                        config,
-                        onTrackStart = { trackIndex ->
-                            executionState.queue.getOrNull(trackIndex)?.file?.let(::recordPlaybackHistory)
-                        },
-                        onPlaylistFinish = {
-                            _isApplicationRunning.value = false
-                        },
-                        synthesizer,
-                        midiPorts
-                    ).run {
-                        applyConfigurations(config)
-                        start()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun manageRendererProcess(process: Process, queueFiles: List<File> = emptyList()) {
+    private fun manageRendererProcess(process: Process, files: List<File> = emptyList()) {
         val reportedResult = AtomicBoolean(false)
 
         val stdout = consumeLines("renderer-stdout", process.inputStream) { line ->
             when (val message = runCatching { Json.decodeFromString<RendererMessage>(line) }.getOrNull()) {
                 null -> println(line)
-                else -> handleRendererMessage(message, queueFiles, reportedResult)
+                else -> handleRendererMessage(message, files, reportedResult)
             }
         }
 
@@ -212,39 +158,32 @@ actual class ApplicationService : KoinComponent, Recorder {
                     _recordingState.value = RecordingState.Failed("The recording stopped unexpectedly.")
                 }
             }
-            _isApplicationRunning.value = false
+            run.ended()
         }
 
         Runtime.getRuntime().addShutdownHook(Thread { stopRenderer(process) })
     }
 
+    /**
+     * A song start and an error are [reports]'s to take in, and a song start and finish [run]'s too. An error doesn't
+     * end the run (a queue skips a file it can't read and plays on): finish, or the process exiting, does.
+     */
     private fun handleRendererMessage(
         message: RendererMessage,
-        queueFiles: List<File>,
+        files: List<File>,
         reportedResult: AtomicBoolean,
     ) {
+        reports.rendererMessage(message, files)
+        run.rendererMessage(message)
         when (message.type) {
-            "QueueTrackStart" -> {
-                val trackIndex = message.trackIndex ?: return
-                queueFiles.getOrNull(trackIndex)?.let(::recordPlaybackHistory)
-            }
-
-            "Error" -> {
-                errorLogService.addError(
-                    message.message ?: "The renderer reported an error",
-                    message.stackTrace ?: "No stacktrace"
-                )
+            RendererMessage.ERROR -> {
                 reportedResult.set(true)
                 if (_recordingState.value is RecordingState.Rendering) {
                     _recordingState.value = RecordingState.Failed(message.message ?: "The recording failed.")
                 }
-                _isApplicationRunning.value = false
             }
 
-            "Finish" -> {
-                reportedResult.set(true)
-                _isApplicationRunning.value = false
-            }
+            RendererMessage.FINISH -> reportedResult.set(true)
 
             RendererMessage.RECORD_PROGRESS -> {
                 val frames = message.framesCaptured ?: return
@@ -342,12 +281,5 @@ actual class ApplicationService : KoinComponent, Recorder {
         val suspend = if (spec.endsWith(":nosuspend")) "n" else "y"
         val port = spec.removeSuffix(":nosuspend")
         return "-agentlib:jdwp=transport=dt_socket,server=y,suspend=$suspend,address=127.0.0.1:$port"
-    }
-
-    private fun recordPlaybackHistory(file: File) {
-        playbackHistoryStore.addPlayback(
-            filePath = file.absolutePath,
-            title = file.name,
-        )
     }
 }

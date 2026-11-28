@@ -21,6 +21,7 @@ import com.jme3.app.Application
 import com.jme3.math.FastMath
 import com.jme3.math.Vector2f
 import com.jme3.math.Vector3f
+import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.CameraPlugin
 import org.wysko.midis2jam2.manager.camera.MidiJamAngleEngine
 import org.wysko.midis2jam2.manager.camera.MidiJamAngleEngine.Angle
@@ -32,7 +33,7 @@ import kotlin.math.sin
 
 private const val FAKE_ORIGIN_DEFAULT_DISTANCE = 100f
 
-class AndroidOrbitingCamera : CameraPlugin() {
+class AndroidOrbitingCamera(context: PerformanceManager) : CameraPlugin(context) {
     private var orbitOrigin = v3(-2, 35, -30)
     private var orbitOriginInterpolated = orbitOrigin.clone()
     private var azimuthAngle = 90f

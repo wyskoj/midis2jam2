@@ -83,7 +83,6 @@ import midis2jam2.app.generated.resources.help
 import midis2jam2.app.generated.resources.more_vert
 import midis2jam2.app.generated.resources.music_note
 import midis2jam2.app.generated.resources.play
-import midis2jam2.app.generated.resources.play_arrow
 import midis2jam2.app.generated.resources.playlist_add
 import midis2jam2.app.generated.resources.playlist_remove
 import midis2jam2.app.generated.resources.queue_add
@@ -108,6 +107,7 @@ import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.SystemInteractionService
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
+import org.wysko.midis2jam2.ui.common.component.PlayIcon
 import org.wysko.midis2jam2.ui.settings.rememberOpenBackgroundSettings
 import org.wysko.midis2jam2.util.FilesDragAndDrop
 import sh.calvin.reorderable.ReorderableItem
@@ -145,6 +145,7 @@ object QueueTab : Tab {
         var capturedBackgroundWarning by remember { mutableStateOf<BackgroundWarning?>(null) }
         var missingFiles by remember { mutableStateOf(listOf<String>()) }
         val isPlayButtonEnabled = model.isPlayButtonEnabled.collectAsState(initial = false)
+        val isPlayButtonLoading = model.isPlayButtonLoading.collectAsState(initial = false)
         val backgroundWarning = model.backgroundWarning.collectAsState(initial = null)
 
         // Pickers
@@ -200,7 +201,7 @@ object QueueTab : Tab {
         Scaffold(
             floatingActionButton = {
                 AnimatedVisibility(
-                    visible = isPlayButtonEnabled.value,
+                    visible = isPlayButtonEnabled.value || isPlayButtonLoading.value,
                     enter = expandVertically(),
                     exit = shrinkVertically()
                 ) {
@@ -209,20 +210,24 @@ object QueueTab : Tab {
                     ) {
                         ExtendedFloatingActionButton(
                             onClick = {
-                                val warning = backgroundWarning.value
-                                if (warning != null) {
-                                    capturedBackgroundWarning = warning
-                                    isBackgroundWarningDialogOpen = true
-                                } else {
-                                    model.startApplication()
+                                if (!isPlayButtonLoading.value) {
+                                    val warning = backgroundWarning.value
+                                    if (warning != null) {
+                                        capturedBackgroundWarning = warning
+                                        isBackgroundWarningDialogOpen = true
+                                    } else {
+                                        model.startApplication()
+                                    }
                                 }
                             },
                             text = {
                                 Text(stringResource(Res.string.play))
                             },
                             icon = {
-                                Icon(painterResource(Res.drawable.play_arrow), null)
+                                PlayIcon(isPlayButtonLoading.value)
                             },
+                            // Loading, "Play" slides away, leaving the spinner.
+                            expanded = !isPlayButtonLoading.value,
                         )
                     }
                 }

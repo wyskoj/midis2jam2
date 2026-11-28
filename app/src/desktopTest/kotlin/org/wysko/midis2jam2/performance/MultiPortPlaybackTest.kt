@@ -19,7 +19,7 @@ package org.wysko.midis2jam2.performance
 
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.domain.GervillMidiDevice
-import org.wysko.midis2jam2.starter.MidiPackage
+import org.wysko.midis2jam2.starter.gervillPorts
 import org.wysko.midis2jam2.testing.FRAME
 import org.wysko.midis2jam2.testing.MidiFixtures
 import org.wysko.midis2jam2.testing.RecordingMidiDevice
@@ -79,7 +79,7 @@ class MultiPortPlaybackTest {
     @Test
     @Spec("midi.ports.playback.gervill")
     fun `Gervill plays each MIDI port on a synthesizer of its own`() {
-        val ports = MidiPackage.gervillPorts(portCount = 3)
+        val ports = gervillPorts(portCount = 3)
 
         assertEquals(3, ports.distinctDevices.size, "Three ports need three synthesizers, got ${ports.devices}")
         assertSame(GervillMidiDevice.instance, ports[0], "The first port plays on the app's own Gervill")

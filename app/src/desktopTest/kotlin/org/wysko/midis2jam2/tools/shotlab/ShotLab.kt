@@ -24,9 +24,13 @@ import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.AutoCamMo
 import org.wysko.midis2jam2.di.midiSystemModule
 import org.wysko.midis2jam2.di.systemModule
 import org.wysko.midis2jam2.di.uiModule
-import org.wysko.midis2jam2.starter.MidiPackage
-import org.wysko.midis2jam2.starter.Midis2jam2Application
+import org.wysko.midis2jam2.session.PerformanceSession
+import org.wysko.midis2jam2.session.SessionFailure
+import org.wysko.midis2jam2.session.SessionListener
+import org.wysko.midis2jam2.starter.DesktopShell
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfigFactory
+import org.wysko.midis2jam2.starter.launchSession
+import org.wysko.midis2jam2.starter.playRequest
 import java.io.File
 import java.lang.management.ManagementFactory
 import javax.swing.JFileChooser
@@ -161,17 +165,18 @@ private fun playSong(song: File) {
 
     val store = RatingStore(RATINGS)
     var exitCode = 0
-    lateinit var application: Midis2jam2Application
+    lateinit var session: PerformanceSession
+    lateinit var shell: DesktopShell
     lateinit var director: ShotLabDirector
     val window = ShotLabWindow(store) { command ->
         when (command) {
-            LabCommand.Quit -> application.stop()
+            LabCommand.Quit -> session.end()
             LabCommand.NextSong -> {
                 exitCode = NEXT_SONG
-                application.stop()
+                session.end()
             }
 
-            else -> application.enqueue {
+            else -> shell.enqueue {
                 when (command) {
                     LabCommand.Next -> director.next()
                     LabCommand.Replay -> director.replay()
@@ -183,21 +188,26 @@ private fun playSong(song: File) {
     }
     director = ShotLabDirector(song.name, song.absolutePath, store.load(), window)
 
-    val midiPackage = MidiPackage.build(song, config)
-    application = Midis2jam2Application(
-        midiPackage.sequence ?: error("${song.name} couldn't be read."),
-        song.name,
-        config,
-        {
+    val listener = object : SessionListener {
+        // On the render thread, with the song's managers attached, which the director looks up. (The shell may not be
+        // returned yet, so its app is reached through the song.)
+        override fun songStarted(index: Int) {
+            checkNotNull(session.song).performance.app.stateManager.attach(director)
+        }
+
+        override fun failed(failure: SessionFailure) {
+            System.err.println("Shot Lab: ${failure.message}")
+            failure.cause.printStackTrace()
+        }
+
+        override fun finished() {
             window.close()
             // The engine's own threads would otherwise keep the process running.
             Thread { Thread.sleep(500); exitProcess(exitCode) }.start()
-        },
-        midiPackage.transport ?: error("${song.name} couldn't be read."),
-        midiPackage.synthesizer,
-    )
-    application.execute()
-    application.enqueue { application.stateManager.attach(director) }
+        }
+    }
+    session = PerformanceSession(playRequest(listOf(song), config, listener))
+    shell = launchSession(session) ?: return
     window.show()
 }
 

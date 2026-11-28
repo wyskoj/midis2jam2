@@ -18,7 +18,7 @@
 package org.wysko.midis2jam2.performance
 
 import org.wysko.midis2jam2.instrument.algorithmic.InstrumentAssignment
-import org.wysko.midis2jam2.manager.LoadingProgressManager
+import org.wysko.midis2jam2.manager.LoadingProgress
 import org.wysko.midis2jam2.starter.LoadingStage
 import org.wysko.midis2jam2.starter.ProgressListener
 import org.wysko.midis2jam2.testing.HeadlessPerformance
@@ -54,7 +54,7 @@ class LoadingProgressTest {
 
     @Test
     fun `a listener that registers part-way through loading is told where loading has got to`() {
-        val manager = LoadingProgressManager()
+        val manager = LoadingProgress()
         manager.onLoadingStage(LoadingStage.BuildingBand)
         manager.onLoadingProgress(0.5f)
 

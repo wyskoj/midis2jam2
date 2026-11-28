@@ -92,7 +92,16 @@ class OfflineSynthesizer(soundbank: File?, portCount: Int = 1) : AudioSource {
         return samples
     }
 
-    override fun close() = synthesizers.forEach { it.close() }
+    /** Whether it is still open: [close] lets go of every Gervill, once. */
+    @Volatile
+    var isOpen: Boolean = true
+        private set
+
+    override fun close() {
+        if (!isOpen) return
+        isOpen = false
+        synthesizers.forEach { it.close() }
+    }
 
     /** The Gervill that plays one MIDI port. */
     private inner class PortSynthesizer(soundbank: Soundbank?) : MidiDevice {
