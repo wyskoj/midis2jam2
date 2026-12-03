@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
  * What to record, and how.
  *
  * @property outputPath Where the MP4 is written.
- * @property soundbankPath The soundbank Gervill renders the audio with, or `null` for its default.
+ * @property soundbankPath The soundbank FluidSynth renders the audio with, or `null` for GeneralUser GS.
  */
 @Serializable
 data class RecordOptions(

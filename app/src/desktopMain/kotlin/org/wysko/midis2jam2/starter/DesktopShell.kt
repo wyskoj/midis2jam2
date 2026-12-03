@@ -30,7 +30,7 @@ import org.wysko.midis2jam2.manager.ManagerProfile
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.record.FixedStepTimer
 import org.wysko.midis2jam2.record.OfflineRecordingOutput
-import org.wysko.midis2jam2.record.OfflineSynthesizer
+import org.wysko.midis2jam2.record.RecordingSynthesizer
 import org.wysko.midis2jam2.record.RecordOptions
 import org.wysko.midis2jam2.record.RecordingListener
 import org.wysko.midis2jam2.record.RecordingManager
@@ -264,11 +264,11 @@ internal class ShellOptions(
  *
  * @property options What to record: the file, the video's size and frame rate, its quality and encoder.
  * @property listener Hears how the recording goes, and how it ends.
- * @property synthesizer The offline synthesizer the audio is rendered with: the run's output's
+ * @property synthesizer The synthesizer the audio is rendered with: the run's output's
  * ([OfflineRecordingOutput.synthesizer]). Asked for as each song starts, once the output is open.
  */
 internal class ShellRecording(
     val options: RecordOptions,
     val listener: RecordingListener,
-    val synthesizer: () -> OfflineSynthesizer,
+    val synthesizer: () -> RecordingSynthesizer,
 )

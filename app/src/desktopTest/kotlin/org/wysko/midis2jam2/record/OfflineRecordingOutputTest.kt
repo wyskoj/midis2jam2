@@ -17,25 +17,42 @@
 
 package org.wysko.midis2jam2.record
 
+import org.junit.jupiter.api.io.TempDir
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthRecordingSynthesizer
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthSettings
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthUnavailableException
+import org.wysko.midis2jam2.midi.fluidsynth.fluidSynthOrSkip
 import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
 import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
 import org.wysko.midis2jam2.midi.transport.TransportOptions
+import org.wysko.midis2jam2.session.OutputOpenException
+import org.wysko.midis2jam2.session.SoundbankLoadException
 import org.wysko.midis2jam2.testing.MidiFixtures
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 /**
- * A recording's output, which the session opens and makes its transport on: the offline synthesizer that renders the
- * audio, sized for the song's MIDI ports, and a transport that only keeps the time, a frame at a time, as the video's
- * frames go by. A transport that made sound, or kept the wall clock's time, would put the audio out of step.
+ * A recording's output, which the session opens and makes its transport on: the FluidSynth that renders the audio,
+ * sized for the song's MIDI ports, and a transport that only keeps the time, a frame at a time, as the video's frames
+ * go by. A transport that made sound, or kept the wall clock's time, would put the audio out of step.
  */
 class OfflineRecordingOutputTest {
+    @TempDir
+    lateinit var temporary: File
+
+    /** FluidSynth without a soundbank: real, silent, and quick to make. */
+    private fun output(preparation: DevicePreparationSettings = DevicePreparationSettings()) =
+        OfflineRecordingOutput(soundbank = null, preparation = preparation) { _, ports, settings ->
+            FluidSynthRecordingSynthesizer(fluidSynthOrSkip(), null, ports, settings)
+        }
 
     @Test
     fun `opening it makes the synthesizer for every MIDI port, and a frame-stepped transport that starts paused`() {
-        val output = OfflineRecordingOutput(soundbank = null, preparation = DevicePreparationSettings())
+        val output = output()
         val open = output.open(portCount = 2)
         try {
             assertEquals(2, output.synthesizer.ports.size, "The synthesizer should play each of the song's MIDI ports")
@@ -51,7 +68,7 @@ class OfflineRecordingOutputTest {
 
     @Test
     fun `closing the run's transport closes the synthesizer`() {
-        val output = OfflineRecordingOutput(soundbank = null, preparation = DevicePreparationSettings())
+        val output = output()
         val transport = output.open(portCount = 1)
             .makeTransport(MidiFixtures.singleProgram(0), TransportOptions(startsPaused = true))
         try {
@@ -68,10 +85,51 @@ class OfflineRecordingOutputTest {
 
     @Test
     fun `closing the output before its transport is made closes the synthesizer`() {
-        val output = OfflineRecordingOutput(soundbank = null, preparation = DevicePreparationSettings())
+        val output = output()
 
         output.open(portCount = 1).close()
 
         assertFalse(output.synthesizer.isOpen, "A run ended before its transport was made should close the synthesizer")
+    }
+
+    @Test
+    fun `the synthesizer's effects are on or off as the user's settings have them`() {
+        var settings: FluidSynthSettings? = null
+        val output = OfflineRecordingOutput(null, DevicePreparationSettings(isReverbOn = false, isChorusOn = true)) {
+            _, ports, chosen ->
+            settings = chosen
+            quietRecordingSynthesizer(ports)
+        }
+
+        output.open(portCount = 1).close()
+
+        assertEquals(FluidSynthSettings(reverb = false, chorus = true), settings)
+    }
+
+    @Test
+    fun `a soundbank that can't be read is blamed, by name`() {
+        fluidSynthOrSkip()
+        val broken = File(temporary, "Broken.sf2").apply { writeText("not a soundbank") }
+
+        val failure = assertFailsWith<SoundbankLoadException> {
+            OfflineRecordingOutput(broken, DevicePreparationSettings()).open(portCount = 1)
+        }
+
+        assertEquals("Broken.sf2", failure.soundbank)
+    }
+
+    @Test
+    fun `if FluidSynth can't be started, the recording says so`() {
+        val output = OfflineRecordingOutput(null, DevicePreparationSettings()) { _, _, _ ->
+            throw FluidSynthUnavailableException("there is no FluidSynth for Plan 9 on mips.")
+        }
+
+        val failure = assertFailsWith<OutputOpenException> { output.open(portCount = 1) }
+
+        assertEquals(
+            "Recording needs FluidSynth, which couldn't be started on this computer: " +
+                "there is no FluidSynth for Plan 9 on mips.",
+            failure.message,
+        )
     }
 }

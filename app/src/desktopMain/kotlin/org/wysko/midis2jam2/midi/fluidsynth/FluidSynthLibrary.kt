@@ -26,8 +26,8 @@ import com.sun.jna.ptr.IntByReference
 import org.wysko.midis2jam2.util.logger
 import java.io.File
 
-/** Why FluidSynth can't be used on this computer, in a sentence a user can act on. */
-class FluidSynthUnavailableException(reason: String, cause: Throwable? = null) :
+/** Why FluidSynth can't be used on this computer: the [reason] finishes a sentence a user can act on. */
+class FluidSynthUnavailableException(val reason: String, cause: Throwable? = null) :
     Exception("FluidSynth couldn't be started on this computer: $reason", cause)
 
 /** The platforms a FluidSynth library is bundled for, and where it is in the jar. */

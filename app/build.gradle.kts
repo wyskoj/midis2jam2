@@ -256,8 +256,6 @@ tasks.named<Test>("desktopTest") {
     systemProperty("java.awt.headless", "true")
     // FluidSynth's library and soundbank are copied out under build/, not into the user's ~/.midis2jam2/cache.
     systemProperty("midis2jam2.cacheDir", layout.buildDirectory.dir("test-cache").get().asFile.absolutePath)
-    // Recording renders audio offline with Gervill, whose API for that isn't exported (see OfflineSynthesizer).
-    jvmArgs("--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED")
     // SpecCoverageTest scans the compiled test classes for @Spec citations.
     val compiledTestClasses = testClassesDirs
     jvmArgumentProviders.add(
@@ -282,7 +280,6 @@ tasks.register<JavaExec>("shotLab") {
     classpath = files(testCompilation.output.allOutputs, testCompilation.runtimeDependencyFiles)
     mainClass.set("org.wysko.midis2jam2.tools.shotlab.ShotLabKt")
     workingDir = rootDir
-    jvmArgs("--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED")
     providers.gradleProperty("shotLab").orNull?.let { args(it) }
 }
 

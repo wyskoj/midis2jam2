@@ -34,7 +34,7 @@ const val FLUIDSYNTH_SAMPLE_RATE: Int = 48_000
  * [reverb] and [chorus] turn the effects themselves on or off. Sending a control change of 0 isn't enough to silence
  * them: a soundbank's presets can send to the effects on their own (GeneralUser GS's do).
  */
-internal data class FluidSynthSettings(
+data class FluidSynthSettings(
     val reverb: Boolean = true,
     val chorus: Boolean = true,
     /**
