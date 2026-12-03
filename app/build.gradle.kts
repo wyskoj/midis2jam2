@@ -143,6 +143,9 @@ kotlin {
                 implementation(libs.jme3.lwjgl3)
             }
 
+            // FluidSynth, bound through JNA (see docs/FLUIDSYNTH.md)
+            implementation(libs.jna)
+
             // install4j integration
             implementation(libs.install4j.runtime)
 
@@ -251,6 +254,8 @@ tasks.named<Test>("desktopTest") {
     useJUnitPlatform()
     // The suite must run with no display, no window and no audio device attached.
     systemProperty("java.awt.headless", "true")
+    // FluidSynth's library and soundbank are copied out under build/, not into the user's ~/.midis2jam2/cache.
+    systemProperty("midis2jam2.cacheDir", layout.buildDirectory.dir("test-cache").get().asFile.absolutePath)
     // Recording renders audio offline with Gervill, whose API for that isn't exported (see OfflineSynthesizer).
     jvmArgs("--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED")
     // SpecCoverageTest scans the compiled test classes for @Spec citations.
