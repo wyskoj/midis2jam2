@@ -1,2 +1,5 @@
 # Blender sources: large binaries, edited by hand, never read by the build (it reads the exported .glb beside each).
 *.blend filter=lfs diff=lfs merge=lfs -text
+# Shell scripts run under bash on every platform, including Git for Windows and MSYS2, so they keep LF endings.
+*.sh text eol=lf
+native/fluidsynth/symbols.txt text eol=lf

@@ -346,10 +346,19 @@ val generateBuildInfoXml: TaskProvider<GenerateBuildInfoXmlTask> =
         resourcesDir.set(file("src/commonMain/composeResources/values"))
     }
 
-val copyLicenseReport: TaskProvider<Copy> = tasks.register<Copy>("copyLicenseReport") {
+// The notices the app shows: the generated report of Gradle dependencies, then licenses/BUNDLED-NOTICES.txt for
+// what ships without being one (FluidSynth, GeneralUser GS).
+val copyLicenseReport: TaskProvider<Task> = tasks.register("copyLicenseReport") {
     dependsOn(tasks.named("generateLicenseReport"))
-    from(projectDir.resolve("build/reports/dependency-license/THIRD-PARTY-NOTICES.txt"))
-    into(projectDir.resolve("src/commonMain/composeResources/files"))
+    val report = projectDir.resolve("build/reports/dependency-license/THIRD-PARTY-NOTICES.txt")
+    val bundled = projectDir.resolve("licenses/BUNDLED-NOTICES.txt")
+    val notices = projectDir.resolve("src/commonMain/composeResources/files/THIRD-PARTY-NOTICES.txt")
+    inputs.files(report, bundled)
+    outputs.file(notices)
+    doLast {
+        notices.parentFile.mkdirs()
+        notices.writeText(report.readText() + bundled.readText())
+    }
 }
 
 // Assets (see docs/ASSETS.md). The model sources in sharedAssets/models are converted to .j3o by :asset-tools and

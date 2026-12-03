@@ -1,0 +1,57 @@
+FluidSynth v2.6.3 (cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b), built by native/fluidsynth/build.sh for windows-x64.
+Source: https://github.com/FluidSynth/fluidsynth/tree/v2.6.3 (LGPL-2.1-or-later; see ../COPYING)
+
+Built:     2026-12-03 02:39 UTC
+Compiler:  c++.exe (Rev6, Built by MSYS2 project) 16.2.0
+CMake:     cmake version 4.4.5
+Library:   fluidsynth.dll, 1928384 bytes, SHA-256 e56aac12f9a53fcc333e05172f8cd0a323de24dcb301b3318a98db173871a135
+
+Needs:
+  KERNEL32.dll
+  api-ms-win-crt-convert-l1-1-0.dll
+  api-ms-win-crt-environment-l1-1-0.dll
+  api-ms-win-crt-filesystem-l1-1-0.dll
+  api-ms-win-crt-heap-l1-1-0.dll
+  api-ms-win-crt-locale-l1-1-0.dll
+  api-ms-win-crt-math-l1-1-0.dll
+  api-ms-win-crt-private-l1-1-0.dll
+  api-ms-win-crt-runtime-l1-1-0.dll
+  api-ms-win-crt-stdio-l1-1-0.dll
+  api-ms-win-crt-string-l1-1-0.dll
+  api-ms-win-crt-time-l1-1-0.dll
+  api-ms-win-crt-utility-l1-1-0.dll
+
+CMake options:
+  -DCMAKE_BUILD_TYPE=Release
+  -DBUILD_SHARED_LIBS=ON
+  -Dosal=cpp11
+  -Denable-native-dls=ON
+  -Denable-signalsmith=ON
+  -Denable-libsndfile=OFF
+  -Denable-openmp=OFF
+  -Denable-threads=ON
+  -Denable-readline=OFF
+  -Denable-network=OFF
+  -Denable-ipv6=OFF
+  -Denable-dbus=OFF
+  -Denable-systemd=OFF
+  -Denable-ladspa=OFF
+  -Denable-midishare=OFF
+  -Denable-jack=OFF
+  -Denable-oss=OFF
+  -Denable-alsa=OFF
+  -Denable-pulseaudio=OFF
+  -Denable-pipewire=OFF
+  -Denable-sdl3=OFF
+  -Denable-portaudio=OFF
+  -Denable-dsound=OFF
+  -Denable-wasapi=OFF
+  -Denable-waveout=OFF
+  -Denable-winmidi=OFF
+  -Denable-coreaudio=OFF
+  -Denable-coremidi=OFF
+  -Denable-framework=OFF
+  -Denable-opensles=OFF
+  -Denable-oboe=OFF
+  -Denable-aufile=OFF
+  -DCMAKE_SHARED_LINKER_FLAGS=-static -static-libgcc -static-libstdc++
