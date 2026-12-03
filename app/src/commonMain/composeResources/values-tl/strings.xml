@@ -33,6 +33,7 @@
     <string name="midi_device">Device ng MIDI</string>
     <string name="soundbank">Soundbank</string>
     <string name="soundbank_default">Default na soundbank</string>
+    <string name="soundbank_default_named">Default (%1$s)</string>
     <string name="soundbank_selector_title">Pumili ng soundbank</string>
     <string name="soundbank_manage">Pamahalaan</string>
     <string name="soundbank_invalid_file_title">Hindi wastong soundbank file</string>

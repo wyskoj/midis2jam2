@@ -127,7 +127,7 @@ import midis2jam2.app.generated.resources.record_time_left
 import midis2jam2.app.generated.resources.record_unreadable
 import midis2jam2.app.generated.resources.record_window_note
 import midis2jam2.app.generated.resources.soundbank
-import midis2jam2.app.generated.resources.soundbank_default
+import midis2jam2.app.generated.resources.soundbank_default_named
 import midis2jam2.app.generated.resources.tab_record
 import midis2jam2.app.generated.resources.videocam
 import org.jetbrains.compose.resources.DrawableResource
@@ -137,6 +137,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.SystemInteractionService
+import org.wysko.midis2jam2.midi.fluidsynth.BundledSoundfont
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import org.wysko.midis2jam2.record.RecordingState
 import org.wysko.midis2jam2.record.VideoEncoderType
@@ -321,7 +322,8 @@ object RecordTab : Tab {
 
                     Group(stringResource(Res.string.record_section_audio)) {
                         Labelled(stringResource(Res.string.soundbank)) {
-                            val default = stringResource(Res.string.soundbank_default)
+                            // Recordings are rendered by FluidSynth, which plays GeneralUser GS if no other is chosen.
+                            val default = stringResource(Res.string.soundbank_default_named, BundledSoundfont.NAME)
                             CompactDropdown(
                                 options = listOf<File?>(null) + soundbanks,
                                 selected = soundbank,

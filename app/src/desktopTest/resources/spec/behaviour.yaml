@@ -126,7 +126,11 @@
 - id: midi.ports.playback.gervill
   source: code
   platforms: [desktop]
-  claim: "With the built-in synthesizer, each MIDI port of a file is played on a synthesizer of its own"
+  claim: "With Gervill, each MIDI port of a file is played on a synthesizer of its own"
+- id: midi.ports.playback.fluidsynth
+  source: code
+  platforms: [desktop]
+  claim: "With FluidSynth, each MIDI port of a file is played on a synthesizer of its own, with channel 10 of each playing drums"
 - id: midi.ports.playback.external
   source: faq.md
   platforms: [desktop]
@@ -135,7 +139,7 @@
   source: code
   platforms: [android]
   claim: "On Android, the synthesizer has 16 channels for each MIDI port of a file, with channel 10 of each playing drums"
-  waived: "Runs in native FluidSynth, which can't be loaded on the desktop test JVM."
+  waived: "Android's FluidSynth is reached through its own JNI bridge, which only loads on Android."
 - id: midi.ports.recording
   source: code
   platforms: [desktop]
@@ -808,10 +812,19 @@
   claim: "Deselect all clears the instrument selection"
 
 # ---------------------------------------------------------------------- soundbanks (soundbanks.md)
-- id: soundbanks.desktop.synth-is-gervill
+- id: soundbanks.desktop.built-in-synths
   source: features/soundbanks.md
   platforms: [desktop]
-  claim: "Custom soundbanks are used with Gervill, the built-in software synthesizer"
+  claim: "Custom soundbanks are used with the built-in synthesizers, FluidSynth and Gervill"
+- id: soundbanks.desktop.default-general-user
+  source: features/soundbanks.md
+  platforms: [desktop]
+  claim: "With no soundbank chosen, FluidSynth plays GeneralUser GS, which comes with the app"
+- id: soundbanks.desktop.fluidsynth-dls
+  source: code
+  platforms: [desktop]
+  claim: "FluidSynth plays .dls soundbanks as well as .sf2"
+  pending: "Needs a DLS fixture the tests can use on every platform (gm.dls is only on Windows, and can't be shipped)."
 - id: soundbanks.desktop.accepts-sf2-dls
   source: features/soundbanks.md
   platforms: [desktop]
@@ -843,6 +856,31 @@
   source: features/synthesizer.md
   platforms: [desktop, android]
   claim: "Reverb and chorus settings work by sending a control change event to the synthesizer"
+- id: synth.fluidsynth.effects-off
+  source: features/synthesizer.md
+  platforms: [desktop]
+  claim: "With FluidSynth, turning reverb or chorus off turns the effect itself off, even for presets that send to it on their own"
+- id: synth.fluidsynth.timing
+  source: code
+  platforms: [desktop]
+  claim: "With FluidSynth, every note is heard the same time after it is sent, and the band is shown that far behind to match"
+- id: synth.fluidsynth.sound-device
+  source: code
+  platforms: [desktop]
+  claim: "FluidSynth plays through the computer's sound device"
+  waived: "Needs a real sound device; the timing is tested on a simulated one (LiveAudioTest)."
+- id: midi.devices.desktop.fluidsynth-default
+  source: features/midi-device.md
+  platforms: [desktop]
+  claim: "FluidSynth is listed first among the MIDI devices and is what a fresh install plays through; Gervill is still listed"
+- id: midi.devices.desktop.gervill-migrated-once
+  source: code
+  platforms: [desktop]
+  claim: "A Gervill choice saved by an earlier version becomes FluidSynth once; choosing Gervill again afterwards sticks"
+- id: midi.devices.desktop.fluidsynth-unavailable
+  source: troubleshooting.md
+  platforms: [desktop]
+  claim: "If FluidSynth can't be started on the computer, playing or recording on it says why and suggests what to do"
 
 - id: app.settings.persist
   source: code
@@ -950,7 +988,11 @@
 - id: record.audio.offline
   source: code
   platforms: [desktop]
-  claim: "The audio is rendered by the built-in synthesizer, with each note sounding when the file says"
+  claim: "The audio is rendered offline, with each note sounding when the file says"
+- id: record.audio.fluidsynth
+  source: features/recording.md
+  platforms: [desktop]
+  claim: "A recording's audio is rendered by FluidSynth, with the Record tab's soundbank or GeneralUser GS"
 - id: record.audio.sync
   source: code
   platforms: [desktop]

@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI-laite</string>
     <string name="soundbank">Äänipankki</string>
     <string name="soundbank_default">Oletusäänipankki</string>
+    <string name="soundbank_default_named">Oletus (%1$s)</string>
     <string name="soundbank_selector_title">Valitse äänipankki</string>
     <string name="soundbank_manage">Hallitse</string>
     <string name="soundbank_invalid_file_title">Virheellinen äänipankkitiedosto</string>

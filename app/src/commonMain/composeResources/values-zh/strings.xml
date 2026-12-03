@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI 设备</string>
     <string name="soundbank">音色库</string>
     <string name="soundbank_default">默认音色库</string>
+    <string name="soundbank_default_named">默认 (%1$s)</string>
     <string name="soundbank_selector_title">选择音色库</string>
     <string name="soundbank_manage">管理</string>
     <string name="soundbank_invalid_file_title">无效的音色库文件</string>

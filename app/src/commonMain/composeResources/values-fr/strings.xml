@@ -16,6 +16,7 @@
     <string name="midi_device">Périphérique MIDI</string>
     <string name="soundbank">Banque de sons</string>
     <string name="soundbank_default">Banque de sons par défaut</string>
+    <string name="soundbank_default_named">Par défaut (%1$s)</string>
     <string name="soundbank_selector_title">Sélectionner une banque de sons</string>
     <string name="soundbank_manage">Gérer</string>
     <string name="soundbank_invalid_file_title">Fichier de banque de sons invalide</string>

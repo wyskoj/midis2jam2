@@ -20,10 +20,12 @@
 package org.wysko.midis2jam2.starter
 
 import org.koin.mp.KoinPlatformTools
+import org.wysko.midis2jam2.domain.BuiltInSynthesizer
 import org.wysko.midis2jam2.domain.GervillMidiDevice
 import org.wysko.midis2jam2.domain.MidiService
 import org.wysko.midis2jam2.midi.system.MidiDevice
 import org.wysko.midis2jam2.midi.system.MidiPorts
+import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
 import org.wysko.midis2jam2.session.LaunchRequest
 import org.wysko.midis2jam2.session.OpenOutput
 import org.wysko.midis2jam2.session.PerformanceMode
@@ -35,11 +37,10 @@ import org.wysko.midis2jam2.session.SongSource
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import org.wysko.midis2jam2.session.TransportDriver
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
+import org.wysko.midis2jam2.util.logger
 import java.io.File
 import javax.sound.midi.MidiSystem
 import javax.sound.midi.Soundbank
-
-private const val GERVILL = "Gervill"
 
 /** [file] as a song of a launch request: named by its file name, its bytes read from disk by the load step. */
 internal fun songSource(file: File): SongSource = SongSource(file.name, file::readBytes)
@@ -53,7 +54,7 @@ internal fun playRequest(files: List<File>, config: PerformanceConfig, listener:
         songs = files.map(::songSource),
         config = config,
         mode = PerformanceMode.Play,
-        output = MidiDeviceOutput(config.midiDevice, config.soundbank),
+        output = MidiDeviceOutput(config.midiDevice, config.soundbank, DevicePreparationSettings.from(config.settings)),
         listener = listener,
     )
 
@@ -78,22 +79,38 @@ internal fun launchSession(session: PerformanceSession, options: ShellOptions = 
 /**
  * The desktop's live output: the MIDI device named [deviceName], driven by a clock of its own.
  *
- * Gervill gets one synthesizer for each MIDI port the songs use, so that each port's channels are heard apart, and
- * loads [soundbank] (a file path) if one is chosen. Any other device plays every port.
+ * A [built-in synthesizer][BuiltInSynthesizer] plays through its own output, with [soundbank] (a file path) if one is
+ * chosen and the effects [preparation] asks for; FluidSynth, where this computer has none, gives way to Gervill. Any
+ * other device plays every port on its one set of 16 channels.
  *
  * @param devices The devices there are to choose from, asked for when the output opens.
  */
 internal class MidiDeviceOutput(
     private val deviceName: String,
     private val soundbank: String?,
+    private val preparation: DevicePreparationSettings = DevicePreparationSettings(),
     private val devices: () -> List<MidiDevice> = {
         KoinPlatformTools.defaultContext().get().get<MidiService>().getMidiDevices()
     },
 ) : PerformanceOutput {
     override fun open(portCount: Int): OpenOutput {
+        BuiltInSynthesizer.named(deviceName)?.let { synthesizer ->
+            val playing = synthesizer.takeIf { it.isAvailable } ?: BuiltInSynthesizer.Gervill.also {
+                logger().warn("$deviceName isn't available on this computer, so ${it.deviceName} plays instead.")
+            }
+            return playing.output(soundbank, preparation).open(portCount)
+        }
         val device = checkNotNull(devices().find { it.name == deviceName }) { "MIDI device $deviceName not found" }
-        if (deviceName != GERVILL) return PortsOutput(TransportDriver.Live) { MidiPorts.of(device) }.open(portCount)
+        return PortsOutput(TransportDriver.Live) { MidiPorts.of(device) }.open(portCount)
+    }
+}
 
+/**
+ * Gervill, Java's own synthesizer, as a live output: a Gervill for each MIDI port the songs use, so that each port's
+ * channels are heard apart, with [soundbank] (a file path) loaded if one is chosen.
+ */
+internal class GervillOutput(private val soundbank: String?) : PerformanceOutput {
+    override fun open(portCount: Int): OpenOutput {
         // Read before any synthesizer opens, so a soundbank that can't be read leaves nothing to close.
         val bank = soundbank?.let(::readSoundbank)
         val ports = gervillPorts(portCount)

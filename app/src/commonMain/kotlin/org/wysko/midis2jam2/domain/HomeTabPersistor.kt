@@ -34,18 +34,57 @@ data class HomeTabPersistentState(
     val soundbank: String? = null,
 )
 
-/** Keeps the home tab's state as one JSON document in a key-value store. */
-class PreferenceBackedHomeTabPersistor(private val settings: Settings) : HomeTabPersistor {
+/**
+ * A change to saved home tab state, made once, the first time a state saved before it is loaded: when what a default
+ * means changes, say. Returns the state changed (or as it was, if the change doesn't apply to it), or null if the
+ * change can't be made yet, in which case it is tried again at the next load.
+ */
+fun interface HomeTabMigration {
+    fun migrate(state: HomeTabPersistentState): HomeTabPersistentState?
+}
+
+/** The [HomeTabMigration]s this platform has, oldest first. Add to the end; never reorder or remove. */
+expect val platformHomeTabMigrations: List<HomeTabMigration>
+
+/**
+ * Keeps the home tab's state as one JSON document in a key-value store.
+ *
+ * Beside it is kept how many of [migrations] the state has been through. Loading a state saved before some of them
+ * puts it through the rest, in order, and saves the result, so every reader of the state (the home tab, the command
+ * line, the renderer process) sees it changed, and only once. Saving marks the state as through them all: a choice the
+ * user makes afterwards is theirs, and stays. A fresh install has nothing to change.
+ */
+class PreferenceBackedHomeTabPersistor(
+    private val settings: Settings,
+    private val migrations: List<HomeTabMigration> = emptyList(),
+) : HomeTabPersistor {
 
     override fun save(state: HomeTabPersistentState) {
         settings.putString(KEY, json.encodeToString(state))
+        settings.putInt(REVISION_KEY, migrations.size)
     }
 
-    override fun load(): HomeTabPersistentState =
-        json.decodeFromString(settings.getString(KEY, defaultStateJson))
+    override fun load(): HomeTabPersistentState {
+        val stored = settings.getStringOrNull(KEY) ?: return json.decodeFromString(defaultStateJson)
+        var state = json.decodeFromString<HomeTabPersistentState>(stored)
+        val revision = settings.getInt(REVISION_KEY, 0)
+        var reached = revision
+        for (migration in migrations.drop(revision)) {
+            state = migration.migrate(state) ?: break
+            reached++
+        }
+        if (reached != revision) {
+            settings.putString(KEY, json.encodeToString(state))
+            settings.putInt(REVISION_KEY, reached)
+        }
+        return state
+    }
 
     private companion object {
         const val KEY = "home_tab_state"
+
+        /** How many of the migrations the saved state has been through. */
+        const val REVISION_KEY = "home_tab_state_revision"
 
         val json = Json {
             encodeDefaults = true

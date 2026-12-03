@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI-пристрій</string>
     <string name="soundbank">Звуковий банк</string>
     <string name="soundbank_default">Типовий звуковий банк</string>
+    <string name="soundbank_default_named">Типовий (%1$s)</string>
     <string name="soundbank_selector_title">Вибрати звуковий банк</string>
     <string name="soundbank_manage">Керувати</string>
     <string name="soundbank_invalid_file_title">Недійсний файл звукового банку</string>

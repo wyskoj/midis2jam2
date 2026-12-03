@@ -17,6 +17,7 @@
 
 package org.wysko.midis2jam2.midi.fluidsynth
 
+import org.wysko.midis2jam2.testing.Spec
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
@@ -69,6 +70,7 @@ class LiveAudioTest {
     }
 
     @Test
+    @Spec("synth.fluidsynth.timing")
     fun `a message is heard exactly the delay after it is sent`() = engine.use {
         playUntil(1_500_000_000L)
 
@@ -77,6 +79,7 @@ class LiveAudioTest {
     }
 
     @Test
+    @Spec("synth.fluidsynth.timing")
     fun `a message sent partway between renders is heard the same delay after it`() = engine.use {
         playUntil(1_500_000_000L)
 

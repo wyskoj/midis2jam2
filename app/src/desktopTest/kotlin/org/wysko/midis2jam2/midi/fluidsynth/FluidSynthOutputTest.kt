@@ -22,6 +22,7 @@ import org.wysko.midis2jam2.midi.transport.TransportOptions
 import org.wysko.midis2jam2.session.OutputOpenException
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import org.wysko.midis2jam2.testing.MidiFixtures
+import org.wysko.midis2jam2.testing.Spec
 import java.io.File
 import javax.sound.sampled.LineUnavailableException
 import kotlin.test.Test
@@ -42,6 +43,7 @@ class FluidSynthOutputTest {
         FluidSynthOutput(soundbank, FluidSynthSettings(), library, openSink = ::StillDevice)
 
     @Test
+    @Spec("synth.fluidsynth.timing", "soundbanks.desktop.default-general-user")
     fun `with no soundbank chosen it plays GeneralUser GS, and shows the band as far behind as it is heard`() {
         val transport = output().open(portCount = 2).makeTransport(MidiFixtures.empty(), TransportOptions())
         try {
@@ -53,6 +55,7 @@ class FluidSynthOutputTest {
     }
 
     @Test
+    @Spec("soundbanks.desktop.built-in-synths")
     fun `a chosen soundbank is played`() {
         val copy = BundledSoundfont.file().copyTo(File(temporary, "Mine.sf2"))
 
@@ -69,6 +72,7 @@ class FluidSynthOutputTest {
     }
 
     @Test
+    @Spec("midi.devices.desktop.fluidsynth-unavailable")
     fun `if FluidSynth can't be loaded, it says so and suggests another device`() {
         val failure = assertFailsWith<OutputOpenException> {
             output(library = { throw FluidSynthUnavailableException("there is no FluidSynth for Plan 9 on mips.") })

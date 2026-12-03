@@ -21,7 +21,11 @@ import org.wysko.midis2jam2.testing.withCamera
 import com.russhwolf.settings.PropertiesSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import org.wysko.midis2jam2.domain.GervillMidiDevice
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.wysko.midis2jam2.domain.BuiltInSynthesizer
+import org.wysko.midis2jam2.domain.HomeTabMigration
+import org.wysko.midis2jam2.domain.MidiService
+import org.wysko.midis2jam2.domain.platformHomeTabMigrations
 import org.wysko.midis2jam2.domain.HomeTabPersistentState
 import org.wysko.midis2jam2.domain.PreferenceBackedHomeTabPersistor
 import org.wysko.midis2jam2.domain.settings.AppSettings
@@ -87,18 +91,68 @@ class HomeTabConfigurationTest {
     }
 
     @Test
-    @Spec("soundbanks.desktop.synth-is-gervill")
-    fun `the built-in desktop synthesizer is Gervill`() {
+    @Spec("midi.devices.desktop.fluidsynth-default")
+    fun `FluidSynth is listed first and is what a fresh install plays, with Gervill still listed`() {
+        assumeTrue(BuiltInSynthesizer.FluidSynth.isAvailable, "No FluidSynth library is bundled for this platform")
+        val devices = MidiService().getMidiDevices().map { it.name }
+
+        assertEquals("FluidSynth", devices.first(), "FluidSynth should head the list of MIDI devices: $devices")
+        assertEquals(1, devices.count { it == "Gervill" }, "Gervill should be listed, once: $devices")
+        assertEquals("FluidSynth", PerformanceConfig().midiDevice, "A fresh install should play through FluidSynth")
+        assertEquals(
+            "FluidSynth",
+            configurationService(HomeTabPersistentState()).create(isLooping = false).midiDevice,
+            "With nothing chosen on the home tab yet, a performance should play through FluidSynth",
+        )
+    }
+
+    @Test
+    @Spec("midi.devices.desktop.gervill-migrated-once")
+    fun `a Gervill saved by an earlier version becomes FluidSynth once, and choosing Gervill again sticks`() {
+        assumeTrue(BuiltInSynthesizer.FluidSynth.isAvailable, "No FluidSynth library is bundled for this platform")
+        val store = PropertiesSettings(Properties())
+        // As an earlier version saved it: the state, with no record of having been through any changes.
+        store.putString("home_tab_state", "{\"midiDevice\":\"Gervill\",\"soundbank\":\"/music/piano.sf2\"}")
+
+        val upgraded = PreferenceBackedHomeTabPersistor(store, platformHomeTabMigrations).load()
+
+        assertEquals("FluidSynth", upgraded.midiDevice, "A saved Gervill should move to FluidSynth")
+        assertEquals("/music/piano.sf2", upgraded.soundbank, "The soundbank should be kept")
+        assertEquals(
+            "FluidSynth",
+            PreferenceBackedHomeTabPersistor(store, platformHomeTabMigrations).load().midiDevice,
+            "The move should have been saved, for every reader of the home tab's state",
+        )
+
+        PreferenceBackedHomeTabPersistor(store, platformHomeTabMigrations).save(upgraded.copy(midiDevice = "Gervill"))
+
         assertEquals(
             "Gervill",
-            GervillMidiDevice.instance.name,
-            "The documentation names Gervill as the built-in software synthesizer"
+            PreferenceBackedHomeTabPersistor(store, platformHomeTabMigrations).load().midiDevice,
+            "Gervill chosen after the move is the user's choice, and should stay",
         )
-        assertEquals(
-            "Gervill",
-            PerformanceConfig().midiDevice,
-            "A fresh install should play through the built-in synthesizer"
+    }
+
+    @Test
+    fun `an external device saved by an earlier version is left as it was`() {
+        val store = PropertiesSettings(Properties())
+        store.putString("home_tab_state", "{\"midiDevice\":\"Roland SC-88\",\"soundbank\":null}")
+
+        assertEquals("Roland SC-88", PreferenceBackedHomeTabPersistor(store, platformHomeTabMigrations).load().midiDevice)
+    }
+
+    @Test
+    fun `a change that can't be made yet is tried again at the next load`() {
+        val store = PropertiesSettings(Properties())
+        store.putString("home_tab_state", "{\"midiDevice\":\"Old\",\"soundbank\":null}")
+        var possible = false
+        val migrations = listOf(
+            HomeTabMigration { state -> if (possible) state.copy(midiDevice = "New") else null },
         )
+
+        assertEquals("Old", PreferenceBackedHomeTabPersistor(store, migrations).load().midiDevice)
+        possible = true
+        assertEquals("New", PreferenceBackedHomeTabPersistor(store, migrations).load().midiDevice)
     }
 
     @Test

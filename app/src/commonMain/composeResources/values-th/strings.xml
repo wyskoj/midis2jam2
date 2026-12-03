@@ -33,6 +33,7 @@
     <string name="midi_device">อุปกรณ์ MIDI</string>
     <string name="soundbank">Soundbank</string>
     <string name="soundbank_default">Soundbank มาตรฐาน</string>
+    <string name="soundbank_default_named">มาตรฐาน (%1$s)</string>
     <string name="soundbank_selector_title">เลือก soundbank</string>
     <string name="soundbank_manage">จัดการ</string>
     <string name="soundbank_invalid_file_title">ไฟล์ soundbank ไม่ถูกต้อง</string>

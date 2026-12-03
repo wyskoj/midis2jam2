@@ -28,12 +28,15 @@ import org.wysko.midis2jam2.midi.transport.TransportOptions
 import org.wysko.midis2jam2.session.OutputOpenException
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import org.wysko.midis2jam2.testing.MidiFixtures
+import org.wysko.midis2jam2.testing.Spec
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * A recording's output, which the session opens and makes its transport on: the FluidSynth that renders the audio,
@@ -93,6 +96,24 @@ class OfflineRecordingOutputTest {
     }
 
     @Test
+    @Spec("record.audio.fluidsynth", "soundbanks.desktop.default-general-user")
+    fun `with no soundbank chosen, a recording is rendered by FluidSynth playing GeneralUser GS`() {
+        fluidSynthOrSkip()
+        val output = OfflineRecordingOutput(soundbank = null, preparation = DevicePreparationSettings())
+        output.open(portCount = 1)
+        try {
+            assertIs<FluidSynthRecordingSynthesizer>(output.synthesizer, "Recordings should be rendered by FluidSynth")
+            output.synthesizer.queue(MidiFixtures.singleProgram(0, noteCount = 1))
+            val audio = ShortArray(48_000 * 2)
+            output.synthesizer.read(audio, audio.size)
+
+            assertTrue(audio.any { abs(it.toInt()) > 500 }, "GeneralUser GS's piano should be heard")
+        } finally {
+            output.synthesizer.close()
+        }
+    }
+
+    @Test
     fun `the synthesizer's effects are on or off as the user's settings have them`() {
         var settings: FluidSynthSettings? = null
         val output = OfflineRecordingOutput(null, DevicePreparationSettings(isReverbOn = false, isChorusOn = true)) {
@@ -119,6 +140,7 @@ class OfflineRecordingOutputTest {
     }
 
     @Test
+    @Spec("midi.devices.desktop.fluidsynth-unavailable")
     fun `if FluidSynth can't be started, the recording says so`() {
         val output = OfflineRecordingOutput(null, DevicePreparationSettings()) { _, _, _ ->
             throw FluidSynthUnavailableException("there is no FluidSynth for Plan 9 on mips.")

@@ -19,6 +19,7 @@ package org.wysko.midis2jam2.midi.fluidsynth
 
 import org.junit.jupiter.api.io.TempDir
 import org.wysko.midis2jam2.session.SoundbankLoadException
+import org.wysko.midis2jam2.testing.Spec
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -92,6 +93,7 @@ class FluidSynthEngineTest {
     }
 
     @Test
+    @Spec("midi.ports.playback.fluidsynth")
     fun `each MIDI port is a synthesizer of its own, with channel 10 playing drums`() = engine(ports = 3).use { engine ->
         (0 until 3).forEach { port ->
             assertEquals(128, engine.program(port, 9).first, "Channel 10 of port ${port + 1} should be a drum kit")
@@ -108,6 +110,7 @@ class FluidSynthEngineTest {
     }
 
     @Test
+    @Spec("synth.fluidsynth.effects-off")
     fun `turning reverb off silences it, even for presets that send to it themselves`() {
         // GeneralUser GS's woodblock sends to the reverb from its preset, so a control change of 0 isn't enough.
         fun tail(reverb: Boolean) = engine(settings = FluidSynthSettings(reverb = reverb, chorus = false)).use { engine ->

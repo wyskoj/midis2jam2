@@ -33,6 +33,7 @@
     <string name="midi_device">Thiết bị MIDI</string>
     <string name="soundbank">Soundbank</string>
     <string name="soundbank_default">Soundbank mặc định</string>
+    <string name="soundbank_default_named">Mặc định (%1$s)</string>
     <string name="soundbank_selector_title">Chọn soundbank</string>
     <string name="soundbank_manage">Quản lý</string>
     <string name="soundbank_invalid_file_title">Tệp soundbank không hợp lệ</string>
