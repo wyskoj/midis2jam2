@@ -26,6 +26,7 @@ import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -110,6 +111,36 @@ class FluidSynthEngineTest {
     }
 
     @Test
+    fun `a GM reset on one port resets that port's synthesizer alone`() = engine(ports = 2).use { engine ->
+        engine.ports.devices.forEach { it.sendProgramChangeMessage(0, STRINGS) }
+        engine.renderFor(1_000)
+
+        engine.ports[1].sendData(bytes(0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7))
+        engine.renderFor(1_000)
+
+        assertEquals(0, engine.program(1, 0).second, "Port 2's channel 1 should be back to the piano after its reset")
+        assertEquals(STRINGS, engine.program(0, 0).second, "Port 1 wasn't reset, so it should still play strings")
+    }
+
+    @Test
+    fun `FluidSynth is sent a system exclusive message without its F0 and F7, and says whether it knew it`() {
+        assertEquals(
+            bytes(0x7E, 0x7F, 0x09, 0x01).toList(),
+            sysexPayload(bytes(0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7)).toList(),
+            "FluidSynth takes the message without its F0 and F7",
+        )
+        assertEquals(bytes(0x7E, 0x7F).toList(), sysexPayload(bytes(0x7E, 0x7F)).toList(), "A bare payload is as it is")
+
+        FluidSynth(api, null, FluidSynthSettings()).use { synth ->
+            assertTrue(synth.systemExclusive(bytes(0xF0, 0x7E, 0x7F, 0x09, 0x01, 0xF7)), "A GM reset should be known")
+            assertFalse(
+                synth.systemExclusive(bytes(0xF0, 0x7D, 0x01, 0x02, 0xF7)),
+                "A non-commercial message means nothing to FluidSynth, so it should say it didn't handle it",
+            )
+        }
+    }
+
+    @Test
     @Spec("synth.fluidsynth.effects-off")
     fun `turning reverb off silences it, even for presets that send to it themselves`() {
         // GeneralUser GS's woodblock sends to the reverb from its preset, so a control change of 0 isn't enough.
@@ -183,6 +214,7 @@ class FluidSynthEngineTest {
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 
     private companion object {
+        const val STRINGS = 48
         const val WOODBLOCK = 115
         const val REVERB_SEND = 91
         const val ALL_SOUND_OFF = 120

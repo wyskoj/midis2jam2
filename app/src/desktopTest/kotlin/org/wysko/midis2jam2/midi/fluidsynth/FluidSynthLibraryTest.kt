@@ -98,6 +98,23 @@ class FluidSynthLibraryTest {
     }
 
     @Test
+    fun `a chosen library is the one loaded`() {
+        val platform = NativePlatform.current
+        assumeTrue(platform != null && FluidSynthLibrary.isAvailable, "No FluidSynth library is bundled here")
+        // Not in the temporary folder: a loaded library can't be deleted on Windows.
+        val chosen = File(appCacheDirectory(), "chosen-library-test/${File(platform!!.resource).name}")
+        chosen.parentFile.mkdirs()
+        checkNotNull(javaClass.classLoader.getResourceAsStream(platform.resource)).use { input ->
+            chosen.outputStream().use { input.copyTo(it) }
+        }
+
+        // No platform, so there is no bundled library to fall back on: only the chosen one can load.
+        val api = FluidSynthLoader(override = chosen.absolutePath, platform = null).load()
+
+        assertTrue(api.fluid_version_str().startsWith("2."), "The chosen library should load as FluidSynth 2")
+    }
+
+    @Test
     fun `a chosen library that doesn't exist is reported by its path`() {
         val missing = File(temporary, "no-such-fluidsynth.so").absolutePath
         val failure = assertFailsWith<FluidSynthUnavailableException> {

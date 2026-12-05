@@ -20,6 +20,7 @@
 package org.wysko.midis2jam2.midi.fluidsynth
 
 import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.midi.system.MidiPorts
 import org.wysko.midis2jam2.midi.transport.LiveTransport
 import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.midi.transport.TransportOptions
@@ -70,7 +71,11 @@ internal class FluidSynthOutput(
         return Open(engine, live)
     }
 
-    private class Open(private val engine: FluidSynthEngine, private val live: LiveAudio) : OpenOutput {
+    internal class Open(private val engine: FluidSynthEngine, private val live: LiveAudio) : OpenOutput {
+        /** The ports a transport made here plays: one synthesizer each. */
+        val ports: MidiPorts
+            get() = engine.ports
+
         override fun makeTransport(sequence: TimeBasedSequence, options: TransportOptions): Transport =
             LiveTransport(sequence, engine.ports, options).also { it.visualOffset = live.latency }
 

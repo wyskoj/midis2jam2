@@ -28,6 +28,7 @@ import javax.sound.sampled.LineUnavailableException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.nanoseconds
 
 /**
@@ -51,6 +52,17 @@ class FluidSynthOutputTest {
             assertEquals(buffer + LiveAudio.DEVICE_LAG + LiveAudio.LIMITER_LOOK_AHEAD, transport.visualOffset)
         } finally {
             transport.close()
+        }
+    }
+
+    @Test
+    fun `a song with several MIDI ports gets a synthesizer for each`() {
+        val open = assertIs<FluidSynthOutput.Open>(output().open(portCount = 3))
+        try {
+            assertEquals(3, open.ports.size, "A song with 3 ports should have 3 ports to play on")
+            assertEquals(3, open.ports.distinctDevices.size, "Each port should be a synthesizer of its own")
+        } finally {
+            open.close()
         }
     }
 
