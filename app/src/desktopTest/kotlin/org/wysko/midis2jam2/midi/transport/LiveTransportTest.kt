@@ -17,6 +17,7 @@
 
 package org.wysko.midis2jam2.midi.transport
 
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.testing.FRAME
 import org.wysko.midis2jam2.testing.RecordingMidiDevice
@@ -76,6 +77,12 @@ class LiveTransportTest {
 
     @Test
     fun `events are sent in real time when they are due, measured on the monotonic clock`() {
+        // GitHub's macOS runners are virtual machines whose threads wake tens of milliseconds late, note after note,
+        // so this can't tell the transport from the machine there. It still runs on other CI and on any real Mac.
+        assumeFalse(
+            System.getenv("CI") == "true" && System.getProperty("os.name").startsWith("Mac"),
+            "Real-time timing can't be measured on a macOS CI runner",
+        )
         val device = RecordingMidiDevice()
         val received = timed(device)
         liveTransportOn(steadyNotes(NOTES), device).use { transport ->
