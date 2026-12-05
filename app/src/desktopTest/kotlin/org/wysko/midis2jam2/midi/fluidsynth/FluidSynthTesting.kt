@@ -24,7 +24,7 @@ import kotlin.math.sqrt
 
 /**
  * The app's FluidSynth, for tests that need the real library. Skips the test (rather than failing it) on a platform
- * with no library bundled: a Mac until its library is committed, an arm64 machine.
+ * with no library bundled, such as arm64 Windows or Linux.
  */
 internal fun fluidSynthOrSkip(): FluidSynthApi {
     assumeTrue(FluidSynthLibrary.isAvailable, "No FluidSynth library is bundled for this platform")

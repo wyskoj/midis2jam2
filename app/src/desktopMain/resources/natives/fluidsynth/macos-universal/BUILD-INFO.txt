@@ -1,0 +1,48 @@
+FluidSynth v2.6.3 (cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b), built by native/fluidsynth/build.sh for macos-universal.
+Source: https://github.com/FluidSynth/fluidsynth/tree/v2.6.3 (LGPL-2.1-or-later; see ../COPYING)
+
+Built:     2026-12-05 14:54 UTC
+Compiler:  Apple clang version 21.0.0 (clang-2100.1.1.101)
+CMake:     cmake version 4.5.1
+Library:   libfluidsynth.dylib, 1301696 bytes, SHA-256 30325e061476fd9cb16f98d96ed31fb2b14022b24717d6439db5c0bc4f500ae3
+Arches:    x86_64 arm64, macOS 11.0 or later
+
+Needs:
+  /usr/lib/libc++.1.dylib
+  /usr/lib/libSystem.B.dylib
+
+CMake options:
+  -DCMAKE_BUILD_TYPE=Release
+  -DBUILD_SHARED_LIBS=ON
+  -Dosal=cpp11
+  -Denable-native-dls=ON
+  -Denable-signalsmith=ON
+  -Denable-libsndfile=OFF
+  -Denable-openmp=OFF
+  -Denable-threads=ON
+  -Denable-readline=OFF
+  -Denable-network=OFF
+  -Denable-ipv6=OFF
+  -Denable-dbus=OFF
+  -Denable-systemd=OFF
+  -Denable-ladspa=OFF
+  -Denable-midishare=OFF
+  -Denable-jack=OFF
+  -Denable-oss=OFF
+  -Denable-alsa=OFF
+  -Denable-pulseaudio=OFF
+  -Denable-pipewire=OFF
+  -Denable-sdl3=OFF
+  -Denable-portaudio=OFF
+  -Denable-dsound=OFF
+  -Denable-wasapi=OFF
+  -Denable-waveout=OFF
+  -Denable-winmidi=OFF
+  -Denable-coreaudio=OFF
+  -Denable-coremidi=OFF
+  -Denable-framework=OFF
+  -Denable-opensles=OFF
+  -Denable-oboe=OFF
+  -Denable-aufile=OFF
+  -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0

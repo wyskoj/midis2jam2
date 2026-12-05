@@ -22,9 +22,6 @@ The jar is all that the installers, the bare uber-jars and the renderer child pr
 - **Other platforms**, such as arm64 Windows and arm64 Linux, have no library. There the app reports that FluidSynth
   can't start, and Gervill and MIDI devices still work.
 
-**The macOS library isn't committed yet.** It is built by the workflow below, which hasn't run. Until it is
-committed, macOS reports that FluidSynth can't start.
-
 ## How it is built
 
 `native/fluidsynth/build.sh <platform> <output directory>` is the only recipe. CI runs it, and so can a developer.
