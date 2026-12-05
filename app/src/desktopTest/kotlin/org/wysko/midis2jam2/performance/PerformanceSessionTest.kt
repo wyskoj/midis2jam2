@@ -32,6 +32,7 @@ import org.wysko.midis2jam2.session.SongSource
 import org.wysko.midis2jam2.starter.DesktopShell
 import org.wysko.midis2jam2.starter.ShellOptions
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
+import org.wysko.midis2jam2.starter.configuration.PerformanceConfig.Companion.DEFAULT_MIDI_DEVICE
 import org.wysko.midis2jam2.testing.MidiFixtures
 import org.wysko.midis2jam2.testing.RecordingMidiDevice
 import org.wysko.midis2jam2.testing.RecordingOutput
@@ -156,7 +157,7 @@ class PerformanceSessionTest {
 
         assertFalse(session.load(), "The output can't be opened, so no window should open")
         assertEquals(
-            listOf("failed Output: The MIDI device \"Gervill\" couldn't be opened.", "finished"),
+            listOf("failed Output: The MIDI device \"$DEFAULT_MIDI_DEVICE\" couldn't be opened.", "finished"),
             reports.events,
         )
     }

@@ -44,8 +44,12 @@ import kotlin.test.assertFalse
 class RecordingManagerTest {
     private val directory = createTempDirectory("recording-manager-test").toFile()
 
+    /** The synthesizers the managers were given, closed after each test. */
+    private val synthesizers = mutableListOf<RecordingSynthesizer>()
+
     @AfterTest
     fun cleanUp() {
+        synthesizers.forEach { it.close() }
         directory.deleteRecursively()
     }
 
@@ -78,7 +82,7 @@ class RecordingManagerTest {
     private fun newManager(output: File, listener: RecordingListener): RecordingManager = RecordingManager(
         unattachedPerformance(MidiFixtures.singleProgram(0)),
         RecordOptions(outputPath = output.path, width = 64, height = 64, fps = 30),
-        OfflineSynthesizer(soundbank = null),
+        quietRecordingSynthesizer().also { synthesizers += it },
         listener,
         FrameBuffer(64, 64, 1),
     )

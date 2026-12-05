@@ -61,3 +61,5 @@ replay_pid*.log
 # install4j
 install4j/artifacts/
 install4j/output/
+# native/fluidsynth/build.sh work folder (FluidSynth source and build), when run from the repository root
+/fluidsynth-build/

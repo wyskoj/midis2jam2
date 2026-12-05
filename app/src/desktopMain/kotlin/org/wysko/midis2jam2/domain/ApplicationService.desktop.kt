@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.wysko.midis2jam2.record.GERVILL_EXPORTS_FLAG
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthLibrary
 import org.wysko.midis2jam2.record.ProgressEstimator
 import org.wysko.midis2jam2.record.RecordOptions
 import org.wysko.midis2jam2.record.Recorder
@@ -269,7 +269,10 @@ actual class ApplicationService : KoinComponent, Recorder {
             cmd += agent
             logger().warn("Renderer debug agent enabled: $agent")
         }
-        cmd += GERVILL_EXPORTS_FLAG // for recording's offline audio
+        // The FluidSynth library chosen for this process, if chosen by property (the environment carries over anyway).
+        System.getProperty(FluidSynthLibrary.OVERRIDE_PROPERTY)?.let { library ->
+            cmd += "-D${FluidSynthLibrary.OVERRIDE_PROPERTY}=$library"
+        }
         cmd += listOf("-cp", classpath, mainClass)
         cmd.addAll(extraArgs)
 

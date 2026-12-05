@@ -1,0 +1,49 @@
+FluidSynth v2.6.3 (cd8b576ae6d33b805378356e5b33ec9f9c5b2e1b), built by native/fluidsynth/build.sh for linux-x64.
+Source: https://github.com/FluidSynth/fluidsynth/tree/v2.6.3 (LGPL-2.1-or-later; see ../COPYING)
+
+Built:     2026-12-03 02:39 UTC
+Compiler:  c++ (GCC) 14.2.1 20250110 (Red Hat 14.2.1-11)
+CMake:     cmake version 4.5.1
+Library:   libfluidsynth.so, 2585120 bytes, SHA-256 9d84c5f63130d76d2ffa128b325995457af578b355e1a267c17658af10a184ee
+glibc:     needs 2.25 or later
+
+Needs:
+  libpthread.so.0
+  libm.so.6
+  libc.so.6
+  ld-linux-x86-64.so.2
+
+CMake options:
+  -DCMAKE_BUILD_TYPE=Release
+  -DBUILD_SHARED_LIBS=ON
+  -Dosal=cpp11
+  -Denable-native-dls=ON
+  -Denable-signalsmith=ON
+  -Denable-libsndfile=OFF
+  -Denable-openmp=OFF
+  -Denable-threads=ON
+  -Denable-readline=OFF
+  -Denable-network=OFF
+  -Denable-ipv6=OFF
+  -Denable-dbus=OFF
+  -Denable-systemd=OFF
+  -Denable-ladspa=OFF
+  -Denable-midishare=OFF
+  -Denable-jack=OFF
+  -Denable-oss=OFF
+  -Denable-alsa=OFF
+  -Denable-pulseaudio=OFF
+  -Denable-pipewire=OFF
+  -Denable-sdl3=OFF
+  -Denable-portaudio=OFF
+  -Denable-dsound=OFF
+  -Denable-wasapi=OFF
+  -Denable-waveout=OFF
+  -Denable-winmidi=OFF
+  -Denable-coreaudio=OFF
+  -Denable-coremidi=OFF
+  -Denable-framework=OFF
+  -Denable-opensles=OFF
+  -Denable-oboe=OFF
+  -Denable-aufile=OFF
+  -DCMAKE_SHARED_LINKER_FLAGS=-static-libstdc++ -static-libgcc

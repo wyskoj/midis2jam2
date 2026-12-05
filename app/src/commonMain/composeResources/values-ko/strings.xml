@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI 장치</string>
     <string name="soundbank">사운드뱅크</string>
     <string name="soundbank_default">기본 사운드뱅크</string>
+    <string name="soundbank_default_named">기본 (%1$s)</string>
     <string name="soundbank_selector_title">사운드뱅크 선택</string>
     <string name="soundbank_manage">관리</string>
     <string name="soundbank_invalid_file_title">잘못된 사운드뱅크 파일</string>

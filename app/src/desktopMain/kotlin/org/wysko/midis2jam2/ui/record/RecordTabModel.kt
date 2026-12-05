@@ -136,7 +136,7 @@ class RecordTabModel(
 
     private val _soundbank = MutableStateFlow(saved.soundbank?.let(::File)?.takeIf { it.exists() })
 
-    /** The soundbank the audio is rendered with, or `null` for Gervill's own. */
+    /** The soundbank the audio is rendered with, or `null` for GeneralUser GS. */
     val soundbank: StateFlow<File?>
         get() = _soundbank
 

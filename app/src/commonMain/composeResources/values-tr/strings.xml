@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI aygıtı</string>
     <string name="soundbank">Ses bankı</string>
     <string name="soundbank_default">Varsayılan ses bankı</string>
+    <string name="soundbank_default_named">Varsayılan (%1$s)</string>
     <string name="soundbank_selector_title">Ses bankını seç</string>
     <string name="soundbank_manage">Yönet</string>
     <string name="soundbank_invalid_file_title">Geçersiz ses bankı</string>

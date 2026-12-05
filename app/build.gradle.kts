@@ -143,6 +143,9 @@ kotlin {
                 implementation(libs.jme3.lwjgl3)
             }
 
+            // FluidSynth, bound through JNA (see docs/FLUIDSYNTH.md)
+            implementation(libs.jna)
+
             // install4j integration
             implementation(libs.install4j.runtime)
 
@@ -251,8 +254,8 @@ tasks.named<Test>("desktopTest") {
     useJUnitPlatform()
     // The suite must run with no display, no window and no audio device attached.
     systemProperty("java.awt.headless", "true")
-    // Recording renders audio offline with Gervill, whose API for that isn't exported (see OfflineSynthesizer).
-    jvmArgs("--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED")
+    // FluidSynth's library and soundbank are copied out under build/, not into the user's ~/.midis2jam2/cache.
+    systemProperty("midis2jam2.cacheDir", layout.buildDirectory.dir("test-cache").get().asFile.absolutePath)
     // SpecCoverageTest scans the compiled test classes for @Spec citations.
     val compiledTestClasses = testClassesDirs
     jvmArgumentProviders.add(
@@ -277,7 +280,6 @@ tasks.register<JavaExec>("shotLab") {
     classpath = files(testCompilation.output.allOutputs, testCompilation.runtimeDependencyFiles)
     mainClass.set("org.wysko.midis2jam2.tools.shotlab.ShotLabKt")
     workingDir = rootDir
-    jvmArgs("--add-exports=java.desktop/com.sun.media.sound=ALL-UNNAMED")
     providers.gradleProperty("shotLab").orNull?.let { args(it) }
 }
 
@@ -346,10 +348,19 @@ val generateBuildInfoXml: TaskProvider<GenerateBuildInfoXmlTask> =
         resourcesDir.set(file("src/commonMain/composeResources/values"))
     }
 
-val copyLicenseReport: TaskProvider<Copy> = tasks.register<Copy>("copyLicenseReport") {
+// The notices the app shows: the generated report of Gradle dependencies, then licenses/BUNDLED-NOTICES.txt for
+// what ships without being one (FluidSynth, GeneralUser GS).
+val copyLicenseReport: TaskProvider<Task> = tasks.register("copyLicenseReport") {
     dependsOn(tasks.named("generateLicenseReport"))
-    from(projectDir.resolve("build/reports/dependency-license/THIRD-PARTY-NOTICES.txt"))
-    into(projectDir.resolve("src/commonMain/composeResources/files"))
+    val report = projectDir.resolve("build/reports/dependency-license/THIRD-PARTY-NOTICES.txt")
+    val bundled = projectDir.resolve("licenses/BUNDLED-NOTICES.txt")
+    val notices = projectDir.resolve("src/commonMain/composeResources/files/THIRD-PARTY-NOTICES.txt")
+    inputs.files(report, bundled)
+    outputs.file(notices)
+    doLast {
+        notices.parentFile.mkdirs()
+        notices.writeText(report.readText() + bundled.readText())
+    }
 }
 
 // Assets (see docs/ASSETS.md). The model sources in sharedAssets/models are converted to .j3o by :asset-tools and

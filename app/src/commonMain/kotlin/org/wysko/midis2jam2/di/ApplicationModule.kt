@@ -25,6 +25,7 @@ import org.wysko.midis2jam2.domain.ErrorLogService
 import org.wysko.midis2jam2.domain.HomeTabPersistor
 import org.wysko.midis2jam2.domain.PreferenceBackedHomeTabPersistor
 import org.wysko.midis2jam2.domain.StoreName
+import org.wysko.midis2jam2.domain.platformHomeTabMigrations
 import org.wysko.midis2jam2.domain.platformSettings
 import org.wysko.midis2jam2.domain.PlaybackHistoryPersistor
 import org.wysko.midis2jam2.domain.createPlaybackHistoryPersistor
@@ -38,7 +39,9 @@ val applicationModule: Module = module {
     single<PerformanceConfigFactory> { PerformanceConfigFactory(get(), get()) }
     single<BackgroundImageRepository> { BackgroundImageRepository() }
     single<SettingsRepository> { PreferenceBackedSettingsRepository(platformSettings(StoreName.AppSettings)) }
-    single<HomeTabPersistor> { PreferenceBackedHomeTabPersistor(platformSettings(StoreName.HomeTab)) }
+    single<HomeTabPersistor> {
+        PreferenceBackedHomeTabPersistor(platformSettings(StoreName.HomeTab), platformHomeTabMigrations)
+    }
     single<PlaybackHistoryPersistor> { createPlaybackHistoryPersistor() }
     single<PlaybackHistoryStore> { PlaybackHistoryStore(get()) }
     single<ErrorLogService> { ErrorLogService() }

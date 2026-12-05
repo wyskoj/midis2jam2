@@ -22,15 +22,20 @@ import javax.sound.midi.MidiSystem
 import javax.sound.midi.ShortMessage
 import javax.sound.midi.SysexMessage
 
-private val BANNED_DEVICES = listOf("Gervill", "Real Time Sequencer")
+/** Java Sound's own entries that aren't devices to play on, or are listed as built-in synthesizers already. */
+private val HIDDEN_DEVICES = listOf(BuiltInSynthesizer.Gervill.deviceName, "Real Time Sequencer")
 
 actual class MidiService {
+    /**
+     * The built-in synthesizers that can play here, the default first, then the MIDI devices Java Sound finds. Making
+     * the list loads nothing, so it can be asked for as often as the screen likes.
+     */
     actual fun getMidiDevices(): List<MidiDevice> {
-        val nonGervillDevices = MidiSystem.getMidiDeviceInfo()
-            .filter { !BANNED_DEVICES.contains(it.name) }
+        val external = MidiSystem.getMidiDeviceInfo()
+            .filter { it.name !in HIDDEN_DEVICES }
             .map { DesktopMidiDevice(it) }
 
-        return listOf(GervillMidiDevice.instance) + nonGervillDevices
+        return BuiltInSynthesizer.available.map { it.listing } + external
     }
 }
 

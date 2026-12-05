@@ -79,10 +79,12 @@ import midis2jam2.app.generated.resources.repeat
 import midis2jam2.app.generated.resources.repeat_on
 import midis2jam2.app.generated.resources.soundbank
 import midis2jam2.app.generated.resources.soundbank_default
+import midis2jam2.app.generated.resources.soundbank_default_named
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.wysko.midis2jam2.domain.BackgroundWarning
+import org.wysko.midis2jam2.domain.BuiltInSynthesizerListing
 import org.wysko.midis2jam2.domain.HomeScreenModel
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
@@ -144,7 +146,8 @@ internal actual fun HomeScreenLayout() {
         }
     }
 
-    val isSoundbankSelectVisible = selectedMidiDevice.value.name == "Gervill"
+    // Only the built-in synthesizers play soundbanks; an external device has its own sounds.
+    val isSoundbankSelectVisible = selectedMidiDevice.value is BuiltInSynthesizerListing
 
     val openBackgroundSettings = rememberOpenBackgroundSettings()
     if (isBackgroundWarningDialogOpen) {
@@ -225,6 +228,7 @@ internal fun SoundbankSelector(
 ) {
     val selectedSoundbank = model.selectedSoundbank.collectAsState()
     val soundbanks = model.soundbanks.collectAsState(initial = emptyList())
+    val selectedMidiDevice = model.selectedMidiDevice.collectAsState()
 
     AnimatedVisibility(
         visible = isVisible,
@@ -234,6 +238,8 @@ internal fun SoundbankSelector(
         SoundbankSelectorImpl(
             soundbanks = soundbanks.value,
             selectedSoundbank = selectedSoundbank.value,
+            defaultSoundbankName = (selectedMidiDevice.value as? BuiltInSynthesizerListing)
+                ?.synthesizer?.defaultSoundbankName,
         ) { soundbank ->
             model.setSelectedSoundbank(soundbank)
         }
@@ -362,11 +368,15 @@ internal fun SoundbankSelectorImpl(
     soundbanks: List<PlatformFile>,
     selectedSoundbank: PlatformFile? = null,
     modifier: Modifier = Modifier,
+    /** What plays when no soundbank is chosen, if it has a name to show (FluidSynth's GeneralUser GS). */
+    defaultSoundbankName: String? = null,
     onSelectSoundbank: (PlatformFile?) -> Unit,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
-    val selectedSoundbankName = selectedSoundbank?.name ?: stringResource(Res.string.soundbank_default)
+    val defaultLabel = defaultSoundbankName?.let { stringResource(Res.string.soundbank_default_named, it) }
+        ?: stringResource(Res.string.soundbank_default)
+    val selectedSoundbankName = selectedSoundbank?.name ?: defaultLabel
     ExposedDropdownMenuBox(
         expanded = isExpanded,
         onExpandedChange = { },
@@ -404,7 +414,7 @@ internal fun SoundbankSelectorImpl(
         ) {
             (listOf<PlatformFile?>(null) + soundbanks).forEach { soundbank ->
                 DropdownMenuItem(
-                    text = { Text(soundbank?.name ?: stringResource(Res.string.soundbank_default)) },
+                    text = { Text(soundbank?.name ?: defaultLabel) },
                     onClick = {
                         onSelectSoundbank(soundbank)
                         isExpanded = false

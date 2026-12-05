@@ -32,7 +32,7 @@ import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.PlaybackManager
 import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
 import org.wysko.midis2jam2.record.FixedStepTimer
-import org.wysko.midis2jam2.record.OfflineSynthesizer
+import org.wysko.midis2jam2.record.quietRecordingSynthesizer
 import org.wysko.midis2jam2.record.RecordOptions
 import org.wysko.midis2jam2.record.RecordingException
 import org.wysko.midis2jam2.record.RecordingListener
@@ -151,8 +151,8 @@ class HeadlessPerformance private constructor(
     ) : RecordingListener {
         private val reported: MutableList<String> = Collections.synchronizedList(ArrayList())
 
-        /** The offline synthesizer the audio is rendered with, made if the recording starts. */
-        internal val synthesizer = lazy { OfflineSynthesizer(soundbank = null) }
+        /** The synthesizer the audio is rendered with (silent), made if the recording starts. */
+        internal val synthesizer = lazy { quietRecordingSynthesizer() }
 
         /** How the recording ended, as its listener heard: `finished`, `cancelled` or `failed`, in order. */
         val events: List<String> get() = synchronized(reported) { reported.toList() }

@@ -1,0 +1,22 @@
+# The FluidSynth functions midis2jam2 binds on the desktop (FluidSynthApi, through JNA). build.sh fails if the library
+# doesn't export every one, and the app binds them all when it loads the library, so the two lists must agree.
+fluid_version
+fluid_version_str
+fluid_set_log_function
+new_fluid_settings
+delete_fluid_settings
+fluid_settings_setint
+fluid_settings_setnum
+new_fluid_synth
+delete_fluid_synth
+fluid_synth_sfload
+fluid_synth_noteon
+fluid_synth_noteoff
+fluid_synth_cc
+fluid_synth_program_change
+fluid_synth_pitch_bend
+fluid_synth_channel_pressure
+fluid_synth_key_pressure
+fluid_synth_sysex
+fluid_synth_get_program
+fluid_synth_write_float

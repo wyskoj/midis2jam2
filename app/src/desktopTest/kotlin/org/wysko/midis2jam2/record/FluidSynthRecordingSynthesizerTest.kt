@@ -17,11 +17,18 @@
 
 package org.wysko.midis2jam2.record
 
+import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.midi.fluidsynth.BundledSoundfont
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthRecordingSynthesizer
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthSettings
+import org.wysko.midis2jam2.midi.fluidsynth.fluidSynthOrSkip
 import org.wysko.midis2jam2.midi.portCount
 import org.wysko.midis2jam2.testing.MidiFixtures
 import org.wysko.midis2jam2.testing.Spec
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
@@ -29,30 +36,34 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The audio in a recording is rendered by Gervill offline, so it must line up with the song's own clock: a note
- * written at one second into the file must sound one second into the audio.
+ * A recording's audio is rendered by FluidSynth offline, so it must line up with the song's own clock: a note written
+ * at one second into the file must sound one second into the audio, and each MIDI port must sound as it does live.
  */
-class OfflineSynthesizerTest {
+class FluidSynthRecordingSynthesizerTest {
+    private val api = fluidSynthOrSkip()
+
+    private fun synthesizer(portCount: Int = 1) =
+        FluidSynthRecordingSynthesizer(api, BundledSoundfont.file(), portCount, FluidSynthSettings())
 
     @Test
     @Spec("record.audio.offline")
     fun `a note sounds at the time the file puts it, and not before`() {
         val audio = render(MidiFixtures.oneNoteAfterRest(restQuarters = 2), length = 2.seconds)
 
-        val onset = audio.firstLoudSample()
-        val expected = 1.seconds
-        assertTrue(onset != null, "The note should be audible")
+        val onset = assertNotNull(audio.firstLoudSample(), "The note should be audible")
         assertTrue(
-            abs((onset - expected).inWholeMilliseconds) <= 20,
-            "The note is written at $expected into the file, but sounded at $onset"
+            abs((onset - 1.seconds).inWholeMilliseconds) <= 20,
+            "The note is written at 1s into the file, but sounded at $onset",
         )
     }
 
     @Test
     @Spec("record.audio.sync")
     fun `leading silence delays the song by exactly that long`() {
-        val synthesizer = OfflineSynthesizer(soundbank = null).apply { queue(MidiFixtures.oneNoteAfterRest(2)) }
-        val audio = synthesizer.withLeadingSilence(500.milliseconds).use { it.readFor(2.seconds) }
+        val audio = synthesizer().use { synthesizer ->
+            synthesizer.queue(MidiFixtures.oneNoteAfterRest(2))
+            synthesizer.withLeadingSilence(500.milliseconds).readFor(2.seconds)
+        }
 
         val onset = audio.firstLoudSample()
         assertTrue(onset != null && abs((onset - 1.5.seconds).inWholeMilliseconds) <= 20, "Onset was $onset")
@@ -64,17 +75,27 @@ class OfflineSynthesizerTest {
         val file = MidiFixtures.noteOnSecondPortBesideSilencedFirst(restQuarters = 2)
 
         val audio = render(file, length = 2.seconds, portCount = file.smf.portCount)
-        assertTrue(
-            audio.firstLoudSample() != null,
+        assertNotNull(
+            audio.firstLoudSample(),
             "Port 2's note should sound: only port 1's channel was turned down, but the recording was silent",
         )
 
         val folded = render(file, length = 2.seconds, portCount = 1)
-        assertTrue(folded.firstLoudSample() == null, "On one synthesizer, port 1's volume should silence the note")
+        assertNull(folded.firstLoudSample(), "On one synthesizer, port 1's volume should silence the note")
     }
 
-    private fun render(sequence: org.wysko.kmidi.midi.TimeBasedSequence, length: Duration, portCount: Int = 1) =
-        OfflineSynthesizer(soundbank = null, portCount).use { synthesizer ->
+    @Test
+    fun `messages sent before the song come first, even at the same time`() = synthesizer().use { synthesizer ->
+        // Turned down before the song, as the device preparation would: the song's own note at time zero must not
+        // get in ahead of it.
+        synthesizer.ports[0].sendControlChangeMessage(0, VOLUME, 0)
+        synthesizer.queue(MidiFixtures.singleProgram(0, noteCount = 1))
+
+        assertNull(synthesizer.readFor(1.seconds).firstLoudSample(), "The note should be silenced by the earlier message")
+    }
+
+    private fun render(sequence: TimeBasedSequence, length: Duration, portCount: Int = 1) =
+        synthesizer(portCount).use { synthesizer ->
             synthesizer.queue(sequence)
             synthesizer.readFor(length)
         }
@@ -102,7 +123,8 @@ class OfflineSynthesizerTest {
     }
 
     private companion object {
-        /** Well above Gervill's noise floor, well below a piano note at full velocity. */
+        /** Well above silence, well below a piano note at full velocity. */
         const val LOUD = 500
+        const val VOLUME = 7
     }
 }

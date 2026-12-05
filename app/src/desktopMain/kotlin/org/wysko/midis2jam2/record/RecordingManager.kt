@@ -69,7 +69,7 @@ interface RecordingListener {
 class RecordingManager(
     context: PerformanceManager,
     private val options: RecordOptions,
-    private val synthesizer: OfflineSynthesizer,
+    private val synthesizer: RecordingSynthesizer,
     private val listener: RecordingListener,
     /** The video's frame buffer, which the scene and the GUI draw into ([claimViewPortsForVideo]). */
     private val frameBuffer: FrameBuffer,

@@ -15,9 +15,16 @@
  * along with this program. If not, see https://www.gnu.org/licenses/.
  */
 
+@file:Suppress("TooGenericExceptionCaught")
+
 package org.wysko.midis2jam2.record
 
 import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.midi.fluidsynth.BundledSoundfont
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthLibrary
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthRecordingSynthesizer
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthSettings
+import org.wysko.midis2jam2.midi.fluidsynth.FluidSynthUnavailableException
 import org.wysko.midis2jam2.midi.system.MidiDevice
 import org.wysko.midis2jam2.midi.system.MidiPorts
 import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
@@ -29,36 +36,43 @@ import org.wysko.midis2jam2.session.OutputOpenException
 import org.wysko.midis2jam2.session.PerformanceOutput
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import java.io.File
-import java.io.IOException
-import javax.sound.midi.InvalidMidiDataException
 
 /**
- * A recording's output. The song's audio is rendered by an [OfflineSynthesizer] (with [soundbank], or Gervill's own),
- * which the recording queues the whole song on itself; so the run's transport only keeps the time, a frame at a time
- * ([FrameSteppedTransport]), on a [silent device][SilentMidiDevice].
+ * A recording's output. The song's audio is rendered by a [RecordingSynthesizer]: FluidSynth, playing [soundbank], or
+ * GeneralUser GS if there is none. The recording queues the whole song on it itself, so the run's transport only
+ * keeps the time, a frame at a time ([FrameSteppedTransport]), on a [silent device][SilentMidiDevice].
  *
- * Opening it makes the synthesizer, one Gervill per MIDI port, and prepares it as a transport would prepare a device
- * ([preparation]), all at once, ahead of the song. If it can't, it says whether the soundbank or the synthesizer is to
- * blame ([SoundbankLoadException], [OutputOpenException]), not the MIDI device the user plays on. The run's end closes
- * the synthesizer: closing the transport does, or closing the output if the run ends before its transport is made.
+ * Opening it makes the synthesizer, one per MIDI port, with the effects as [preparation] has them, and prepares it as
+ * a transport would prepare a device, all at once, ahead of the song. If it can't, it says what is to blame: the
+ * soundbank ([SoundbankLoadException]), or FluidSynth ([OutputOpenException]); not the MIDI device the user plays on.
+ * The run's end closes the synthesizer: closing the transport does, or closing the output if the run ends before its
+ * transport is made.
+ *
+ * @param makeSynthesizer Makes the synthesizer for a soundbank (null for GeneralUser GS), a port count and settings.
  */
 class OfflineRecordingOutput(
     private val soundbank: File?,
     private val preparation: DevicePreparationSettings,
+    private val makeSynthesizer: (File?, Int, FluidSynthSettings) -> RecordingSynthesizer = ::fluidSynthForRecording,
 ) : PerformanceOutput {
 
     /** The synthesizer the audio is rendered with, once the output is open. */
-    lateinit var synthesizer: OfflineSynthesizer
+    lateinit var synthesizer: RecordingSynthesizer
         private set
 
     override fun open(portCount: Int): OpenOutput {
+        val settings = FluidSynthSettings.from(preparation)
         val synthesizer = try {
-            OfflineSynthesizer(soundbank, portCount)
+            makeSynthesizer(soundbank, portCount, settings)
+        } catch (e: SoundbankLoadException) {
+            throw e
+        } catch (e: FluidSynthUnavailableException) {
+            throw OutputOpenException(
+                "Recording needs FluidSynth, which couldn't be started on this computer: ${e.reason}",
+                e,
+            )
         } catch (e: Exception) {
-            // Reading a soundbank throws these; anything else is the synthesizer itself.
-            val badSoundbank = soundbank?.takeIf { e is InvalidMidiDataException || e is IOException }
-            throw badSoundbank?.let { SoundbankLoadException(it.name, e) }
-                ?: OutputOpenException("The synthesizer couldn't be started for recording.", e)
+            throw OutputOpenException("The synthesizer couldn't be started for recording.", e)
         }.also { this.synthesizer = it }
         synthesizer.ports.prepareAtOnce(preparation)
         return object : OpenOutput {
@@ -74,6 +88,12 @@ class OfflineRecordingOutput(
             override fun close() = synthesizer.close()
         }
     }
+}
+
+/** The app's FluidSynth, playing [soundbank] (a missing file is reported by name), or GeneralUser GS. */
+private fun fluidSynthForRecording(soundbank: File?, portCount: Int, settings: FluidSynthSettings): RecordingSynthesizer {
+    val api = FluidSynthLibrary.load()
+    return FluidSynthRecordingSynthesizer(api, BundledSoundfont.unlessChosen(soundbank), portCount, settings)
 }
 
 /**

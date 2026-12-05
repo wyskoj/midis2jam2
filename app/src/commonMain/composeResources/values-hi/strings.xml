@@ -16,6 +16,7 @@
     <string name="midi_device">MIDI डिवाइस</string>
     <string name="soundbank">साउंडबैंक</string>
     <string name="soundbank_default">डिफ़ॉल्ट साउंडबैंक</string>
+    <string name="soundbank_default_named">डिफ़ॉल्ट (%1$s)</string>
     <string name="soundbank_selector_title">साउंडबैंक चुनें</string>
     <string name="soundbank_manage">प्रबंधित करें</string>
     <string name="soundbank_invalid_file_title">अमान्य साउंडबैंक फ़ाइल</string>

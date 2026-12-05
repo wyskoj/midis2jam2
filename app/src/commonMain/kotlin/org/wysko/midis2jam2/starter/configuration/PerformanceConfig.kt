@@ -41,8 +41,11 @@ data class PerformanceConfig(
     val isLooping: Boolean = false,
 ) {
     companion object {
-        /** The built-in software synthesizer, which a fresh install plays through. */
-        const val DEFAULT_MIDI_DEVICE = "Gervill"
+        /**
+         * The built-in synthesizer a fresh install plays through: FluidSynth, on Android and on the desktop. (A
+         * desktop with no FluidSynth library for its platform plays Gervill instead.)
+         */
+        const val DEFAULT_MIDI_DEVICE = "FluidSynth"
     }
 }
 
@@ -56,7 +59,8 @@ class PerformanceConfigFactory(
         val homeTab = homeTabPersistor.load()
         return PerformanceConfig(
             settings = settingsRepository.appSettings.value,
-            midiDevice = homeTab.midiDevice,
+            // Nothing chosen yet (say, a fresh install that has only been run from the command line): the default.
+            midiDevice = homeTab.midiDevice.ifBlank { PerformanceConfig.DEFAULT_MIDI_DEVICE },
             soundbank = homeTab.soundbank,
             isLooping = isLooping,
         )

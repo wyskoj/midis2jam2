@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI-enhet</string>
     <string name="soundbank">Lydbank</string>
     <string name="soundbank_default">Standard lydbank</string>
+    <string name="soundbank_default_named">Standard (%1$s)</string>
     <string name="soundbank_selector_title">Velg lydbank</string>
     <string name="soundbank_manage">Administrer</string>
     <string name="soundbank_invalid_file_title">Ugyldig lydbankfil</string>

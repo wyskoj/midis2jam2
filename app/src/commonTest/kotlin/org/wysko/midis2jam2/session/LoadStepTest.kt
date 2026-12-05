@@ -142,7 +142,7 @@ class LoadStepTest {
         val cause = IOException("not a soundbank")
         val output = PerformanceOutput { throw SoundbankLoadException("Big.sf2", cause) }
 
-        val run = load(readable("a.mid"), output = output, midiDevice = "Gervill")
+        val run = load(readable("a.mid"), output = output, midiDevice = "Test Synth")
 
         assertNull(run)
         assertEquals(
@@ -173,7 +173,7 @@ class LoadStepTest {
     private fun load(
         vararg songs: SongSource,
         output: PerformanceOutput = RecordingOutput(),
-        midiDevice: String = "Gervill",
+        midiDevice: String = "Test Synth",
         goOn: () -> Boolean = { true },
     ) = loadRun(
         LaunchRequest(

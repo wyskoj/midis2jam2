@@ -34,7 +34,7 @@ class GervillMidiDevice private constructor(private val device: Synthesizer) : M
         get() = device
 
     override val name: String
-        get() = "Gervill"
+        get() = BuiltInSynthesizer.Gervill.deviceName
 
     override fun open() {
         device.open()

@@ -11,6 +11,7 @@ composeMultiplatform = "1.10.2"
 filekit = "0.14.1"
 install4j = "12.0.3"
 javacpp = "1.5.14"
+jna = "5.18.1"
 bytedeco-ffmpeg = "8.1.2-1.5.14"
 jme3 = "3.9.0-stable"
 kmidi = "0.2.6"
@@ -40,6 +41,9 @@ kotlinx-serialization-yaml = { group = "com.charleskorn.kaml", name = "kaml", ve
 # UI elements
 compose-colorpicker = { module = "com.github.skydoves:colorpicker-compose", version.ref = "colorpicker" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
+
+# FluidSynth binding on the desktop (FileKit already brings this version in at run time)
+jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 
 # FileKit
 filekit-core = { group = "io.github.vinceglb", name = "filekit-core", version.ref = "filekit" }

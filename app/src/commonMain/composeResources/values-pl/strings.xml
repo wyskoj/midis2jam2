@@ -33,6 +33,7 @@
     <string name="midi_device">Urządzenie MIDI</string>
     <string name="soundbank">Bank dźwięków</string>
     <string name="soundbank_default">Domyślny bank dźwięków</string>
+    <string name="soundbank_default_named">Domyślny (%1$s)</string>
     <string name="soundbank_selector_title">Wybierz bank dźwięków</string>
     <string name="soundbank_manage">Zarządzaj</string>
     <string name="soundbank_invalid_file_title">Nieprawidłowy plik banku dźwięków</string>

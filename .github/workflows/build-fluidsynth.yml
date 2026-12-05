@@ -1,0 +1,91 @@
+# Builds the libfluidsynth that the desktop app bundles, for each platform, with native/fluidsynth/build.sh (which
+# also checks each library). The libraries are committed, not built by Gradle: download the "fluidsynth-natives"
+# artifact and replace app/src/desktopMain/resources/natives/fluidsynth/ with it. See docs/FLUIDSYNTH.md.
+name: Build FluidSynth
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "FluidSynth tag to build"
+        default: "v2.6.3"
+  # A change to the recipe is checked on every platform.
+  push:
+    paths:
+      - "native/fluidsynth/**"
+      - ".github/workflows/build-fluidsynth.yml"
+
+env:
+  FLUIDSYNTH_TAG: ${{ inputs.tag || 'v2.6.3' }}
+
+jobs:
+  linux:
+    name: linux-x64
+    runs-on: ubuntu-latest
+    # glibc 2.28, so the library runs on any distribution from then on.
+    container: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          /opt/python/cp312-cp312/bin/pip install cmake ninja
+          export PATH="/opt/python/cp312-cp312/bin:$PATH"
+          native/fluidsynth/build.sh linux-x64 out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-linux-x64
+          path: out/
+
+  macos:
+    name: macos-universal
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          brew install ninja
+          native/fluidsynth/build.sh macos-universal out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-macos-universal
+          path: out/
+
+  windows:
+    name: windows-x64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Build
+        run: native/fluidsynth/build.sh windows-x64 out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natives-windows-x64
+          path: out/
+
+  collect:
+    name: All platforms
+    needs: [linux, macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: natives-*
+          path: fluidsynth
+          merge-multiple: true
+      - name: List
+        run: find fluidsynth -type f | sort | xargs ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fluidsynth-natives
+          path: fluidsynth/

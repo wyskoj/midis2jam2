@@ -33,6 +33,7 @@
     <string name="midi_device">MIDI-устройство</string>
     <string name="soundbank">Звуковой банк</string>
     <string name="soundbank_default">Звуковой банк по умолчанию</string>
+    <string name="soundbank_default_named">По умолчанию (%1$s)</string>
     <string name="soundbank_selector_title">Выбрать звуковой банк</string>
     <string name="soundbank_manage">Управление</string>
     <string name="soundbank_invalid_file_title">Недопустимый файл звукового банка</string>

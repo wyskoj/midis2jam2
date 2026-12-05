@@ -33,6 +33,7 @@
     <string name="midi_device">MIDIデバイス</string>
     <string name="soundbank">サウンドバンク</string>
     <string name="soundbank_default">デフォルトサウンドバンク</string>
+    <string name="soundbank_default_named">デフォルト (%1$s)</string>
     <string name="soundbank_selector_title">サウンドバンクを選択</string>
     <string name="soundbank_manage">管理</string>
     <string name="soundbank_invalid_file_title">無効なサウンドバンクファイル</string>
