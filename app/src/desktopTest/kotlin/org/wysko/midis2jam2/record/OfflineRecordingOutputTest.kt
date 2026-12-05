@@ -47,11 +47,16 @@ class OfflineRecordingOutputTest {
     @TempDir
     lateinit var temporary: File
 
-    /** FluidSynth without a soundbank: real, silent, and quick to make. */
-    private fun output(preparation: DevicePreparationSettings = DevicePreparationSettings()) =
-        OfflineRecordingOutput(soundbank = null, preparation = preparation) { _, ports, settings ->
-            FluidSynthRecordingSynthesizer(fluidSynthOrSkip(), null, ports, settings)
+    /**
+     * FluidSynth without a soundbank: real, silent, and quick to make. The test is skipped here, before the output
+     * opens, where there is no FluidSynth: inside, the skip would be reported as the output failing to open.
+     */
+    private fun output(preparation: DevicePreparationSettings = DevicePreparationSettings()): OfflineRecordingOutput {
+        val api = fluidSynthOrSkip()
+        return OfflineRecordingOutput(soundbank = null, preparation = preparation) { _, ports, settings ->
+            FluidSynthRecordingSynthesizer(api, null, ports, settings)
         }
+    }
 
     @Test
     fun `opening it makes the synthesizer for every MIDI port, and a frame-stepped transport that starts paused`() {

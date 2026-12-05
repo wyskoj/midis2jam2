@@ -64,6 +64,7 @@ class FluidSynthOutputTest {
 
     @Test
     fun `a chosen soundbank that's gone is reported by name`() {
+        fluidSynthOrSkip()
         val failure = assertFailsWith<SoundbankLoadException> {
             output(soundbank = File(temporary, "Missing.sf2").absolutePath).open(portCount = 1)
         }
@@ -88,6 +89,7 @@ class FluidSynthOutputTest {
 
     @Test
     fun `without a sound device, opening fails with the device's reason`() {
+        fluidSynthOrSkip()
         val failure = assertFailsWith<LineUnavailableException> {
             FluidSynthOutput(null, FluidSynthSettings(), ::fluidSynthOrSkip) {
                 throw LineUnavailableException("No sound device")
