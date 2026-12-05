@@ -147,8 +147,9 @@ internal class LiveAudio(
     private fun run() {
         try {
             while (running.get()) step()
-        } catch (e: Exception) {
-            // A device closed by stop() may fail the write it was in; that's stopping, not a failure.
+        } catch (e: Throwable) {
+            // A device closed by stop() may fail the write it was in; that's stopping, not a failure. An Error (from
+            // JNA, say) is caught too: the thread ends either way, and the engine mustn't go on queueing messages.
             if (running.get()) logTransportFailure("FluidSynth's audio stopped: ${e.message}", e)
             engine.stopAcceptingMessages()
         }

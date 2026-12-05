@@ -101,17 +101,34 @@ class LiveAudioTest {
     @Test
     fun `the delay is the device's buffer and room for its lag, and the band is shown that far behind`() =
         engine.use {
-            assertEquals(LiveAudio.BUFFER_FRAMES * 1000.0 / 48_000 + 50, live.delay.inWholeMicroseconds / 1000.0, 0.01)
-            assertEquals(live.delay + 5.milliseconds, live.latency)
+            assertEquals(
+                LiveAudio.BUFFER_FRAMES * 1000.0 / 48_000 + 50,
+                live.delay.inWholeMicroseconds / 1000.0,
+                0.01,
+                "The delay should be the device's buffer plus 50 ms for its lag",
+            )
+            assertEquals(
+                live.delay + 5.milliseconds,
+                live.latency,
+                "The band should be shown the delay plus the limiter's 5 ms look-ahead behind",
+            )
         }
 
     @Test
-    fun `if the device fails, playback goes on silently, and messages aren't kept waiting`() {
+    fun `if the device fails, playback goes on silently, and messages aren't kept waiting`() =
+        assertDropsMessagesAfter(IOException("The device went away"))
+
+    @Test
+    fun `if the audio thread fails with an Error, messages aren't kept waiting either`() =
+        assertDropsMessagesAfter(UnsatisfiedLinkError("A native call went wrong"))
+
+    /** Runs live audio on a device whose writes throw [failure], and checks that later messages are dropped. */
+    private fun assertDropsMessagesAfter(failure: Throwable) {
         val writing = CountDownLatch(1)
         val failing = object : PcmSink by FakeDevice() {
             override fun write(samples: ShortArray, frames: Int) {
                 writing.countDown()
-                throw IOException("The device went away")
+                throw failure
             }
         }
         FluidSynthEngine(api, 1, BundledSoundfont.file(), FluidSynthSettings()) { 0 }.use { engine ->
