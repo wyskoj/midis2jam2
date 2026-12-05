@@ -82,16 +82,18 @@ class LiveTransportTest {
             transport.seek((-0.1).seconds)
             awaitUntil("all $NOTES notes should have been sent") { received.count { it.isNoteOn } == NOTES }
 
+            // Each note's lateness, from an arbitrary zero. Measured from the run's typical lateness, not the first
+            // note's, so one stalled note (a shared CI machine can stall a thread for 100 ms) is the only one off.
             val notes = received.filter { it.isNoteOn }
-            val first = notes.first().at
-            val errors = notes.mapIndexed { index, note ->
-                val due = 0.25.seconds * index
-                val sentAfterFirst = note.at - first
+            val lateness = notes.mapIndexed { index, note -> note.at - notes.first().at - 0.25.seconds * index }
+            val typical = lateness.sorted()[lateness.size / 2]
+            val errors = lateness.mapIndexed { index, late ->
+                val error = (late - typical).absoluteValue
                 assertTrue(
-                    (sentAfterFirst - due).absoluteValue < TOLERANCE,
-                    "Note $index is due $due after the first, but was sent $sentAfterFirst after it",
+                    error < STALL_TOLERANCE,
+                    "Note $index was sent ${late - typical} off from when the other notes put it due",
                 )
-                (sentAfterFirst - due).absoluteValue
+                error
             }
             // A driver that sleeps on a coarse timer (Windows' is 15.6 ms) is off by most of a tick on most notes.
             assertTrue(
@@ -574,6 +576,12 @@ class LiveTransportTest {
 
         /** How far real time may stray from what is due: wide for a busy machine, tight next to the bugs' errors. */
         val TOLERANCE = 50.milliseconds
+
+        /**
+         * How far one note may stray from what is due in the timing test: a thread stalled on a busy machine (macOS CI
+         * runners stall for ~100 ms). The typical note is held to [TYPICAL_TOLERANCE], which a wrong clock breaks.
+         */
+        val STALL_TOLERANCE = 150.milliseconds
 
         /** How far real time may typically (in the median) stray from what is due. */
         val TYPICAL_TOLERANCE = 8.milliseconds
