@@ -22,6 +22,7 @@ package org.wysko.midis2jam2.midi.fluidsynth
 import com.sun.jna.Memory
 import com.sun.jna.Pointer
 import com.sun.jna.ptr.IntByReference
+import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import java.io.File
 
@@ -42,7 +43,13 @@ data class FluidSynthSettings(
      * the limiter, FluidSynth's own default of 0.2 is needed to keep a busy song from clipping, and is far quieter.)
      */
     val gain: Double = 0.9,
-)
+) {
+    companion object {
+        /** The settings for the effects the user has on or off, as a transport would [prepare][preparation] them. */
+        fun from(preparation: DevicePreparationSettings): FluidSynthSettings =
+            FluidSynthSettings(reverb = preparation.isReverbOn, chorus = preparation.isChorusOn)
+    }
+}
 
 /**
  * One FluidSynth synthesizer, with its settings, playing the 16 channels of one MIDI port from [soundbank] (any
@@ -199,4 +206,11 @@ internal object BundledSoundfont {
     } catch (e: Exception) {
         throw SoundbankLoadException(NAME, e)
     }
+
+    /**
+     * The soundbank to play: [chosen], or this one if none is. A chosen file that is gone is reported by name
+     * ([SoundbankLoadException]), before anything is made that would need closing.
+     */
+    fun unlessChosen(chosen: File?): File =
+        chosen?.also { if (!it.isFile) throw SoundbankLoadException(it.name) } ?: file()
 }

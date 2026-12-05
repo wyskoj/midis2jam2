@@ -55,8 +55,7 @@ internal class FluidSynthOutput(
             throw OutputOpenException("${e.message} Choose Gervill or another MIDI device on the home tab.", e)
         }
         // Read the soundbank's file before making anything, so one that's missing leaves nothing to close.
-        val bank = soundbank?.let(::File)?.also { if (!it.isFile) throw SoundbankLoadException(it.name) }
-            ?: BundledSoundfont.file()
+        val bank = BundledSoundfont.unlessChosen(soundbank?.let(::File))
 
         lateinit var live: LiveAudio
         val engine = FluidSynthEngine(api, portCount, bank, settings) { live.stampNow() }

@@ -60,10 +60,7 @@ enum class BuiltInSynthesizer(val deviceName: String) {
 
     /** The output that plays it, with [soundbank] (a path) if one is chosen, and the effects [preparation] asks for. */
     fun output(soundbank: String?, preparation: DevicePreparationSettings): PerformanceOutput = when (this) {
-        FluidSynth -> FluidSynthOutput(
-            soundbank,
-            FluidSynthSettings(reverb = preparation.isReverbOn, chorus = preparation.isChorusOn),
-        )
+        FluidSynth -> FluidSynthOutput(soundbank, FluidSynthSettings.from(preparation))
 
         Gervill -> GervillOutput(soundbank)
     }

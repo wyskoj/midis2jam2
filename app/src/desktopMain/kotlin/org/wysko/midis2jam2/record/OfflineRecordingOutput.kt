@@ -61,7 +61,7 @@ class OfflineRecordingOutput(
         private set
 
     override fun open(portCount: Int): OpenOutput {
-        val settings = FluidSynthSettings(reverb = preparation.isReverbOn, chorus = preparation.isChorusOn)
+        val settings = FluidSynthSettings.from(preparation)
         val synthesizer = try {
             makeSynthesizer(soundbank, portCount, settings)
         } catch (e: SoundbankLoadException) {
@@ -93,8 +93,7 @@ class OfflineRecordingOutput(
 /** The app's FluidSynth, playing [soundbank] (a missing file is reported by name), or GeneralUser GS. */
 private fun fluidSynthForRecording(soundbank: File?, portCount: Int, settings: FluidSynthSettings): RecordingSynthesizer {
     val api = FluidSynthLibrary.load()
-    val bank = soundbank?.also { if (!it.isFile) throw SoundbankLoadException(it.name) } ?: BundledSoundfont.file()
-    return FluidSynthRecordingSynthesizer(api, bank, portCount, settings)
+    return FluidSynthRecordingSynthesizer(api, BundledSoundfont.unlessChosen(soundbank), portCount, settings)
 }
 
 /**
