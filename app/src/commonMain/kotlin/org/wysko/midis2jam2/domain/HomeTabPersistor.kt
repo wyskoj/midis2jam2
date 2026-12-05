@@ -51,8 +51,10 @@ expect val platformHomeTabMigrations: List<HomeTabMigration>
  *
  * Beside it is kept how many of [migrations] the state has been through. Loading a state saved before some of them
  * puts it through the rest, in order, and saves the result, so every reader of the state (the home tab, the command
- * line, the renderer process) sees it changed, and only once. Saving marks the state as through them all: a choice the
- * user makes afterwards is theirs, and stays. A fresh install has nothing to change.
+ * line, the renderer process) sees it changed, and only once. Saving a changed state marks it as through them all: a
+ * choice the user makes afterwards is theirs, and stays. Saving the state as it is stored changes nothing, so a change
+ * that couldn't be made yet stays due (the home tab saves its state as soon as it opens, before anyone chooses
+ * anything). A fresh install has nothing to change.
  */
 class PreferenceBackedHomeTabPersistor(
     private val settings: Settings,
@@ -60,6 +62,8 @@ class PreferenceBackedHomeTabPersistor(
 ) : HomeTabPersistor {
 
     override fun save(state: HomeTabPersistentState) {
+        val stored = settings.getStringOrNull(KEY)?.let { json.decodeFromString<HomeTabPersistentState>(it) }
+        if (state == stored) return
         settings.putString(KEY, json.encodeToString(state))
         settings.putInt(REVISION_KEY, migrations.size)
     }

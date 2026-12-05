@@ -142,7 +142,7 @@ class HomeTabConfigurationTest {
     }
 
     @Test
-    fun `a change that can't be made yet is tried again at the next load`() {
+    fun `a change that can't be made yet is tried again at the next load, even after the state is saved unchanged`() {
         val store = PropertiesSettings(Properties())
         store.putString("home_tab_state", "{\"midiDevice\":\"Old\",\"soundbank\":null}")
         var possible = false
@@ -150,9 +150,35 @@ class HomeTabConfigurationTest {
             HomeTabMigration { state -> if (possible) state.copy(midiDevice = "New") else null },
         )
 
-        assertEquals("Old", PreferenceBackedHomeTabPersistor(store, migrations).load().midiDevice)
+        val loaded = PreferenceBackedHomeTabPersistor(store, migrations).load()
+        assertEquals("Old", loaded.midiDevice, "The change can't be made yet, so the state should be as saved")
+        // The home tab saves its state as soon as it opens, before the user has chosen anything.
+        PreferenceBackedHomeTabPersistor(store, migrations).save(loaded)
         possible = true
-        assertEquals("New", PreferenceBackedHomeTabPersistor(store, migrations).load().midiDevice)
+        assertEquals(
+            "New",
+            PreferenceBackedHomeTabPersistor(store, migrations).load().midiDevice,
+            "Saving the state unchanged isn't a choice, so the change should still be due once it can be made",
+        )
+    }
+
+    @Test
+    fun `a change that can't be made yet is dropped once the user chooses something else`() {
+        val store = PropertiesSettings(Properties())
+        store.putString("home_tab_state", "{\"midiDevice\":\"Old\",\"soundbank\":null}")
+        var possible = false
+        val migrations = listOf(
+            HomeTabMigration { state -> if (possible) state.copy(midiDevice = "New") else null },
+        )
+
+        val loaded = PreferenceBackedHomeTabPersistor(store, migrations).load()
+        PreferenceBackedHomeTabPersistor(store, migrations).save(loaded.copy(midiDevice = "Chosen"))
+        possible = true
+        assertEquals(
+            "Chosen",
+            PreferenceBackedHomeTabPersistor(store, migrations).load().midiDevice,
+            "A device the user chose should stay, not be changed by a migration that was waiting",
+        )
     }
 
     @Test
