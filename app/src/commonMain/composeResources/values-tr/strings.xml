@@ -275,6 +275,10 @@
     <string name="record_open_video">Videoyu aç</string>
     <string name="record_show_in_folder">Klasörde göster</string>
     <string name="record_cancelled">Kayıt iptal edildi.</string>
+    <string name="record_stop_title">Kayıt durdurulsun mu?</string>
+    <string name="record_stop_body">Şimdiye kadarki video silinecek.</string>
+    <string name="record_stop_keep">Kayda devam et</string>
+    <string name="record_stop_confirm">Durdur ve sil</string>
     <string name="record_empty_title">Bir performans kaydet</string>
     <string name="record_empty_body">Bir MIDI dosyasını sesli bir videoya dönüştürün.</string>
     <string name="record_choose_file">MIDI dosyası seç</string>

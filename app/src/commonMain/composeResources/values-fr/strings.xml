@@ -258,6 +258,10 @@
     <string name="record_open_video">Ouvrir la vidéo</string>
     <string name="record_show_in_folder">Afficher dans le dossier</string>
     <string name="record_cancelled">L'enregistrement a été annulé.</string>
+    <string name="record_stop_title">Arrêter l'enregistrement ?</string>
+    <string name="record_stop_body">La vidéo enregistrée jusqu'ici sera supprimée.</string>
+    <string name="record_stop_keep">Continuer l'enregistrement</string>
+    <string name="record_stop_confirm">Arrêter et supprimer</string>
     <string name="record_empty_title">Enregistrer une performance</string>
     <string name="record_empty_body">Transformez un fichier MIDI en vidéo, avec le son.</string>
     <string name="record_choose_file">Choisir un fichier MIDI</string>

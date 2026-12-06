@@ -275,6 +275,10 @@
     <string name="record_open_video">動画を開く</string>
     <string name="record_show_in_folder">フォルダーで表示</string>
     <string name="record_cancelled">録画はキャンセルされました。</string>
+    <string name="record_stop_title">録画を停止しますか？</string>
+    <string name="record_stop_body">ここまでの動画は削除されます。</string>
+    <string name="record_stop_keep">録画を続ける</string>
+    <string name="record_stop_confirm">停止して削除</string>
     <string name="record_empty_title">演奏を録画</string>
     <string name="record_empty_body">MIDI ファイルを音声付きの動画にします。</string>
     <string name="record_choose_file">MIDI ファイルを選択</string>

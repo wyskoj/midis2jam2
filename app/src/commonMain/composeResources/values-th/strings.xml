@@ -275,6 +275,10 @@
     <string name="record_open_video">เปิดวิดีโอ</string>
     <string name="record_show_in_folder">แสดงในโฟลเดอร์</string>
     <string name="record_cancelled">ยกเลิกการบันทึกแล้ว</string>
+    <string name="record_stop_title">หยุดบันทึกไหม</string>
+    <string name="record_stop_body">วิดีโอที่บันทึกไว้จนถึงตอนนี้จะถูกลบ</string>
+    <string name="record_stop_keep">บันทึกต่อ</string>
+    <string name="record_stop_confirm">หยุดและลบ</string>
     <string name="record_empty_title">บันทึกการแสดง</string>
     <string name="record_empty_body">เปลี่ยนไฟล์ MIDI เป็นวิดีโอพร้อมเสียง</string>
     <string name="record_choose_file">เลือกไฟล์ MIDI</string>

@@ -275,6 +275,10 @@
     <string name="record_open_video">Buksan ang video</string>
     <string name="record_show_in_folder">Ipakita sa folder</string>
     <string name="record_cancelled">Kinansela ang pagre-record.</string>
+    <string name="record_stop_title">Ihinto ang pag-record?</string>
+    <string name="record_stop_body">Mabubura ang video sa ngayon.</string>
+    <string name="record_stop_keep">Ituloy ang pag-record</string>
+    <string name="record_stop_confirm">Ihinto at burahin</string>
     <string name="record_empty_title">Mag-record ng performance</string>
     <string name="record_empty_body">Gawing video na may tunog ang isang MIDI file.</string>
     <string name="record_choose_file">Pumili ng MIDI file</string>

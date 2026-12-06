@@ -275,6 +275,10 @@
     <string name="record_open_video">Mở video</string>
     <string name="record_show_in_folder">Hiển thị trong thư mục</string>
     <string name="record_cancelled">Đã hủy ghi hình.</string>
+    <string name="record_stop_title">Dừng ghi?</string>
+    <string name="record_stop_body">Video đã ghi đến giờ sẽ bị xóa.</string>
+    <string name="record_stop_keep">Tiếp tục ghi</string>
+    <string name="record_stop_confirm">Dừng và xóa</string>
     <string name="record_empty_title">Ghi hình màn trình diễn</string>
     <string name="record_empty_body">Biến tệp MIDI thành video có âm thanh.</string>
     <string name="record_choose_file">Chọn tệp MIDI</string>

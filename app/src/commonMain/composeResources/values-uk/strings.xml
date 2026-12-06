@@ -275,6 +275,10 @@
     <string name="record_open_video">Відкрити відео</string>
     <string name="record_show_in_folder">Показати в теці</string>
     <string name="record_cancelled">Запис скасовано.</string>
+    <string name="record_stop_title">Зупинити запис?</string>
+    <string name="record_stop_body">Записане відео буде видалено.</string>
+    <string name="record_stop_keep">Продовжити запис</string>
+    <string name="record_stop_confirm">Зупинити й видалити</string>
     <string name="record_empty_title">Записати виступ</string>
     <string name="record_empty_body">Перетворіть MIDI-файл на відео зі звуком.</string>
     <string name="record_choose_file">Вибрати MIDI-файл</string>

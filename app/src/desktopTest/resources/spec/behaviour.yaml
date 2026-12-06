@@ -1017,6 +1017,22 @@
   source: code
   platforms: [desktop]
   claim: "Stopping a recording before it finishes deletes the partial video"
+- id: record.stop.asks
+  source: code
+  platforms: [desktop]
+  claim: "While recording, closing the preview window or pressing Escape asks whether to stop, and the recording carries on while it asks"
+- id: record.stop.keep-default
+  source: code
+  platforms: [desktop]
+  claim: "In the stop-recording question, Keep recording is the default: Enter and Escape choose it"
+- id: record.stop.confirm
+  source: code
+  platforms: [desktop]
+  claim: "Choosing Stop and delete ends the recording and deletes the partial video"
+- id: record.stop.not-in-video
+  source: code
+  platforms: [desktop]
+  claim: "The stop-recording question is drawn on the preview window only, never in the video"
 - id: record.tab.midi-file.picker
   source: code
   platforms: [desktop]

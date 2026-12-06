@@ -275,6 +275,10 @@
     <string name="record_open_video">打开视频</string>
     <string name="record_show_in_folder">在文件夹中显示</string>
     <string name="record_cancelled">录制已取消。</string>
+    <string name="record_stop_title">停止录制？</string>
+    <string name="record_stop_body">已录制的视频将被删除。</string>
+    <string name="record_stop_keep">继续录制</string>
+    <string name="record_stop_confirm">停止并删除</string>
     <string name="record_empty_title">录制演奏</string>
     <string name="record_empty_body">将 MIDI 文件变成带声音的视频。</string>
     <string name="record_choose_file">选择 MIDI 文件</string>

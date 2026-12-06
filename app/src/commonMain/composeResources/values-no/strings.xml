@@ -275,6 +275,10 @@
     <string name="record_open_video">Åpne video</string>
     <string name="record_show_in_folder">Vis i mappe</string>
     <string name="record_cancelled">Opptaket ble avbrutt.</string>
+    <string name="record_stop_title">Stoppe opptaket?</string>
+    <string name="record_stop_body">Videoen så langt blir slettet.</string>
+    <string name="record_stop_keep">Fortsett opptaket</string>
+    <string name="record_stop_confirm">Stopp og slett</string>
     <string name="record_empty_title">Ta opp en fremføring</string>
     <string name="record_empty_body">Gjør en MIDI-fil om til en video med lyd.</string>
     <string name="record_choose_file">Velg MIDI-fil</string>

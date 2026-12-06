@@ -23,6 +23,7 @@ import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.manager.camera.DesktopCameraManager
 import org.wysko.midis2jam2.starter.configuration.Resolution
 import org.wysko.midis2jam2.util.isMacOs
+import org.wysko.midis2jam2.util.logger
 import java.awt.GraphicsEnvironment
 import java.lang.invoke.MethodHandles
 import java.nio.ByteBuffer
@@ -205,5 +206,25 @@ internal fun installGlfwJoystickCallbackWorkaround() {
     } catch (_: LinkageError) {
         // LWJGL classes cannot be linked (e.g., incompatible native libraries);
         // skip this optional workaround and leave normal startup unaffected.
+    }
+}
+
+/**
+ * Tells a window that asked to close that it won't, so it carries on: GLFW keeps asking every frame until its close flag
+ * is cleared. Only the LWJGL3 backend has the flag; elsewhere (LWJGL2, on macOS) this does nothing. By reflection, like
+ * [applyBorderlessWindow], so macOS builds compile.
+ */
+internal fun cancelWindowClose(context: Any) {
+    try {
+        val lwjglWindowClass = Class.forName("com.jme3.system.lwjgl.LwjglWindow")
+        if (!lwjglWindowClass.isInstance(context)) return
+        val windowHandle = lwjglWindowClass.getMethod("getWindowHandle").invoke(context) as Long
+        Class.forName("org.lwjgl.glfw.GLFW")
+            .getMethod("glfwSetWindowShouldClose", Long::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
+            .invoke(null, windowHandle, false)
+    } catch (e: ReflectiveOperationException) {
+        context.logger().warn("Couldn't keep the window open: ${e.message}")
+    } catch (e: LinkageError) {
+        context.logger().warn("Couldn't keep the window open: ${e.message}")
     }
 }

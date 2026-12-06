@@ -258,6 +258,10 @@
     <string name="record_open_video">वीडियो खोलें</string>
     <string name="record_show_in_folder">फ़ोल्डर में दिखाएँ</string>
     <string name="record_cancelled">रिकॉर्डिंग रद्द कर दी गई।</string>
+    <string name="record_stop_title">रिकॉर्डिंग रोकें?</string>
+    <string name="record_stop_body">अब तक का वीडियो हटा दिया जाएगा।</string>
+    <string name="record_stop_keep">रिकॉर्डिंग जारी रखें</string>
+    <string name="record_stop_confirm">रोकें और हटाएँ</string>
     <string name="record_empty_title">एक प्रदर्शन रिकॉर्ड करें</string>
     <string name="record_empty_body">किसी MIDI फ़ाइल को ध्वनि सहित वीडियो में बदलें।</string>
     <string name="record_choose_file">MIDI फ़ाइल चुनें</string>

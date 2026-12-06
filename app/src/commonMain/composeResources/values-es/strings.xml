@@ -275,6 +275,10 @@
     <string name="record_open_video">Abrir vídeo</string>
     <string name="record_show_in_folder">Mostrar en la carpeta</string>
     <string name="record_cancelled">Se canceló la grabación.</string>
+    <string name="record_stop_title">¿Detener la grabación?</string>
+    <string name="record_stop_body">Se eliminará el video grabado hasta ahora.</string>
+    <string name="record_stop_keep">Seguir grabando</string>
+    <string name="record_stop_confirm">Detener y eliminar</string>
     <string name="record_empty_title">Grabar una interpretación</string>
     <string name="record_empty_body">Convierte un archivo MIDI en un vídeo con sonido.</string>
     <string name="record_choose_file">Elegir archivo MIDI</string>

@@ -275,6 +275,10 @@
     <string name="record_open_video">동영상 열기</string>
     <string name="record_show_in_folder">폴더에서 보기</string>
     <string name="record_cancelled">녹화가 취소되었습니다.</string>
+    <string name="record_stop_title">녹화를 중지할까요?</string>
+    <string name="record_stop_body">지금까지 녹화된 동영상이 삭제됩니다.</string>
+    <string name="record_stop_keep">계속 녹화</string>
+    <string name="record_stop_confirm">중지하고 삭제</string>
     <string name="record_empty_title">연주 녹화하기</string>
     <string name="record_empty_body">MIDI 파일을 소리가 있는 동영상으로 만듭니다.</string>
     <string name="record_choose_file">MIDI 파일 선택</string>
