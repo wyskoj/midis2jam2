@@ -261,6 +261,9 @@
     <string name="record_start">Registra</string>
     <string name="record_output">Salva come</string>
     <string name="record_resolution">Risoluzione</string>
+    <string name="record_width">Larghezza</string>
+    <string name="record_height">Altezza</string>
+    <string name="record_size_invalid">Usa numeri pari da %1$d a %2$d.</string>
     <string name="record_frame_rate">Frequenza fotogrammi</string>
     <string name="record_quality">Qualità</string>
     <string name="record_quality_low">Bassa</string>

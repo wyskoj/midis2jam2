@@ -261,6 +261,9 @@
     <string name="record_start">Записать</string>
     <string name="record_output">Сохранить как</string>
     <string name="record_resolution">Разрешение</string>
+    <string name="record_width">Ширина</string>
+    <string name="record_height">Высота</string>
+    <string name="record_size_invalid">Используйте чётные числа от %1$d до %2$d.</string>
     <string name="record_frame_rate">Частота кадров</string>
     <string name="record_quality">Качество</string>
     <string name="record_quality_low">Низкое</string>

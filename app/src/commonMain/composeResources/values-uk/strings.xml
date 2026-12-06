@@ -261,6 +261,9 @@
     <string name="record_start">Записати</string>
     <string name="record_output">Зберегти як</string>
     <string name="record_resolution">Роздільна здатність</string>
+    <string name="record_width">Ширина</string>
+    <string name="record_height">Висота</string>
+    <string name="record_size_invalid">Використовуйте парні числа від %1$d до %2$d.</string>
     <string name="record_frame_rate">Частота кадрів</string>
     <string name="record_quality">Якість</string>
     <string name="record_quality_low">Низька</string>

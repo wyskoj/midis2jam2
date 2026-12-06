@@ -261,6 +261,9 @@
     <string name="record_start">录制</string>
     <string name="record_output">保存为</string>
     <string name="record_resolution">分辨率</string>
+    <string name="record_width">宽度</string>
+    <string name="record_height">高度</string>
+    <string name="record_size_invalid">请使用 %1$d 到 %2$d 之间的偶数。</string>
     <string name="record_frame_rate">帧率</string>
     <string name="record_quality">画质</string>
     <string name="record_quality_low">低</string>

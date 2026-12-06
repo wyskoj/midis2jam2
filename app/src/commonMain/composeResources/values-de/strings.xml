@@ -261,6 +261,9 @@
     <string name="record_start">Aufnehmen</string>
     <string name="record_output">Speichern unter</string>
     <string name="record_resolution">Auflösung</string>
+    <string name="record_width">Breite</string>
+    <string name="record_height">Höhe</string>
+    <string name="record_size_invalid">Verwende gerade Zahlen von %1$d bis %2$d.</string>
     <string name="record_frame_rate">Bildrate</string>
     <string name="record_quality">Qualität</string>
     <string name="record_quality_low">Niedrig</string>

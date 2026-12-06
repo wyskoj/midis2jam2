@@ -126,8 +126,8 @@ internal class DesktopShell(
     }
 
     /**
-     * Draws as fast as frames can be encoded rather than at the screen's pace. (The window is already the video's size:
-     * [performanceWindow] sees to that.)
+     * Draws as fast as frames can be encoded rather than at the screen's pace. (The window is already the video's shape, at its
+     * size if it fits on the screen: [performanceWindow] sees to that.)
      */
     private fun configureForRecording(options: RecordOptions) {
         settings.apply {

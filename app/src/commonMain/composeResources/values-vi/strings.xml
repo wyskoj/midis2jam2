@@ -261,6 +261,9 @@
     <string name="record_start">Ghi hình</string>
     <string name="record_output">Lưu thành</string>
     <string name="record_resolution">Độ phân giải</string>
+    <string name="record_width">Chiều rộng</string>
+    <string name="record_height">Chiều cao</string>
+    <string name="record_size_invalid">Dùng số chẵn từ %1$d đến %2$d.</string>
     <string name="record_frame_rate">Tốc độ khung hình</string>
     <string name="record_quality">Chất lượng</string>
     <string name="record_quality_low">Thấp</string>

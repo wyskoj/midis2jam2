@@ -25,24 +25,42 @@ import java.util.prefs.Preferences
 
 /**
  * The recording choices last made, which the record tab and the `--record` command line start from.
+ *
+ * @property width The video's width, which with [height] may be any size [RecordOptions] allows, not only a preset.
+ * @property resolution How the size was saved before any size could be recorded: read from old saved state (and turned
+ * into [width] and [height] by [RecordTabPersistor.load]), never written.
  */
 @Serializable
 data class RecordTabState(
-    val resolution: VideoResolution = VideoResolution.FullHd,
+    val width: Int = VideoResolution.FullHd.width,
+    val height: Int = VideoResolution.FullHd.height,
     val fps: Int = 60,
     val quality: VideoQuality = VideoQuality.High,
     val encoder: VideoEncoderType = VideoEncoderType.Automatic,
     val soundbank: String? = null,
+    val resolution: VideoResolution? = null,
 )
 
 /** Keeps the record tab's choices as one JSON document in a key-value store. */
 class RecordTabPersistor(private val settings: Settings) {
     fun save(state: RecordTabState) {
-        settings.putString(KEY, json.encodeToString(state))
+        settings.putString(KEY, json.encodeToString(state.copy(resolution = null)))
     }
 
+    /**
+     * The choices last saved, with a size saved as a preset (before any size could be recorded) as its dimensions, and
+     * a size that can't be recorded as the default.
+     */
     fun load(): RecordTabState = runCatching {
-        json.decodeFromString<RecordTabState>(settings.getString(KEY, defaultStateJson))
+        val state = json.decodeFromString<RecordTabState>(settings.getString(KEY, defaultStateJson))
+        val sized = when (val preset = state.resolution) {
+            null -> state
+            else -> state.copy(width = preset.width, height = preset.height, resolution = null)
+        }
+        when {
+            RecordOptions.isValidDimension(sized.width) && RecordOptions.isValidDimension(sized.height) -> sized
+            else -> sized.copy(width = RecordTabState().width, height = RecordTabState().height)
+        }
     }.getOrDefault(RecordTabState())
 
     companion object {

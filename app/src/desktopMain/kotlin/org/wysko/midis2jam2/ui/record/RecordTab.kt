@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +42,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -48,6 +52,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -68,21 +73,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import io.github.vinceglb.filekit.PlatformFile
+import java.io.File
+import kotlin.time.Duration
 import midis2jam2.app.generated.resources.Res
 import midis2jam2.app.generated.resources.cancel
 import midis2jam2.app.generated.resources.check_circle
@@ -104,6 +116,7 @@ import midis2jam2.app.generated.resources.record_encoder_software
 import midis2jam2.app.generated.resources.record_encoder_unavailable
 import midis2jam2.app.generated.resources.record_failed_title
 import midis2jam2.app.generated.resources.record_frame_rate
+import midis2jam2.app.generated.resources.record_height
 import midis2jam2.app.generated.resources.record_in_folder
 import midis2jam2.app.generated.resources.record_open_video
 import midis2jam2.app.generated.resources.record_output
@@ -122,9 +135,11 @@ import midis2jam2.app.generated.resources.record_saved
 import midis2jam2.app.generated.resources.record_section_audio
 import midis2jam2.app.generated.resources.record_section_video
 import midis2jam2.app.generated.resources.record_show_in_folder
+import midis2jam2.app.generated.resources.record_size_invalid
 import midis2jam2.app.generated.resources.record_start
 import midis2jam2.app.generated.resources.record_time_left
 import midis2jam2.app.generated.resources.record_unreadable
+import midis2jam2.app.generated.resources.record_width
 import midis2jam2.app.generated.resources.record_window_note
 import midis2jam2.app.generated.resources.soundbank
 import midis2jam2.app.generated.resources.soundbank_default_named
@@ -139,14 +154,14 @@ import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.SystemInteractionService
 import org.wysko.midis2jam2.midi.fluidsynth.BundledSoundfont
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
+import org.wysko.midis2jam2.record.RecordOptions
 import org.wysko.midis2jam2.record.RecordingState
 import org.wysko.midis2jam2.record.VideoEncoderType
 import org.wysko.midis2jam2.record.VideoQuality
+import org.wysko.midis2jam2.record.VideoResolution
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
 import org.wysko.midis2jam2.ui.settings.rememberOpenBackgroundSettings
 import org.wysko.midis2jam2.util.FileDragAndDrop
-import java.io.File
-import kotlin.time.Duration
 
 /*
  * Spacing follows one scale (4, 8, 12, 16, 24, 32, 48 dp), with more space around a group than inside it, so the
@@ -162,6 +177,9 @@ private val ROW_BLEED_VERTICAL = 8.dp
 
 /** How faded a control is while it can't be used. */
 private const val DISABLED_ALPHA = 0.38f
+
+/** Wide enough for the four digits of the largest dimension a video can have. */
+private val DIMENSION_FIELD_WIDTH = 72.dp
 
 object RecordTab : Tab {
     override val options: TabOptions
@@ -180,7 +198,11 @@ object RecordTab : Tab {
         val midiFile by model.midiFile.collectAsState()
         val songInfo by model.songInfo.collectAsState()
         val outputFile by model.outputFile.collectAsState()
-        val resolution by model.resolution.collectAsState()
+        val width by model.width.collectAsState()
+        val height by model.height.collectAsState()
+        val isWidthValid by model.isWidthValid.collectAsState(initial = true)
+        val isHeightValid by model.isHeightValid.collectAsState(initial = true)
+        val selectedPreset by model.selectedPreset.collectAsState(initial = null)
         val fps by model.fps.collectAsState()
         val quality by model.quality.collectAsState()
         val encoder by model.encoder.collectAsState()
@@ -246,13 +268,17 @@ object RecordTab : Tab {
 
                     Group(stringResource(Res.string.record_section_video)) {
                         Labelled(stringResource(Res.string.record_resolution)) {
-                            SelectableCards(
-                                options = model.resolutions,
-                                selected = resolution,
+                            SizePicker(
+                                width = width,
+                                height = height,
+                                isWidthValid = isWidthValid,
+                                isHeightValid = isHeightValid,
+                                presets = model.presets,
+                                selected = selectedPreset,
                                 enabled = !isRendering,
-                                title = { it.label.substringBefore(' ') },
-                                detail = { "${it.width} × ${it.height}" },
-                                onSelect = model::setResolution,
+                                onWidth = model::setWidth,
+                                onHeight = model::setHeight,
+                                onPreset = model::selectPreset,
                             )
                         }
                         Row(
@@ -579,6 +605,96 @@ private fun <T> SelectableCards(
             }
         }
     }
+}
+
+/**
+ * The video's size: its width and height typed in, with shortcuts for the common sizes that fill both. The shortcut
+ * the size matches is selected; any other size selects none. A size that can't be recorded is outlined and explained
+ * underneath (Record is disabled meanwhile, by the model).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SizePicker(
+    width: String,
+    height: String,
+    isWidthValid: Boolean,
+    isHeightValid: Boolean,
+    presets: List<VideoResolution>,
+    selected: VideoResolution?,
+    enabled: Boolean,
+    onWidth: (String) -> Unit,
+    onHeight: (String) -> Unit,
+    onPreset: (VideoResolution) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
+        // The shortcuts sit beside the fields at the tab's full width, and drop below them when it's narrower.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(LABEL_GAP),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DimensionField(width, isWidthValid, stringResource(Res.string.record_width), enabled, onWidth)
+                Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DimensionField(height, isHeightValid, stringResource(Res.string.record_height), enabled, onHeight)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                presets.forEach { preset ->
+                    FilterChip(
+                        selected = preset == selected,
+                        onClick = { onPreset(preset) },
+                        label = { Text(preset.shortLabel) },
+                        enabled = enabled,
+                    )
+                }
+            }
+        }
+        if (!isWidthValid || !isHeightValid) {
+            Text(
+                stringResource(Res.string.record_size_invalid, RecordOptions.MIN_DIMENSION, RecordOptions.MAX_DIMENSION),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+/** One of the video's dimensions, typed: a small tile like the drop-downs, outlined in the error colour if it's wrong. */
+@Composable
+private fun DimensionField(
+    value: String,
+    isValid: Boolean,
+    label: String,
+    enabled: Boolean,
+    onValueChange: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.width(DIMENSION_FIELD_WIDTH)
+            .semantics {
+                contentDescription = label
+                if (!isValid) error(label)
+            }
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+        decorationBox = { field ->
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = colors.surfaceContainerLow,
+                border = if (isValid) BorderStroke(1.dp, colors.outline) else BorderStroke(2.dp, colors.error),
+            ) {
+                Box(Modifier.height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    field()
+                }
+            }
+        },
+    )
 }
 
 /** A drop-down drawn as a tile, like an unselected card, so the tab has one visual language for choices. */

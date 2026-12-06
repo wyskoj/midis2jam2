@@ -261,6 +261,9 @@
     <string name="record_start">I-record</string>
     <string name="record_output">I-save bilang</string>
     <string name="record_resolution">Resolusyon</string>
+    <string name="record_width">Lapad</string>
+    <string name="record_height">Taas</string>
+    <string name="record_size_invalid">Gumamit ng even na numero mula %1$d hanggang %2$d.</string>
     <string name="record_frame_rate">Frame rate</string>
     <string name="record_quality">Kalidad</string>
     <string name="record_quality_low">Mababa</string>

@@ -81,7 +81,7 @@ class RecordingManagerTest {
 
     private fun newManager(output: File, listener: RecordingListener): RecordingManager = RecordingManager(
         unattachedPerformance(MidiFixtures.singleProgram(0)),
-        RecordOptions(outputPath = output.path, width = 64, height = 64, fps = 30),
+        RecordOptions(outputPath = output.path, width = 128, height = 128, fps = 30),
         quietRecordingSynthesizer().also { synthesizers += it },
         listener,
         FrameBuffer(64, 64, 1),

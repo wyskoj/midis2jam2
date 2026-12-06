@@ -244,6 +244,9 @@
     <string name="record_start">रिकॉर्ड करें</string>
     <string name="record_output">इस रूप में सहेजें</string>
     <string name="record_resolution">रेज़ोल्यूशन</string>
+    <string name="record_width">चौड़ाई</string>
+    <string name="record_height">ऊँचाई</string>
+    <string name="record_size_invalid">%1$d से %2$d तक की सम संख्याएँ इस्तेमाल करें।</string>
     <string name="record_frame_rate">फ़्रेम दर</string>
     <string name="record_quality">गुणवत्ता</string>
     <string name="record_quality_low">निम्न</string>

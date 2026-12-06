@@ -261,6 +261,9 @@
     <string name="record_start">บันทึก</string>
     <string name="record_output">บันทึกเป็น</string>
     <string name="record_resolution">ความละเอียด</string>
+    <string name="record_width">ความกว้าง</string>
+    <string name="record_height">ความสูง</string>
+    <string name="record_size_invalid">ใช้เลขคู่ตั้งแต่ %1$d ถึง %2$d</string>
     <string name="record_frame_rate">อัตราเฟรม</string>
     <string name="record_quality">คุณภาพ</string>
     <string name="record_quality_low">ต่ำ</string>

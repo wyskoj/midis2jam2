@@ -246,6 +246,9 @@
     <string name="record_start">Record</string>
     <string name="record_output">Save as</string>
     <string name="record_resolution">Resolution</string>
+    <string name="record_width">Width</string>
+    <string name="record_height">Height</string>
+    <string name="record_size_invalid">Use even numbers from %1$d to %2$d.</string>
     <string name="record_frame_rate">Frame rate</string>
     <string name="record_quality">Quality</string>
     <string name="record_quality_low">Low</string>

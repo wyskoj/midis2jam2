@@ -261,6 +261,9 @@
     <string name="record_start">Ta opp</string>
     <string name="record_output">Lagre som</string>
     <string name="record_resolution">Oppløsning</string>
+    <string name="record_width">Bredde</string>
+    <string name="record_height">Høyde</string>
+    <string name="record_size_invalid">Bruk partall fra %1$d til %2$d.</string>
     <string name="record_frame_rate">Bildefrekvens</string>
     <string name="record_quality">Kvalitet</string>
     <string name="record_quality_low">Lav</string>

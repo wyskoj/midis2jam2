@@ -21,9 +21,41 @@ import org.bytedeco.ffmpeg.global.avcodec
 import org.bytedeco.ffmpeg.global.avutil
 import org.bytedeco.javacv.FFmpegFrameRecorder
 import org.bytedeco.javacv.Frame
+import org.wysko.midis2jam2.util.logger
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ShortBuffer
+
+/**
+ * Opens an encoder with [open], for a [width] by [height] video, using [chosen] as [resolved] it.
+ *
+ * Hardware encoders only promise to work at the small size they're tried at ([VideoEncoderType.isAvailable]), and each
+ * has a largest size it can encode. So when [VideoEncoderType.Automatic] picked a hardware encoder that can't open at
+ * this size, the video is encoded on the CPU instead. A hardware encoder chosen by name isn't swapped for another: its
+ * failure is reported, naming the size.
+ */
+internal fun <E> openEncoderFor(
+    chosen: VideoEncoderType,
+    resolved: VideoEncoderType,
+    width: Int,
+    height: Int,
+    open: (VideoEncoderType) -> E,
+): E = try {
+    open(resolved)
+} catch (e: Exception) {
+    when {
+        resolved == VideoEncoderType.Software -> throw e
+        chosen == VideoEncoderType.Automatic -> {
+            resolved.logger().warn("The ${resolved.name} encoder can't encode ${width}x$height video (${e.message}); using the CPU.")
+            open(VideoEncoderType.Software)
+        }
+
+        else -> throw RecordingException(
+            "The ${resolved.name} encoder can't encode ${width}x$height video on this computer. Choose another encoder.",
+            e,
+        )
+    }
+}
 
 private const val AUDIO_BITRATE = 192_000
 private const val AUDIO_CHUNK_SAMPLES = 4096
@@ -106,6 +138,20 @@ class VideoEncoder(
         runCatching { recorder.stop() }
         runCatching { recorder.release() }
         audio?.close()
+    }
+
+    /**
+     * Opens the encoder, which otherwise happens on the first frame: this is where an encoder that can't encode at
+     * this size fails. A failed encoder is let go of, but [audio] isn't closed, so it can be given to another.
+     */
+    fun open() {
+        try {
+            start()
+        } catch (e: Exception) {
+            isFinished = true
+            runCatching { recorder.release() }
+            throw e
+        }
     }
 
     private fun start() {

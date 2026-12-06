@@ -261,6 +261,9 @@
     <string name="record_start">Nagraj</string>
     <string name="record_output">Zapisz jako</string>
     <string name="record_resolution">Rozdzielczość</string>
+    <string name="record_width">Szerokość</string>
+    <string name="record_height">Wysokość</string>
+    <string name="record_size_invalid">Użyj liczb parzystych od %1$d do %2$d.</string>
     <string name="record_frame_rate">Liczba klatek na sekundę</string>
     <string name="record_quality">Jakość</string>
     <string name="record_quality_low">Niska</string>

@@ -261,6 +261,9 @@
     <string name="record_start">Kaydı başlat</string>
     <string name="record_output">Farklı kaydet</string>
     <string name="record_resolution">Çözünürlük</string>
+    <string name="record_width">Genişlik</string>
+    <string name="record_height">Yükseklik</string>
+    <string name="record_size_invalid">%1$d ile %2$d arasında çift sayılar kullanın.</string>
     <string name="record_frame_rate">Kare hızı</string>
     <string name="record_quality">Kalite</string>
     <string name="record_quality_low">Düşük</string>

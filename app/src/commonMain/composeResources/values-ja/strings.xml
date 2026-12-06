@@ -261,6 +261,9 @@
     <string name="record_start">録画</string>
     <string name="record_output">保存先</string>
     <string name="record_resolution">解像度</string>
+    <string name="record_width">幅</string>
+    <string name="record_height">高さ</string>
+    <string name="record_size_invalid">%1$d〜%2$d の偶数を入力してください。</string>
     <string name="record_frame_rate">フレームレート</string>
     <string name="record_quality">画質</string>
     <string name="record_quality_low">低</string>

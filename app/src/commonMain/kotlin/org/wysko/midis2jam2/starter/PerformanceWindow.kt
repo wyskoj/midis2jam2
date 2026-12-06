@@ -29,9 +29,10 @@ internal data class PerformanceWindow(val mode: WindowMode, val size: Resolution
 
 /**
  * The window to open for [config], on a screen of [screen] (`null` if it couldn't be measured), the one place this is
- * decided. A recording ([videoSize] given) always opens a decorated window the size of its video, whatever the window
- * mode setting says: the video's frame buffer and cameras are that size (#469). Otherwise the window mode is honoured as
- * [onPlatform] allows, filling the screen or, windowed, sized per the resolution settings.
+ * decided. A recording ([videoSize] given) always opens a decorated window, whatever the window mode setting says
+ * (#469): the video's size, or if that doesn't fit on the screen, the video's shape shrunk to fit ([previewWindowSize]).
+ * The video itself is drawn off-screen at its own size, so only the preview is smaller. Otherwise the window mode is
+ * honoured as [onPlatform] allows, filling the screen or, windowed, sized per the resolution settings.
  */
 internal fun performanceWindow(
     config: PerformanceConfig,
@@ -39,7 +40,7 @@ internal fun performanceWindow(
     screen: Resolution?,
     videoSize: Resolution? = null,
 ): PerformanceWindow {
-    if (videoSize != null) return PerformanceWindow(WindowMode.Windowed, videoSize)
+    if (videoSize != null) return PerformanceWindow(WindowMode.Windowed, previewWindowSize(videoSize, screen))
     val graphics = config.settings.graphicsSettings
     return when (val mode = graphics.windowMode.onPlatform(isWindows)) {
         WindowMode.Fullscreen, WindowMode.BorderlessFullscreen -> PerformanceWindow(mode, screen)
@@ -59,6 +60,18 @@ internal fun performanceWindow(
  */
 internal fun WindowMode.onPlatform(isWindows: Boolean): WindowMode =
     if (this == WindowMode.BorderlessFullscreen && !isWindows) WindowMode.Fullscreen else this
+
+/**
+ * The size of a recording's preview window: [video]'s size if it fits in the share of the [screen] a window gets
+ * ([preferredResolution], which leaves room for the title bar and taskbar), else the same shape scaled down to fit it.
+ * With the screen unmeasured, the video's size.
+ */
+internal fun previewWindowSize(video: Resolution, screen: Resolution?): Resolution {
+    val room = screen?.let(::preferredResolution) ?: return video
+    if (video.width <= room.width && video.height <= room.height) return video
+    val scale = minOf(room.width.toDouble() / video.width, room.height.toDouble() / video.height)
+    return Resolution((video.width * scale).toInt().coerceAtLeast(1), (video.height * scale).toInt().coerceAtLeast(1))
+}
 
 internal fun preferredResolution(screenResolution: Resolution): Resolution =
     with(screenResolution) {

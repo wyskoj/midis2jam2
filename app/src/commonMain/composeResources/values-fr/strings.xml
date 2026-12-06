@@ -244,6 +244,9 @@
     <string name="record_start">Enregistrer</string>
     <string name="record_output">Enregistrer sous</string>
     <string name="record_resolution">Résolution</string>
+    <string name="record_width">Largeur</string>
+    <string name="record_height">Hauteur</string>
+    <string name="record_size_invalid">Utilisez des nombres pairs de %1$d à %2$d.</string>
     <string name="record_frame_rate">Fréquence d'images</string>
     <string name="record_quality">Qualité</string>
     <string name="record_quality_low">Basse</string>
