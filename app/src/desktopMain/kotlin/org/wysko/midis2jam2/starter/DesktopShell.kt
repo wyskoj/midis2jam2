@@ -17,7 +17,6 @@
 
 package org.wysko.midis2jam2.starter
 
-import ch.qos.logback.core.util.EnvUtil.isWindows
 import com.jme3.app.SimpleApplication
 import com.jme3.scene.threadwarden.SceneGraphThreadWarden
 import com.jme3.system.JmeContext
@@ -40,6 +39,7 @@ import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.session.SessionHost
 import org.wysko.midis2jam2.session.releaseScene
 import org.wysko.midis2jam2.session.reportEngineFailure
+import org.wysko.midis2jam2.starter.configuration.Resolution
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import com.jme3.system.AppSettings as JmeAppSettings
@@ -74,6 +74,9 @@ internal class DesktopShell(
     /** The engine's thread, once the app has begun initialising on it. */
     @Volatile
     private var engineThread: Thread? = null
+
+    /** In a window, the window [launch] opened, as [performanceWindow] decided it. */
+    private var window: PerformanceWindow? = null
 
     /** In record mode, the video's frame buffer, which the viewports draw into once claimed. */
     private var videoFrameBuffer: FrameBuffer? = null
@@ -112,8 +115,9 @@ internal class DesktopShell(
             return
         }
         if (options.isWindowed) {
-            applyConfigurations(session.config)
-            options.recording?.let { configureForRecording(it.options) }
+            val recording = options.recording?.options
+            window = applyConfigurations(session.config, recording?.let { Resolution(it.width, it.height) })
+            recording?.let(::configureForRecording)
         } else {
             applyHeadlessConfiguration()
         }
@@ -121,12 +125,12 @@ internal class DesktopShell(
         start(if (options.isWindowed) JmeContext.Type.Display else JmeContext.Type.Headless)
     }
 
-    /** Draws at the video's size, as fast as frames can be encoded rather than at the screen's pace. */
+    /**
+     * Draws as fast as frames can be encoded rather than at the screen's pace. (The window is already the video's size:
+     * [performanceWindow] sees to that.)
+     */
     private fun configureForRecording(options: RecordOptions) {
         settings.apply {
-            width = options.width
-            height = options.height
-            isFullscreen = false
             isVSync = false
             frameRate = -1
             title = "midis2jam2 — Recording"
@@ -151,7 +155,7 @@ internal class DesktopShell(
     override fun simpleInitApp() {
         if (options.isWindowed) {
             installGlfwJoystickCallbackWorkaround()
-            if (session.config.settings.graphicsSettings.windowMode == WindowMode.BorderlessFullscreen && isWindows()) {
+            if (window?.mode == WindowMode.BorderlessFullscreen) {
                 applyBorderlessWindow(context)
             }
         }
