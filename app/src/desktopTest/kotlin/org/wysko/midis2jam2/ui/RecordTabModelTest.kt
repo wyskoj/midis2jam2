@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -191,6 +192,26 @@ class RecordTabModelTest {
 
         assertEquals(240, model.fps.value, "Every frame rate is offered on the tab")
         assertEquals(VideoQuality.High, model.quality.value)
+    }
+
+    @Test
+    @Spec("record.tab.soundbank-choice")
+    fun `a soundbank is only offered with some to choose from`() = runTest {
+        assertFalse(newModel().isSoundbankChoiceShown.first(), "With none added in settings, there's only the default")
+
+        val bank = File.createTempFile("bank", ".sf2").apply { deleteOnExit() }
+        newModel().setSoundbank(bank)
+        assertTrue(newModel().isSoundbankChoiceShown.first(), "One chosen before can still be changed back")
+
+        newModel().setSoundbank(null)
+        GlobalContext.get().get<SettingsRepository>().update { settings ->
+            settings.copy(
+                playbackSettings = settings.playbackSettings.copy(
+                    soundbanksSettings = settings.playbackSettings.soundbanksSettings.copy(soundbanks = listOf(bank.path))
+                )
+            )
+        }
+        assertTrue(newModel().isSoundbankChoiceShown.first(), "With some added in settings, there's a choice")
     }
 
     @Test

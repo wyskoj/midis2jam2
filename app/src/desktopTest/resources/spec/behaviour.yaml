@@ -1046,6 +1046,10 @@
   source: code
   platforms: [desktop]
   claim: "On the Record tab, the video's width and height can be typed in, and the 720p, 1080p, 1440p and 4K shortcuts fill them in"
+- id: record.tab.soundbank-choice
+  source: code
+  platforms: [desktop]
+  claim: "The Record tab only offers a choice of soundbank when soundbanks have been added in settings, or one was chosen before"
 - id: record.tab.size-limits
   source: code
   platforms: [desktop]

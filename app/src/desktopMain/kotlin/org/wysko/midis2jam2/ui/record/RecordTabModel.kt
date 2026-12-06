@@ -166,6 +166,13 @@ class RecordTabModel(
         settings.appSettings.map { it.playbackSettings.soundbanksSettings.soundbanks.map(::File) }
     }
 
+    /**
+     * Whether to offer a choice of soundbank: only with some added in settings, since otherwise the default is the
+     * only one, or with one chosen before, so it can be changed back.
+     */
+    val isSoundbankChoiceShown: Flow<Boolean> =
+        combine(soundbanks, _soundbank) { banks, chosen -> banks.isNotEmpty() || chosen != null }
+
     /** A problem with the configured background worth warning about before recording, if there is one. */
     val backgroundWarning: Flow<BackgroundWarning?> = run {
         val settings: SettingsModel by inject()
