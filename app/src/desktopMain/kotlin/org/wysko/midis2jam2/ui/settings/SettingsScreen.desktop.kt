@@ -64,6 +64,7 @@ import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.AntiAli
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.ShadowsSettings.ShadowsQuality
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.WindowMode
 import org.wysko.midis2jam2.domain.settings.AppSettings.PlaybackSettings.MidiSpecificationResetSettings.MidiSpecification
+import org.wysko.midis2jam2.starter.onPlatform
 import org.wysko.midis2jam2.ui.common.appLocale
 import org.wysko.midis2jam2.ui.common.component.SelectOption
 import org.wysko.midis2jam2.util.FilesDragAndDrop
@@ -355,7 +356,7 @@ private fun WindowModeSelect(settings: State<AppSettings>, model: SettingsModel)
         title = stringResource(Res.string.settings_graphics_window_mode),
         description = stringResource(Res.string.settings_graphics_window_mode_description),
         selected = settings.value.graphicsSettings.windowMode
-            .let { if (it == WindowMode.BorderlessFullscreen && !isWindows()) WindowMode.Fullscreen else it },
+            .onPlatform(isWindows()),
         onSelected = model::setWindowMode,
         icon = Res.drawable.fullscreen,
         options = options,

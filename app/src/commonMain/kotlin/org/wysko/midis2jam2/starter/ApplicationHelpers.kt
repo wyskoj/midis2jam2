@@ -23,11 +23,20 @@ import com.jme3.system.AppSettings
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.WindowMode
 import org.wysko.midis2jam2.starter.configuration.*
 
-internal fun SimpleApplication.applyConfigurations(config: PerformanceConfig) {
+/**
+ * Sets the app up to open the [window][performanceWindow] for [config] (at [videoSize] if it is recording a video of
+ * that size) and returns that window, for the steps that can only be taken once it is open.
+ */
+internal fun SimpleApplication.applyConfigurations(config: PerformanceConfig, videoSize: Resolution? = null): PerformanceWindow {
+    val window = performanceWindow(config, isWindows(), screenResolution(), videoSize)
     setSettings(
         AppSettings(false).apply {
             copyFrom(DEFAULT_JME_SETTINGS)
-            applyResolution(config)
+            isFullscreen = window.mode == WindowMode.Fullscreen
+            window.size?.let {
+                width = it.width
+                height = it.height
+            }
             setUseJoysticks(config.settings.controlsSettings.isGamepadEnabled)
         }
     )
@@ -35,62 +44,10 @@ internal fun SimpleApplication.applyConfigurations(config: PerformanceConfig) {
     setDisplayFps(false)
     isPauseOnLostFocus = false
     isShowSettings = false
-}
-
-private fun AppSettings.applyResolution(config: PerformanceConfig) {
-    val measuredResolution = screenResolution()
-    val windowMode = config.settings.graphicsSettings.windowMode
-        // Borderless fullscreen is Windows-only (see applyBorderlessWindow); fall back to real fullscreen elsewhere.
-        .let { if (it == WindowMode.BorderlessFullscreen && !isWindows()) WindowMode.Fullscreen else it }
-
-    when (windowMode) {
-        WindowMode.Fullscreen -> {
-            isFullscreen = true
-            if (measuredResolution != null) {
-                this@applyResolution.width = measuredResolution.width
-                this@applyResolution.height = measuredResolution.height
-            }
-        }
-
-        WindowMode.BorderlessFullscreen -> {
-            // A real display-mode switch is never requested; the window is merely undecorated
-            // and sized to the screen (see applyBorderlessWindow on desktop).
-            isFullscreen = false
-            if (measuredResolution != null) {
-                this@applyResolution.width = measuredResolution.width
-                this@applyResolution.height = measuredResolution.height
-            }
-        }
-
-        WindowMode.Windowed -> {
-            isFullscreen = false
-            with(config.settings.graphicsSettings) {
-                when (resolutionSettings.isUseDefaultResolution) {
-                    true -> {
-                        measuredResolution?.let { screenRes ->
-                            preferredResolution(screenRes).run {
-                                this@applyResolution.width = this.width
-                                this@applyResolution.height = this.height
-                            }
-                        }
-                    }
-
-                    false -> with(resolutionSettings) {
-                        this@applyResolution.width = resolutionWidth
-                        this@applyResolution.height = resolutionHeight
-                    }
-                }
-            }
-        }
-    }
+    return window
 }
 
 internal fun screenResolution(): Resolution? = getScreenResolution()
-
-internal fun preferredResolution(screenResolution: Resolution): Resolution =
-    with(screenResolution) {
-        Resolution((width * 0.95).toInt(), (height * 0.85).toInt())
-    }
 
 private val DEFAULT_JME_SETTINGS = AppSettings(true).apply {
     frameRate = -1

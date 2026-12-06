@@ -997,6 +997,10 @@
   source: code
   platforms: [desktop]
   claim: "The song's audio starts in the video where the song starts in the performance, after the intro"
+- id: record.window.ignores-window-mode
+  source: code
+  platforms: [desktop]
+  claim: "While recording, the window is the video's size whatever the window mode setting, and is never fullscreen or borderless"
 - id: record.input.playback-locked
   source: code
   platforms: [desktop]

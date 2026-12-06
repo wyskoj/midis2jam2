@@ -55,7 +55,7 @@ data class AppSettings(
              *
              * Windows-only: it's the only platform where this reliably gets the taskbar out of the way the same
              * way real fullscreen does. Elsewhere, this setting is treated as [Fullscreen] instead (see
-             * `applyResolution` in `ApplicationHelpers.kt` and `applyBorderlessWindow` in
+             * `onPlatform` in `ApplicationHelpers.kt` and `applyBorderlessWindow` in
              * `ApplicationHelpers.desktop.kt`).
              */
             BorderlessFullscreen,
