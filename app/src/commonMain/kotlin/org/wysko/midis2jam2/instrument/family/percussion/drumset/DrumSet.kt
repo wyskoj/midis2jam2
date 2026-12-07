@@ -22,6 +22,7 @@ import org.wysko.midis2jam2.assets.Models
 import com.jme3.math.Vector3f
 import com.jme3.scene.Node
 import org.wysko.kmidi.midi.event.NoteEvent
+import org.wysko.midis2jam2.instrument.algorithmic.EventCollector
 import org.wysko.kmidi.midi.event.NoteEvent.Companion.filterByNotes
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.family.percussion.PercussionInstrument
@@ -77,6 +78,17 @@ abstract class DrumSet(context: PerformanceManager, events: List<NoteEvent.NoteO
             }
         }
     }
+
+    /**
+     * True if [note] is one of the kit's own. Only these put the kit on stage: the rest of the channel is auxiliary
+     * percussion, which stands on its own.
+     */
+    protected abstract fun isKitNote(note: Int): Boolean
+
+    override val stageHits: List<NoteEvent.NoteOn>
+        get() = hits.filter { isKitNote(it.note.toInt()) }
+
+    override val collectorForVisibility: EventCollector<NoteEvent.NoteOn> = EventCollector(context, stageHits)
 
     override fun calculateVisibility(time: Duration): Boolean =
         with(context.drumSetVisibilityManagerReal) {

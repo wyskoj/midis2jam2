@@ -20,7 +20,6 @@ package org.wysko.midis2jam2.instrument.family.percussion.drumset
 import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.kmidi.midi.event.NoteEvent.Companion.filterByNotes
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.instrument.algorithmic.EventCollector
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.kit.*
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.kit.ShellStyle.TypicalDrumShell.Standard
 import kotlin.time.Duration
@@ -36,10 +35,7 @@ class OrchestraDrumSet(
     events: List<NoteEvent.NoteOn>,
 ) : DrumSet(context, events) {
 
-    override val collectorForVisibility: EventCollector<NoteEvent.NoteOn> = EventCollector(
-        context,
-        events.filter { it.note in 27..30 || it.note in 35..40 || (it.note in 55..59 && it.note % 2 == 1) },
-    )
+    override fun isKitNote(note: Int): Boolean = note in 27..30 || note in 35..40 || (note in 55..59 && note % 2 == 1)
 
     private val instruments = buildList {
         // TODO: Bass and snare drum should have new models

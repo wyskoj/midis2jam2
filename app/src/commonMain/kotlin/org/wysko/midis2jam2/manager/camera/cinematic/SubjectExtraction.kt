@@ -62,7 +62,8 @@ private const val BACK_WALL_TOP = 40f
  * Turns an instrument into what the cinematic camera's analysis reads: every note it plays, in seconds.
  *
  * Every instrument is either a [SustainedInstrument], which knows when its notes start and stop, or a
- * [DecayedInstrument], which only knows when they are struck.
+ * [DecayedInstrument], which only knows when they are struck. A struck instrument is read by the hits that bring it
+ * on stage, so a drum kit isn't filmed for the auxiliary percussion that shares its channel but stands apart.
  *
  * @param id The instrument's index in the performance's instrument list.
  * @return The instrument's notes, or `null` for an instrument that plays no notes the analysis can read.
@@ -80,7 +81,7 @@ fun Instrument.toSubjectNotes(id: Int, sequence: TimeBasedSequence): SubjectNote
     is DecayedInstrument -> SubjectNotes(
         id,
         subjectKind(),
-        hits.map {
+        stageHits.map {
             val start = sequence.timeOf(it)
             NoteSample(start, start + STRUCK_NOTE_LENGTH, it.note.toInt(), it.velocity.toInt())
         },

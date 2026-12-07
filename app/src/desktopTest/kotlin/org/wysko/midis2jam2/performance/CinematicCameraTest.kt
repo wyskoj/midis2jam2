@@ -25,6 +25,7 @@ import org.wysko.midis2jam2.instrument.family.animusic.SpaceLaser
 import org.wysko.midis2jam2.instrument.family.brass.StageHorns
 import org.wysko.midis2jam2.instrument.family.ensemble.StageChoir
 import org.wysko.midis2jam2.instrument.family.ensemble.StageStrings
+import org.wysko.midis2jam2.instrument.family.percussion.JingleBell
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.DrumSet
 import org.wysko.midis2jam2.instrument.family.piano.Keyboard
 import com.jme3.math.Quaternion
@@ -354,6 +355,37 @@ class CinematicCameraTest {
                     "The saxophone should have a preferred view"
                 )
             }
+        }
+    }
+
+    /**
+     * A drum channel playing only auxiliary percussion builds a drum kit that never comes on stage (issue #401's
+     * song). The camera once read the kit's notes as every hit on the channel, and cut to the empty place where the
+     * kit would stand.
+     */
+    @Test
+    @Spec("camera.cinematic.no-absent-drum-kit")
+    fun `a drum channel of only jingle bells films the jingle bells, never the absent drum kit`() {
+        HeadlessPerformance.start(MidiFixtures.jingleBellsWithoutKit()).use { performance ->
+            val plan = performance.onEngineThread {
+                assertNotNull(performance.app.stateManager.getState(CameraManager::class.java)).switchToAutoCam()
+                val plugin = assertNotNull(performance.app.stateManager.getState(CinematicCamPlugin::class.java))
+                plugin.isEnabled = false
+                plugin.update(FRAME)
+                assertNotNull(plugin.plan)
+            }
+            val described = plan.shots.joinToString("\n") { it.describe() }
+            val kit = performance.instruments.indexOfFirst { it is DrumSet }
+            val bells = performance.instruments.indexOfFirst { it is JingleBell }
+            assertTrue(kit >= 0 && bells >= 0, "The fixture should build a drum kit and jingle bells")
+            assertTrue(
+                plan.shots.none { kit in it.spec.subjects },
+                "The drum kit never comes on stage, but the camera planned shots of it:\n$described"
+            )
+            assertTrue(
+                plan.shots.any { bells in it.spec.subjects },
+                "The jingle bells should get shots of their own, but the plan was:\n$described"
+            )
         }
     }
 
