@@ -140,9 +140,11 @@ class ManagerLifecycleTest {
                 performance.app.stateManager.detach(it)
             }
         }
-        performance.onEngineThread { /* let the detach take effect on the next frame */ }
+        // The engine cleans a detached state up in its next update. A queued call can't wait for that: the engine
+        // runs every queued call before the update, so this one may run before the cleanup, in the same frame.
+        performance.awaitFrames()
 
-        val leftBehind = actions.filter { inputManager.hasMapping(it) }
+        val leftBehind = performance.onEngineThread { actions.filter { inputManager.hasMapping(it) } }
         performance.close()
 
         assertEquals(
