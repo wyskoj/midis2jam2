@@ -35,8 +35,9 @@ import kotlin.test.assertTrue
  * quiet: the camera still moves, just always at the same speed, so nothing looks broken
  * unless you already know how fast it should have been.
  *
- * Frame timing comes from the wall clock, so distances are compared as ratios with generous
- * bounds. That is enough to catch a modifier that does nothing, which is what went wrong.
+ * Every frame is a fixed 1/60 of a second, so the distances don't depend on how fast the machine
+ * running the test is. They are still compared as ratios with generous bounds: that is enough to
+ * catch a modifier that does nothing, which is what went wrong.
  */
 class CameraSpeedModifierTest {
 
@@ -142,6 +143,7 @@ class CameraSpeedModifierTest {
 
         const val SETTLE_FRAMES = 12
         const val HOLD_FRAMES = 20
+        const val FIXED_FPS = 60
 
         /** Fast is twice the normal speed in the app; half that is a safe floor. */
         const val FAST_AT_LEAST = 1.4f
@@ -151,7 +153,7 @@ class CameraSpeedModifierTest {
 
         fun withFreeCamera(block: (InputHarness) -> Unit) {
             val settings = AppSettings().withCamera { copy(isSmoothFreecam = false) }
-            HeadlessPerformance.start(MidiFixtures.singleProgram(program = 0), settings = settings)
+            HeadlessPerformance.start(MidiFixtures.singleProgram(program = 0), settings = settings, fixedStepFps = FIXED_FPS)
                 .use { performance ->
                     val input = InputHarness(performance)
                     input.frames(SETTLE_FRAMES)
