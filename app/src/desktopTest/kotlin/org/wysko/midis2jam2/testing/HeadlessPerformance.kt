@@ -222,8 +222,13 @@ class HeadlessPerformance private constructor(
      *
      * Booting the engine is the slow part, so a test that needs to know what many different
      * files produce reuses one performance and asks it about each file in turn.
+     *
+     * The booted song is paused first. It plays on the wall clock, and these tests boot a short
+     * one: left playing, it would play out (ending the run) partway through a test that asks
+     * about many files on a slow machine.
      */
     fun assignFor(sequence: TimeBasedSequence): List<Instrument> = onEngineThread {
+        transport.pause()
         InstrumentAssignment.assign(performance, sequence)
     }
 
