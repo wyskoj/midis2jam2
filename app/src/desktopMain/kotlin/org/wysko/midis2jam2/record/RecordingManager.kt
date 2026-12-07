@@ -19,11 +19,14 @@ package org.wysko.midis2jam2.record
 
 import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
+import com.jme3.math.ColorRGBA
 import com.jme3.post.SceneProcessor
 import com.jme3.profile.AppProfiler
 import com.jme3.renderer.RenderManager
+import com.jme3.renderer.Renderer
 import com.jme3.renderer.ViewPort
 import com.jme3.renderer.queue.RenderQueue
+import com.jme3.system.JmeContext
 import com.jme3.texture.FrameBuffer
 import com.jme3.texture.FrameBuffer.FrameBufferTarget
 import com.jme3.texture.Image
@@ -32,6 +35,7 @@ import org.wysko.midis2jam2.manager.OUTRO
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.util.logger
 import java.io.File
+import kotlin.math.roundToInt
 
 /**
  * Hears how a recording is going.
@@ -57,11 +61,12 @@ interface RecordingListener {
  * frame and then copied to the window as a preview. Reading back our own frame buffer rather than the window's means
  * the video is right even when the window is covered or partly off-screen.
  *
- * The cameras are kept at the video's size too, whatever size the window ends up. Windows shrinks a window that
- * doesn't fit on the display (a 1080p window on a 1080p display loses its title bar's height), and a camera sized to
- * that window would leave the top rows of the video unpainted (#471).
+ * The cameras are kept at the video's size too, whatever size the window ends up. The window is smaller than the video
+ * when the video doesn't fit on the screen, and Windows shrinks a window that doesn't fit on the display; a camera sized
+ * to the window would leave rows of the video unpainted (#471). So a video of any size can be recorded on any screen:
+ * only the preview is scaled down to the window ([previewArea]).
  *
- * This must be attached with a [FixedStepTimer] installed and the window sized to the video, and with the [frameBuffer]
+ * This must be attached with a [FixedStepTimer] installed, and with the [frameBuffer]
  * the viewports were claimed with ([claimViewPortsForVideo]) before anything was laid out against the cameras. The
  * video is completed when the song has played to its end ([songFinished]), and cancelled if the manager is cleaned up
  * before then (the performance was closed early).
@@ -143,7 +148,10 @@ class RecordingManager(
         synthesizer.queue(context.sequence)
         val audio = synthesizer.withLeadingSilence(timeline.audioDelay)
         pipeline = EncodingPipeline(options.width, options.height) {
-            VideoEncoder(output, options.width, options.height, options.fps, options.quality.crf, audio, options.encoder.resolve())
+            val (width, height) = options.width to options.height
+            openEncoderFor(options.encoder, options.encoder.resolve(), width, height) { type ->
+                VideoEncoder(output, width, height, options.fps, options.quality.crf, audio, type).apply { open() }
+            }
         }
     }
 
@@ -179,6 +187,23 @@ class RecordingManager(
                     fail(e)
                 }
             }
+            showPreview(renderer)
+        }
+
+        /**
+         * Copies the frame into the window, scaled to fit it with its shape kept: the window is smaller than the video
+         * when the video doesn't fit on the screen, and can be resized. The rest of the window is cleared to black.
+         */
+        private fun showPreview(renderer: Renderer) {
+            val (windowWidth, windowHeight) = app.windowPixelSize()
+            if (windowWidth <= 0 || windowHeight <= 0) return // Minimized.
+            renderer.setFrameBuffer(null)
+            renderer.setViewPort(0, 0, windowWidth, windowHeight)
+            renderer.setBackgroundColor(ColorRGBA.Black)
+            renderer.clearBuffers(true, false, false)
+            val area = previewArea(options.width, options.height, windowWidth, windowHeight)
+            // A copy to the screen lands in the renderer's viewport, scaling to fill it.
+            renderer.setViewPort(area.x, area.y, area.width, area.height)
             renderer.copyFrameBuffer(frameBuffer, null, true, false)
         }
 
@@ -195,6 +220,29 @@ class RecordingManager(
         override fun cleanup() = Unit
         override fun setProfiler(profiler: AppProfiler?) = Unit
     }
+}
+
+/**
+ * The size of [this] app's window in pixels, as drawn into (which can differ from its size on the desktop where the
+ * display is scaled). A headless context has no window, so it's the size the context was set up with.
+ */
+internal fun Application.windowPixelSize(): Pair<Int, Int> = when (context.type) {
+    JmeContext.Type.Display, JmeContext.Type.Canvas -> context.framebufferWidth to context.framebufferHeight
+    else -> context.settings.width to context.settings.height
+}
+
+/** Where in a window the preview is drawn, in pixels from its bottom-left corner. */
+internal data class PreviewArea(val x: Int, val y: Int, val width: Int, val height: Int)
+
+/**
+ * Where a [videoWidth] by [videoHeight] video is shown in a [windowWidth] by [windowHeight] window: as large as fits with
+ * its shape kept, centred, so a window of another shape gets black bars rather than a stretched picture.
+ */
+internal fun previewArea(videoWidth: Int, videoHeight: Int, windowWidth: Int, windowHeight: Int): PreviewArea {
+    val scale = minOf(windowWidth.toDouble() / videoWidth, windowHeight.toDouble() / videoHeight)
+    val width = (videoWidth * scale).roundToInt().coerceIn(1, windowWidth)
+    val height = (videoHeight * scale).roundToInt().coerceIn(1, windowHeight)
+    return PreviewArea((windowWidth - width) / 2, (windowHeight - height) / 2, width, height)
 }
 
 /**

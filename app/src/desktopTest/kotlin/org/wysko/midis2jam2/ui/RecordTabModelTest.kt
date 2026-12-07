@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -146,7 +147,7 @@ class RecordTabModelTest {
     fun `recording asks for exactly what was chosen`() {
         val model = newModel()
         model.setMidiFile(File("/music/song.mid"))
-        model.setResolution(VideoResolution.HD)
+        model.selectPreset(VideoResolution.HD)
         model.setFps(30)
         model.setQuality(VideoQuality.Low)
         model.setSoundbank(File("/banks/nice.sf2"))
@@ -166,7 +167,8 @@ class RecordTabModelTest {
     fun `choices are remembered for next time`() {
         val bank = File.createTempFile("bank", ".sf2").apply { deleteOnExit() }
         newModel().apply {
-            setResolution(VideoResolution.HD)
+            setWidth("1080")
+            setHeight("1920")
             setFps(30)
             setQuality(VideoQuality.Low)
             setEncoder(VideoEncoderType.Software)
@@ -175,7 +177,7 @@ class RecordTabModelTest {
 
         val reopened = newModel()
 
-        assertEquals(VideoResolution.HD, reopened.resolution.value)
+        assertEquals("1080" to "1920", reopened.width.value to reopened.height.value, "A size of one's own, too")
         assertEquals(30, reopened.fps.value)
         assertEquals(VideoQuality.Low, reopened.quality.value)
         assertEquals(VideoEncoderType.Software, reopened.encoder.value)
@@ -193,6 +195,26 @@ class RecordTabModelTest {
     }
 
     @Test
+    @Spec("record.tab.soundbank-choice")
+    fun `a soundbank is only offered with some to choose from`() = runTest {
+        assertFalse(newModel().isSoundbankChoiceShown.first(), "With none added in settings, there's only the default")
+
+        val bank = File.createTempFile("bank", ".sf2").apply { deleteOnExit() }
+        newModel().setSoundbank(bank)
+        assertTrue(newModel().isSoundbankChoiceShown.first(), "One chosen before can still be changed back")
+
+        newModel().setSoundbank(null)
+        GlobalContext.get().get<SettingsRepository>().update { settings ->
+            settings.copy(
+                playbackSettings = settings.playbackSettings.copy(
+                    soundbanksSettings = settings.playbackSettings.soundbanksSettings.copy(soundbanks = listOf(bank.path))
+                )
+            )
+        }
+        assertTrue(newModel().isSoundbankChoiceShown.first(), "With some added in settings, there's a choice")
+    }
+
+    @Test
     fun `a remembered soundbank that has since been deleted is forgotten`() {
         newModel().setSoundbank(File("/does/not/exist.sf2"))
 
@@ -200,21 +222,72 @@ class RecordTabModelTest {
     }
 
     @Test
-    @Spec("record.tab.resolutions-fit-screen")
-    fun `only resolutions that fit on the screen are offered`() {
-        assertEquals(
-            listOf(VideoResolution.HD, VideoResolution.FullHd),
-            newModel(screenSize = 1920 to 1080).resolutions,
-        )
-        assertEquals(listOf(VideoResolution.HD), newModel(screenSize = 1024 to 600).resolutions, "Always offer one")
-        assertEquals(VideoResolution.entries, newModel(screenSize = null).resolutions, "Unknown screen: offer all")
+    @Spec("record.tab.any-size")
+    fun `any size can be typed in, and the presets fill it in`() = runTest {
+        val model = newModel()
+        model.setMidiFile(File("/music/song.mid"))
+
+        model.selectPreset(VideoResolution.Uhd)
+        assertEquals("3840" to "2160", model.width.value to model.height.value, "A preset fills in both dimensions")
+        assertEquals(VideoResolution.Uhd, model.selectedPreset.first(), "The preset the size matches is shown as chosen")
+
+        model.setWidth("1080")
+        model.setHeight("1920")
+        assertNull(model.selectedPreset.first(), "A size of one's own matches no preset")
+        model.startRecording()
+        val (_, options) = recorder.started.single()
+        assertEquals(1080 to 1920, options.width to options.height, "The typed size is what's recorded")
+
+        model.setWidth("1280")
+        model.setHeight("720")
+        assertEquals(VideoResolution.HD, model.selectedPreset.first(), "Typing a preset's size chooses it")
     }
 
     @Test
-    fun `a remembered resolution too big for this screen falls back to the largest that fits`() {
-        newModel(screenSize = 3840 to 2160).setResolution(VideoResolution.Uhd)
+    @Spec("record.tab.size-limits")
+    fun `a size that can't be recorded is flagged, can't be recorded and isn't remembered`() = runTest {
+        val model = newModel()
+        model.setMidiFile(midiFile())
+        model.songInfo.first { it != null }
+        model.setWidth("1080")
+        model.setHeight("1920")
+        assertTrue(model.isRecordEnabled.first())
 
-        assertEquals(VideoResolution.FullHd, newModel(screenSize = 1920 to 1200).resolution.value)
+        for ((width, height) in listOf("1081" to "1920", "64" to "1920", "1080" to "8000", "" to "1920")) {
+            model.setWidth(width)
+            model.setHeight(height)
+            assertFalse(
+                model.isWidthValid.first() && model.isHeightValid.first(),
+                "Sizes must be even numbers from 128 to 7680, but ${width}x$height was accepted",
+            )
+            assertFalse(model.isRecordEnabled.first(), "Record should be disabled for ${width}x$height")
+            assertNull(model.recordOptions(), "Nothing should be recorded at ${width}x$height")
+        }
+        assertEquals(
+            "1080" to "1920",
+            newModel().let { it.width.value to it.height.value },
+            "The last size that could be recorded should be remembered, not a wrong one",
+        )
+    }
+
+    @Test
+    fun `only digits are kept, four at most`() {
+        val model = newModel()
+
+        model.setWidth("1 9a2-0")
+        model.setHeight("108000")
+
+        assertEquals("1920" to "1080", model.width.value to model.height.value)
+    }
+
+    @Test
+    fun `a size remembered as a preset, before any size could be recorded, is kept`() {
+        store.putString("record_tab_state", """{"resolution":"HD","fps":30}""")
+
+        val model = newModel()
+
+        assertEquals("1280" to "720", model.width.value to model.height.value)
+        assertEquals(30, model.fps.value)
     }
 
     /** A real, minimal MIDI file: one quarter note at 120 BPM, so it plays for half a second. */
@@ -235,8 +308,7 @@ class RecordTabModelTest {
 
     private fun byteArrayOf(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 
-    private fun newModel(screenSize: Pair<Int, Int>? = 3840 to 2160) =
-        RecordTabModel(recorder, RecordTabPersistor(store), screenSize)
+    private fun newModel() = RecordTabModel(recorder, RecordTabPersistor(store))
 
     private class FakeRecorder : Recorder {
         override val isBusy = MutableStateFlow(false)

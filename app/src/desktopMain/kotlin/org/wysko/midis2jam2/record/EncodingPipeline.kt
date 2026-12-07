@@ -80,7 +80,7 @@ class EncodingPipeline(
      */
     fun finish() {
         close(Job.Finish)
-        failure?.let { throw RecordingException("The video couldn't be encoded.", it) }
+        failure?.let { throw it as? RecordingException ?: RecordingException("The video couldn't be encoded.", it) }
     }
 
     /** Stops encoding and discards whatever has not been written. The partial file is left for the caller. */
@@ -100,7 +100,7 @@ class EncodingPipeline(
 
     private fun takeFreeBuffer(): ByteBuffer {
         while (true) {
-            failure?.let { throw RecordingException("The video couldn't be encoded.", it) }
+            failure?.let { throw it as? RecordingException ?: RecordingException("The video couldn't be encoded.", it) }
             free.poll(POLL_MILLISECONDS, TimeUnit.MILLISECONDS)?.let { return it }
         }
     }

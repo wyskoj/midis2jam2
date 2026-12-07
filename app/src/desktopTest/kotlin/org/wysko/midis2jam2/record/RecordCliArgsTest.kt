@@ -79,11 +79,24 @@ class RecordCliArgsTest {
     }
 
     @Test
+    @Spec("record.cli.size-limits")
+    fun `any even size from 128 to 7680 can be recorded, and no other`() {
+        for (size in listOf("128x128", "7680x4320", "1080x1920", "2160p")) {
+            assertIs<RecordCliArgs.Record>(parse(midi.path, "--record", "o.mp4", "--resolution", size), size)
+        }
+        for (size in listOf("126x720", "7682x4320", "1080x1921", "0x0", "99999999999x2", "4k")) {
+            val parsed = assertIs<RecordCliArgs.Invalid>(parse(midi.path, "--record", "o.mp4", "--resolution", size), size)
+            assertTrue("128" in parsed.message && "7680" in parsed.message, "The message should give the limits")
+        }
+    }
+
+    @Test
     @Spec("record.cli.defaults")
     fun `options left out come from the record tab's last choices`() {
         val parsed = assertIs<RecordCliArgs.Record>(parse(midi.path, "--record", "o.mp4", "--fps", "24"))
         val defaults = RecordTabState(
-            VideoResolution.Qhd,
+            width = VideoResolution.Qhd.width,
+            height = VideoResolution.Qhd.height,
             fps = 50,
             quality = VideoQuality.Maximum,
             encoder = VideoEncoderType.QuickSync,

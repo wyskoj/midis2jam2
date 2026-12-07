@@ -968,6 +968,10 @@
   source: code
   platforms: [desktop]
   claim: "The automatic encoder uses a hardware encoder that works on this computer, and the CPU when none does"
+- id: record.encoder.automatic-size-fallback
+  source: code
+  platforms: [desktop]
+  claim: "The automatic encoder uses the CPU when its hardware encoder can't encode the chosen size, and an encoder chosen by name that can't says so"
 - id: record.output.upright
   source: code
   platforms: [desktop]
@@ -1000,7 +1004,11 @@
 - id: record.window.ignores-window-mode
   source: code
   platforms: [desktop]
-  claim: "While recording, the window is the video's size whatever the window mode setting, and is never fullscreen or borderless"
+  claim: "While recording, the window is the video's shape whatever the window mode setting, and is never fullscreen or borderless"
+- id: record.size.any-screen
+  source: code
+  platforms: [desktop]
+  claim: "A video of any size can be recorded on any screen: one bigger than the screen gets a preview window of the same shape, scaled down to fit"
 - id: record.input.playback-locked
   source: code
   platforms: [desktop]
@@ -1009,6 +1017,22 @@
   source: code
   platforms: [desktop]
   claim: "Stopping a recording before it finishes deletes the partial video"
+- id: record.stop.asks
+  source: code
+  platforms: [desktop]
+  claim: "While recording, closing the preview window or pressing Escape asks whether to stop, and the recording carries on while it asks"
+- id: record.stop.keep-default
+  source: code
+  platforms: [desktop]
+  claim: "In the stop-recording question, Keep recording is the default: Enter and Escape choose it"
+- id: record.stop.confirm
+  source: code
+  platforms: [desktop]
+  claim: "Choosing Stop and delete ends the recording and deletes the partial video"
+- id: record.stop.not-in-video
+  source: code
+  platforms: [desktop]
+  claim: "The stop-recording question is drawn on the preview window only, never in the video"
 - id: record.tab.midi-file.picker
   source: code
   platforms: [desktop]
@@ -1034,10 +1058,18 @@
   source: code
   platforms: [desktop]
   claim: "The Record tab remembers the resolution, frame rate, quality, encoder and soundbank last chosen"
-- id: record.tab.resolutions-fit-screen
+- id: record.tab.any-size
   source: code
   platforms: [desktop]
-  claim: "Only resolutions that fit on the screen are offered"
+  claim: "On the Record tab, the video's width and height can be typed in, and the 720p, 1080p, 1440p and 4K shortcuts fill them in"
+- id: record.tab.soundbank-choice
+  source: code
+  platforms: [desktop]
+  claim: "The Record tab only offers a choice of soundbank when soundbanks have been added in settings, or one was chosen before"
+- id: record.tab.size-limits
+  source: code
+  platforms: [desktop]
+  claim: "A width or height that isn't an even number from 128 to 7680 is flagged on the Record tab, and can't be recorded or remembered"
 - id: record.cli.record
   source: code
   platforms: [desktop]
@@ -1050,6 +1082,10 @@
   source: code
   platforms: [desktop]
   claim: "An invalid --record command line prints what is wrong and how to use it"
+- id: record.cli.size-limits
+  source: code
+  platforms: [desktop]
+  claim: "--resolution accepts a preset or any even width and height from 128 to 7680"
 
 # ------------------------------------------------ fretted instruments (fretted-instruments.md)
 - id: instrument.fretted.every-note-shown

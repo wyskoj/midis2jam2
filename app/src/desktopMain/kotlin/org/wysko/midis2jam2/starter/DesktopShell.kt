@@ -33,6 +33,8 @@ import org.wysko.midis2jam2.record.RecordingSynthesizer
 import org.wysko.midis2jam2.record.RecordOptions
 import org.wysko.midis2jam2.record.RecordingListener
 import org.wysko.midis2jam2.record.RecordingManager
+import org.wysko.midis2jam2.record.StopRecordingDialog
+import org.wysko.midis2jam2.record.StopRecordingText
 import org.wysko.midis2jam2.record.claimViewPortsForVideo
 import org.wysko.midis2jam2.session.PerformanceMode
 import org.wysko.midis2jam2.session.PerformanceSession
@@ -40,6 +42,13 @@ import org.wysko.midis2jam2.session.SessionHost
 import org.wysko.midis2jam2.session.releaseScene
 import org.wysko.midis2jam2.session.reportEngineFailure
 import org.wysko.midis2jam2.starter.configuration.Resolution
+import kotlinx.coroutines.runBlocking
+import midis2jam2.app.generated.resources.Res
+import midis2jam2.app.generated.resources.record_stop_body
+import midis2jam2.app.generated.resources.record_stop_confirm
+import midis2jam2.app.generated.resources.record_stop_keep
+import midis2jam2.app.generated.resources.record_stop_title
+import org.jetbrains.compose.resources.getString
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import com.jme3.system.AppSettings as JmeAppSettings
@@ -52,10 +61,11 @@ import com.jme3.system.AppSettings as JmeAppSettings
  * screen, the borderless window on Windows, and the GLFW joystick workaround. Without one it runs on jME's headless
  * context, with those steps off and only the managers that work without a window, so the tests run what ships.
  *
- * In record mode ([ShellOptions.recording]) it records the run to a video: the window is the video's size and the
- * frames are a fixed step apart, at the video's frame rate; the viewports are claimed for the video before anything
- * else is set up; and each song gets a [RecordingManager] (the shell's [extras][extrasFor]), which completes the video
- * when the song has played to its end and cancels it if the song is torn down first.
+ * In record mode ([ShellOptions.recording]) it records the run to a video: the window is the video's shape (its size
+ * if it fits on the screen) and the frames are a fixed step apart, at the video's frame rate; the viewports are claimed
+ * for the video before anything else is set up; and each song gets a [RecordingManager] (the shell's
+ * [extras][extrasFor]), which completes the video when the song has played to its end and cancels it if the song is
+ * torn down first, and a [StopRecordingDialog], which asks before closing the window throws the recording away.
  *
  * Stopping it ([stop], from any thread) ends the session, which stops the app once; so does its window's close button
  * ([requestClose]). Its window closing ([destroy]) ends the session too. An engine failure ([handleError]) is reported
@@ -74,6 +84,9 @@ internal class DesktopShell(
     /** The engine's thread, once the app has begun initialising on it. */
     @Volatile
     private var engineThread: Thread? = null
+
+    /** In record mode, the song's dialog asking whether to stop recording. */
+    private var stopRecordingDialog: StopRecordingDialog? = null
 
     /** In a window, the window [launch] opened, as [performanceWindow] decided it. */
     private var window: PerformanceWindow? = null
@@ -126,8 +139,8 @@ internal class DesktopShell(
     }
 
     /**
-     * Draws as fast as frames can be encoded rather than at the screen's pace. (The window is already the video's size:
-     * [performanceWindow] sees to that.)
+     * Draws as fast as frames can be encoded rather than at the screen's pace. (The window is already the video's shape, at its
+     * size if it fits on the screen: [performanceWindow] sees to that.)
      */
     private fun configureForRecording(options: RecordOptions) {
         settings.apply {
@@ -164,17 +177,24 @@ internal class DesktopShell(
         session.start(this)
     }
 
-    /** In record mode, a [RecordingManager] for each song. */
+    /**
+     * In record mode, a [RecordingManager] for each song, and the [StopRecordingDialog] that asks before closing the
+     * window or Escape throws the recording away.
+     */
     override fun extrasFor(performance: PerformanceManager): List<BaseManager> {
         val recording = options.recording ?: return emptyList()
+        val dialog = StopRecordingDialog(performance, stopRecordingText())
+        stopRecordingDialog = dialog
         return listOf(
+            dialog,
+            // Last, so it reads each frame after everything else has updated.
             RecordingManager(
                 performance,
                 recording.options,
                 recording.synthesizer(),
                 recording.listener,
                 checkNotNull(videoFrameBuffer) { "The viewports weren't claimed for the video." },
-            )
+            ),
         )
     }
 
@@ -212,8 +232,20 @@ internal class DesktopShell(
         if (waitFor) engineEnded.await()
     }
 
-    /** The window's close button was pressed: ends the session, which stops the app. */
-    override fun requestClose(esc: Boolean) = session.end()
+    /**
+     * The window's close button was pressed: ends the session, which stops the app. While recording, it asks first
+     * ([StopRecordingDialog]), keeping the window open.
+     */
+    override fun requestClose(esc: Boolean) {
+        val dialog = stopRecordingDialog?.takeIf { stateManager.hasState(it) && it.isInitialized }
+        if (dialog == null) {
+            session.end()
+            return
+        }
+        // The window asks to close every frame until it's told not to.
+        cancelWindowClose(context)
+        dialog.open()
+    }
 
     /**
      * Called once the engine ends: after a stop, or when the window is closed, which doesn't stop the app first. It
@@ -276,3 +308,21 @@ internal class ShellRecording(
     val listener: RecordingListener,
     val synthesizer: () -> RecordingSynthesizer,
 )
+
+/**
+ * The stop-recording dialog's words, in the user's language. Looking them up reads the screen's density, which a
+ * headless run (tests) doesn't have; there, or if the lookup fails any other way, they're in English, since a missing
+ * translation mustn't stop a recording from starting.
+ */
+private fun stopRecordingText(): StopRecordingText = try {
+    runBlocking {
+        StopRecordingText(
+            title = getString(Res.string.record_stop_title),
+            body = getString(Res.string.record_stop_body),
+            keep = getString(Res.string.record_stop_keep),
+            stop = getString(Res.string.record_stop_confirm),
+        )
+    }
+} catch (_: Exception) {
+    StopRecordingText.English
+}

@@ -36,14 +36,24 @@ data class RecordOptions(
     val soundbankPath: String? = null,
 ) {
     init {
-        require(width > 0 && height > 0) { "The resolution must be positive, but was ${width}x$height." }
-        require(width % 2 == 0 && height % 2 == 0) { "The resolution must be even, but was ${width}x$height." }
+        require(isValidDimension(width) && isValidDimension(height)) {
+            "The resolution must be even numbers from $MIN_DIMENSION to $MAX_DIMENSION, but was ${width}x$height."
+        }
         require(fps in FRAME_RATES) { "The frame rate must be one of $FRAME_RATES, but was $fps." }
     }
 
     companion object {
         /** The frame rates a recording can be made at. */
         val FRAME_RATES: List<Int> = listOf(24, 25, 30, 50, 60, 120, 144, 240)
+
+        /** The narrowest or shortest a video can be, so a mistyped size doesn't make a postage stamp. */
+        const val MIN_DIMENSION: Int = 128
+
+        /** The widest or tallest a video can be: 8K. Past it, GPUs run out of frame buffer and frames of memory. */
+        const val MAX_DIMENSION: Int = 7680
+
+        /** Whether a video can be [value] pixels wide (or tall): even, as H.264 needs, and within the limits. */
+        fun isValidDimension(value: Int): Boolean = value in MIN_DIMENSION..MAX_DIMENSION && value % 2 == 0
     }
 }
 

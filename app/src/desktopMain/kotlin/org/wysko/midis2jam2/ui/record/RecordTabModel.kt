@@ -59,16 +59,15 @@ import kotlin.time.Duration
 /**
  * The record tab: pick a MIDI file and how to record it, and record it to video.
  *
- * @param screenSize The size of the screen the performance window opens on, which bounds the resolutions offered,
- * or `null` if it isn't known.
+ * The video's size is whatever is typed for its [width] and [height]; the [presets] are shortcuts that fill both in.
+ * Any size within [RecordOptions]' limits can be recorded on any screen.
  */
 class RecordTabModel(
     private val recorder: Recorder,
     private val persistor: RecordTabPersistor,
-    screenSize: Pair<Int, Int>?,
 ) : ScreenModel, KoinComponent {
-    /** The resolutions that can be recorded on this screen. */
-    val resolutions: List<VideoResolution> = VideoResolution.available(screenSize?.first, screenSize?.second)
+    /** The shortcuts for common sizes. */
+    val presets: List<VideoResolution> = VideoResolution.entries
 
     /** The frame rates offered here. */
     val frameRates: List<Int> = RecordOptions.FRAME_RATES
@@ -99,9 +98,30 @@ class RecordTabModel(
         get() = _outputFile
     private var isOutputFileChosen = false
 
-    private val _resolution = MutableStateFlow(saved.resolution.takeIf { it in resolutions } ?: resolutions.last())
-    val resolution: StateFlow<VideoResolution>
-        get() = _resolution
+    private val _width = MutableStateFlow(saved.width.toString())
+
+    /** The video's width as typed: only digits, but not necessarily a size that can be recorded ([isWidthValid]). */
+    val width: StateFlow<String>
+        get() = _width
+
+    private val _height = MutableStateFlow(saved.height.toString())
+
+    /** The video's height as typed, like [width]. */
+    val height: StateFlow<String>
+        get() = _height
+
+    /** Whether [width] can be recorded: an even number within [RecordOptions]' limits. */
+    val isWidthValid: Flow<Boolean> = _width.map(::isValidDimension)
+
+    /** Whether [height] can be recorded, like [isWidthValid]. */
+    val isHeightValid: Flow<Boolean> = _height.map(::isValidDimension)
+
+    /** The preset the typed size matches, or `null` for any other size (or one that can't be recorded). */
+    val selectedPreset: Flow<VideoResolution?> = combine(_width, _height) { width, height ->
+        val w = width.toIntOrNull() ?: return@combine null
+        val h = height.toIntOrNull() ?: return@combine null
+        VideoResolution.of(w, h)
+    }
 
     private val _fps = MutableStateFlow(saved.fps.takeIf { it in frameRates } ?: DEFAULT_FPS)
     val fps: StateFlow<Int>
@@ -146,6 +166,13 @@ class RecordTabModel(
         settings.appSettings.map { it.playbackSettings.soundbanksSettings.soundbanks.map(::File) }
     }
 
+    /**
+     * Whether to offer a choice of soundbank: only with some added in settings, since otherwise the default is the
+     * only one, or with one chosen before, so it can be changed back.
+     */
+    val isSoundbankChoiceShown: Flow<Boolean> =
+        combine(soundbanks, _soundbank) { banks, chosen -> banks.isNotEmpty() || chosen != null }
+
     /** A problem with the configured background worth warning about before recording, if there is one. */
     val backgroundWarning: Flow<BackgroundWarning?> = run {
         val settings: SettingsModel by inject()
@@ -155,11 +182,15 @@ class RecordTabModel(
     val recordingState: StateFlow<RecordingState>
         get() = recorder.recordingState
 
-    /** Whether there is everything needed to record, and nothing else is running. */
+    /** Whether there is everything needed to record, at a size that can be recorded, and nothing else is running. */
     val isRecordEnabled: Flow<Boolean>
-        get() = combine(_midiFile, _outputFile, _songInfo, recorder.isBusy) { midi, output, song, isBusy ->
-            midi != null && output != null && song?.isReadable == true && !isBusy
-        }
+        get() = combine(
+            combine(_midiFile, _outputFile, _songInfo) { midi, output, song ->
+                midi != null && output != null && song?.isReadable == true
+            },
+            combine(_width, _height) { width, height -> size(width, height) != null },
+            recorder.isBusy,
+        ) { hasSong, isSizeValid, isBusy -> hasSong && isSizeValid && !isBusy }
 
     init {
         scope.launch {
@@ -192,8 +223,22 @@ class RecordTabModel(
         isOutputFileChosen = true
     }
 
-    fun setResolution(resolution: VideoResolution) {
-        _resolution.value = resolution
+    /** Fills in the width and height with [preset]'s. */
+    fun selectPreset(preset: VideoResolution) {
+        _width.value = preset.width.toString()
+        _height.value = preset.height.toString()
+        save()
+    }
+
+    /** Takes the width as typed, keeping only its digits (at most four: no size that can be recorded has more). */
+    fun setWidth(text: String) {
+        _width.value = digitsOf(text)
+        save()
+    }
+
+    /** Takes the height as typed, like [setWidth]. */
+    fun setHeight(text: String) {
+        _height.value = digitsOf(text)
         save()
     }
 
@@ -218,13 +263,14 @@ class RecordTabModel(
         save()
     }
 
-    /** The options a recording started now would use. */
+    /** The options a recording started now would use, or `null` without an output file or a size that can be recorded. */
     fun recordOptions(): RecordOptions? {
         val output = _outputFile.value ?: return null
+        val (width, height) = size(_width.value, _height.value) ?: return null
         return RecordOptions(
             outputPath = output.absolutePath,
-            width = _resolution.value.width,
-            height = _resolution.value.height,
+            width = width,
+            height = height,
             fps = _fps.value,
             quality = _quality.value,
             encoder = _encoder.value,
@@ -234,7 +280,7 @@ class RecordTabModel(
 
     fun startRecording() {
         val midi = checkNotNull(_midiFile.value) { "No MIDI file selected." }
-        val options = checkNotNull(recordOptions()) { "No output file selected." }
+        val options = checkNotNull(recordOptions()) { "No output file selected, or the size can't be recorded." }
         recorder.startRecording(midi, options)
     }
 
@@ -258,10 +304,14 @@ class RecordTabModel(
         FileKitDialogSettings(title = "Save video as")
     ) { file -> file?.let { setOutputFile(it.file) } }
 
+    /** Remembers the choices; a size that can't be recorded isn't remembered, so the last one that could be stands. */
     private fun save() {
+        val saved = persistor.load()
+        val (width, height) = size(_width.value, _height.value) ?: (saved.width to saved.height)
         persistor.save(
             RecordTabState(
-                resolution = _resolution.value,
+                width = width,
+                height = height,
                 fps = _fps.value,
                 quality = _quality.value,
                 encoder = _encoder.value,
@@ -272,6 +322,17 @@ class RecordTabModel(
 
     private companion object {
         const val DEFAULT_FPS = 60
+
+        /** The most digits a dimension can have: [RecordOptions.MAX_DIMENSION] has four. */
+        const val MAX_DIGITS = 4
+
+        fun digitsOf(text: String): String = text.filter(Char::isDigit).take(MAX_DIGITS)
+
+        fun isValidDimension(text: String): Boolean = text.toIntOrNull()?.let(RecordOptions::isValidDimension) == true
+
+        /** The size typed, if it can be recorded. */
+        fun size(width: String, height: String): Pair<Int, Int>? =
+            if (isValidDimension(width) && isValidDimension(height)) width.toInt() to height.toInt() else null
     }
 }
 

@@ -38,8 +38,8 @@ sealed interface RecordCliArgs {
         /** The options to record with, filling in whatever wasn't given from [defaults]. */
         fun toOptions(defaults: RecordTabState): RecordOptions = RecordOptions(
             outputPath = output.absolutePath,
-            width = resolution?.first ?: defaults.resolution.width,
-            height = resolution?.second ?: defaults.resolution.height,
+            width = resolution?.first ?: defaults.width,
+            height = resolution?.second ?: defaults.height,
             fps = fps ?: defaults.fps,
             quality = quality ?: defaults.quality,
             encoder = encoder ?: defaults.encoder,
@@ -98,7 +98,10 @@ sealed interface RecordCliArgs {
             if (!midiFile.isFile) return Invalid("The MIDI file $midiFile doesn't exist.")
 
             val resolution = values["--resolution"]?.let { value ->
-                parseResolution(value) ?: return Invalid("The resolution must be even, like 1920x1080 or 1080p.")
+                parseResolution(value) ?: return Invalid(
+                    "The resolution must be even numbers from ${RecordOptions.MIN_DIMENSION} to " +
+                        "${RecordOptions.MAX_DIMENSION}, like 1920x1080, or one of 720p, 1080p, 1440p and 2160p."
+                )
             }
             val fps = values["--fps"]?.let { value ->
                 value.toIntOrNull()?.takeIf { it in RecordOptions.FRAME_RATES }
@@ -130,7 +133,7 @@ sealed interface RecordCliArgs {
             }
             val match = DIMENSIONS.matchEntire(value) ?: return null
             val (width, height) = match.destructured.let { (w, h) -> (w.toIntOrNull() ?: 0) to (h.toIntOrNull() ?: 0) }
-            return (width to height).takeIf { width > 0 && height > 0 && width % 2 == 0 && height % 2 == 0 }
+            return (width to height).takeIf { RecordOptions.isValidDimension(width) && RecordOptions.isValidDimension(height) }
         }
     }
 }

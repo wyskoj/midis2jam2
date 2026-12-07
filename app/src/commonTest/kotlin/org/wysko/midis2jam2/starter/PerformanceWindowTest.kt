@@ -26,6 +26,8 @@ import org.wysko.midis2jam2.starter.configuration.Resolution
 import org.wysko.midis2jam2.testing.Spec
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Protects [performanceWindow], the one place the performance window's mode and size are decided.
@@ -33,7 +35,8 @@ import kotlin.test.assertEquals
  * A recording draws into a frame buffer the size of its video, so its window must be that size too. The recorder used
  * to override the window mode setting when the window was set up, but the borderless step read the setting again once
  * the window was open, and stretched the recording's window over the screen (#469). Here a recording gets a decorated
- * window the video's size whatever the setting, while a performance still gets the window its settings ask for.
+ * window the video's size whatever the setting (scaled down to the screen, keeping its shape, when it doesn't fit),
+ * while a performance still gets the window its settings ask for.
  */
 class PerformanceWindowTest {
     private val screen = Resolution(2560, 1440)
@@ -55,6 +58,31 @@ class PerformanceWindowTest {
                     "(on Windows: $isWindows) it wasn't.",
             )
         }
+    }
+
+    @Test
+    @Spec("record.size.any-screen")
+    fun `a video bigger than the screen gets a window of its shape that fits`() {
+        val room = preferredResolution(screen) // 2432 x 1224
+        for (video in listOf(Resolution(3840, 2160), Resolution(1440, 2560), Resolution(7680, 1080))) {
+            val window = assertNotNull(performanceWindow(config(WindowMode.Windowed), true, screen, video).size)
+            assertTrue(
+                window.width <= room.width && window.height <= room.height,
+                "A ${video.width}x${video.height} video's window should fit in $room, but was $window",
+            )
+            assertEquals(
+                video.width.toDouble() / video.height,
+                window.width.toDouble() / window.height,
+                absoluteTolerance = 0.05,
+                message = "A ${video.width}x${video.height} video's window should keep its shape, but was $window",
+            )
+        }
+    }
+
+    @Test
+    fun `a recording's window is the video's size whenever that fits, and on an unmeasured screen`() {
+        assertEquals(Resolution(1920, 1080), previewWindowSize(Resolution(1920, 1080), screen))
+        assertEquals(Resolution(3840, 2160), previewWindowSize(Resolution(3840, 2160), screen = null))
     }
 
     @Test

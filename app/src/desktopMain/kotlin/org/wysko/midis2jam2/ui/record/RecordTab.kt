@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,9 +39,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -48,12 +50,16 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,28 +74,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.koin.koinScreenModel
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import io.github.vinceglb.filekit.PlatformFile
+import java.io.File
+import kotlin.time.Duration
 import midis2jam2.app.generated.resources.Res
 import midis2jam2.app.generated.resources.cancel
 import midis2jam2.app.generated.resources.check_circle
 import midis2jam2.app.generated.resources.error
 import midis2jam2.app.generated.resources.folder
 import midis2jam2.app.generated.resources.music_note
-import midis2jam2.app.generated.resources.record_audio_note
 import midis2jam2.app.generated.resources.record_cancelled
 import midis2jam2.app.generated.resources.record_change_file
 import midis2jam2.app.generated.resources.record_choose_file
@@ -98,34 +108,33 @@ import midis2jam2.app.generated.resources.record_empty_body
 import midis2jam2.app.generated.resources.record_empty_title
 import midis2jam2.app.generated.resources.record_encoder
 import midis2jam2.app.generated.resources.record_encoder_automatic
+import midis2jam2.app.generated.resources.record_encoder_automatic_detail
 import midis2jam2.app.generated.resources.record_encoder_fallback
-import midis2jam2.app.generated.resources.record_encoder_note
+import midis2jam2.app.generated.resources.record_encoder_hardware_detail
 import midis2jam2.app.generated.resources.record_encoder_software
-import midis2jam2.app.generated.resources.record_encoder_unavailable
+import midis2jam2.app.generated.resources.record_encoder_software_detail
+import midis2jam2.app.generated.resources.record_encoder_unavailable_detail
 import midis2jam2.app.generated.resources.record_failed_title
 import midis2jam2.app.generated.resources.record_frame_rate
+import midis2jam2.app.generated.resources.record_height
 import midis2jam2.app.generated.resources.record_in_folder
 import midis2jam2.app.generated.resources.record_open_video
 import midis2jam2.app.generated.resources.record_output
 import midis2jam2.app.generated.resources.record_preparing
 import midis2jam2.app.generated.resources.record_quality
 import midis2jam2.app.generated.resources.record_quality_high
-import midis2jam2.app.generated.resources.record_quality_high_detail
 import midis2jam2.app.generated.resources.record_quality_low
-import midis2jam2.app.generated.resources.record_quality_low_detail
 import midis2jam2.app.generated.resources.record_quality_maximum
 import midis2jam2.app.generated.resources.record_quality_medium
-import midis2jam2.app.generated.resources.record_quality_medium_detail
 import midis2jam2.app.generated.resources.record_recording
 import midis2jam2.app.generated.resources.record_resolution
 import midis2jam2.app.generated.resources.record_saved
-import midis2jam2.app.generated.resources.record_section_audio
-import midis2jam2.app.generated.resources.record_section_video
 import midis2jam2.app.generated.resources.record_show_in_folder
+import midis2jam2.app.generated.resources.record_size_invalid
 import midis2jam2.app.generated.resources.record_start
 import midis2jam2.app.generated.resources.record_time_left
 import midis2jam2.app.generated.resources.record_unreadable
-import midis2jam2.app.generated.resources.record_window_note
+import midis2jam2.app.generated.resources.record_width
 import midis2jam2.app.generated.resources.soundbank
 import midis2jam2.app.generated.resources.soundbank_default_named
 import midis2jam2.app.generated.resources.tab_record
@@ -139,14 +148,14 @@ import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.SystemInteractionService
 import org.wysko.midis2jam2.midi.fluidsynth.BundledSoundfont
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
+import org.wysko.midis2jam2.record.RecordOptions
 import org.wysko.midis2jam2.record.RecordingState
 import org.wysko.midis2jam2.record.VideoEncoderType
 import org.wysko.midis2jam2.record.VideoQuality
+import org.wysko.midis2jam2.record.VideoResolution
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
 import org.wysko.midis2jam2.ui.settings.rememberOpenBackgroundSettings
 import org.wysko.midis2jam2.util.FileDragAndDrop
-import java.io.File
-import kotlin.time.Duration
 
 /*
  * Spacing follows one scale (4, 8, 12, 16, 24, 32, 48 dp), with more space around a group than inside it, so the
@@ -162,6 +171,9 @@ private val ROW_BLEED_VERTICAL = 8.dp
 
 /** How faded a control is while it can't be used. */
 private const val DISABLED_ALPHA = 0.38f
+
+/** Wide enough for the four digits of the largest dimension a video can have. */
+private val DIMENSION_FIELD_WIDTH = 72.dp
 
 object RecordTab : Tab {
     override val options: TabOptions
@@ -180,7 +192,11 @@ object RecordTab : Tab {
         val midiFile by model.midiFile.collectAsState()
         val songInfo by model.songInfo.collectAsState()
         val outputFile by model.outputFile.collectAsState()
-        val resolution by model.resolution.collectAsState()
+        val width by model.width.collectAsState()
+        val height by model.height.collectAsState()
+        val isWidthValid by model.isWidthValid.collectAsState(initial = true)
+        val isHeightValid by model.isHeightValid.collectAsState(initial = true)
+        val selectedPreset by model.selectedPreset.collectAsState(initial = null)
         val fps by model.fps.collectAsState()
         val quality by model.quality.collectAsState()
         val encoder by model.encoder.collectAsState()
@@ -188,6 +204,7 @@ object RecordTab : Tab {
         val automaticEncoder by model.automaticEncoder.collectAsState(initial = null)
         val soundbank by model.soundbank.collectAsState()
         val soundbanks by model.soundbanks.collectAsState(initial = emptyList())
+        val isSoundbankChoiceShown by model.isSoundbankChoiceShown.collectAsState(initial = false)
         val recordingState by model.recordingState.collectAsState()
         val isRecordEnabled by model.isRecordEnabled.collectAsState(initial = false)
         val backgroundWarning by model.backgroundWarning.collectAsState(initial = null)
@@ -244,15 +261,20 @@ object RecordTab : Tab {
                         }
                     }
 
-                    Group(stringResource(Res.string.record_section_video)) {
+                    // No section headings: with this few controls, their labels and the spacing group them.
+                    Column(verticalArrangement = Arrangement.spacedBy(CONTROL_GAP)) {
                         Labelled(stringResource(Res.string.record_resolution)) {
-                            SelectableCards(
-                                options = model.resolutions,
-                                selected = resolution,
+                            SizePicker(
+                                width = width,
+                                height = height,
+                                isWidthValid = isWidthValid,
+                                isHeightValid = isHeightValid,
+                                presets = model.presets,
+                                selected = selectedPreset,
                                 enabled = !isRendering,
-                                title = { it.label.substringBefore(' ') },
-                                detail = { "${it.width} × ${it.height}" },
-                                onSelect = model::setResolution,
+                                onWidth = model::setWidth,
+                                onHeight = model::setHeight,
+                                onPreset = model::selectPreset,
                             )
                         }
                         Row(
@@ -273,20 +295,16 @@ object RecordTab : Tab {
                                 )
                             }
                             Labelled(stringResource(Res.string.record_quality), Modifier.weight(3f)) {
-                                SelectableCards(
-                                    options = model.qualities,
-                                    selected = quality,
-                                    enabled = !isRendering,
-                                    title = { stringResource(it.label) },
-                                    detail = { stringResource(it.detail) },
-                                    onSelect = model::setQuality,
-                                )
+                                QualityButtons(model.qualities, quality, enabled = !isRendering, model::setQuality)
                             }
                         }
                         Labelled(stringResource(Res.string.record_encoder)) {
                             val automaticLabel = stringResource(Res.string.record_encoder_automatic)
-                            val unavailableLabel = stringResource(Res.string.record_encoder_unavailable)
                             val softwareLabel = stringResource(Res.string.record_encoder_software)
+                            val automaticDetail = stringResource(Res.string.record_encoder_automatic_detail)
+                            val hardwareDetail = stringResource(Res.string.record_encoder_hardware_detail)
+                            val softwareDetail = stringResource(Res.string.record_encoder_software_detail)
+                            val unavailableDetail = stringResource(Res.string.record_encoder_unavailable_detail)
                             fun nameOf(type: VideoEncoderType): String = when (type) {
                                 VideoEncoderType.Automatic -> automaticLabel
                                 VideoEncoderType.Software -> softwareLabel
@@ -298,40 +316,37 @@ object RecordTab : Tab {
                                 selected = encoder,
                                 optionLabel = { type ->
                                     val resolved = automaticEncoder.takeIf { type == VideoEncoderType.Automatic }
+                                    if (resolved != null) "$automaticLabel (${nameOf(resolved)})" else nameOf(type)
+                                },
+                                // The trade-off is told where the choice is made, not in a note under it.
+                                optionDetail = { type ->
                                     when {
-                                        resolved != null -> "$automaticLabel (${nameOf(resolved)})"
-                                        encoderAvailability[type] == false -> "${nameOf(type)} ($unavailableLabel)"
-                                        else -> nameOf(type)
+                                        encoderAvailability[type] == false -> unavailableDetail
+                                        type == VideoEncoderType.Automatic -> automaticDetail
+                                        type == VideoEncoderType.Software -> softwareDetail
+                                        else -> hardwareDetail
                                     }
                                 },
                                 isOptionEnabled = { encoderAvailability[it] != false || it == encoder },
                                 enabled = !isRendering,
                                 onSelect = model::setEncoder,
                             )
-                            Note(
-                                stringResource(
-                                    if (encoderAvailability[encoder] == false) {
-                                        Res.string.record_encoder_fallback
-                                    } else {
-                                        Res.string.record_encoder_note
-                                    }
-                                )
-                            )
+                            if (encoderAvailability[encoder] == false) {
+                                Note(stringResource(Res.string.record_encoder_fallback))
+                            }
                         }
-                    }
-
-                    Group(stringResource(Res.string.record_section_audio)) {
-                        Labelled(stringResource(Res.string.soundbank)) {
-                            // Recordings are rendered by FluidSynth, which plays GeneralUser GS if no other is chosen.
-                            val default = stringResource(Res.string.soundbank_default_named, BundledSoundfont.NAME)
-                            CompactDropdown(
-                                options = listOf<File?>(null) + soundbanks,
-                                selected = soundbank,
-                                optionLabel = { it?.name ?: default },
-                                enabled = !isRendering,
-                                onSelect = model::setSoundbank,
-                            )
-                            Note(stringResource(Res.string.record_audio_note))
+                        if (isSoundbankChoiceShown) {
+                            Labelled(stringResource(Res.string.soundbank)) {
+                                // Recordings are rendered by FluidSynth, which plays GeneralUser GS if no other is chosen.
+                                val default = stringResource(Res.string.soundbank_default_named, BundledSoundfont.NAME)
+                                CompactDropdown(
+                                    options = listOf<File?>(null) + soundbanks,
+                                    selected = soundbank,
+                                    optionLabel = { it?.name ?: default },
+                                    enabled = !isRendering,
+                                    onSelect = model::setSoundbank,
+                                )
+                            }
                         }
                     }
 
@@ -494,19 +509,6 @@ private fun OutputRow(file: File?, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A group of controls under a small, letter-spaced heading. */
-@Composable
-private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(CONTROL_GAP)) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        content()
-    }
-}
-
 /** A control with its label above it. Every control in the tab is labelled the same way, so they line up. */
 @Composable
 private fun Labelled(label: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -517,71 +519,120 @@ private fun Labelled(label: String, modifier: Modifier = Modifier, content: @Com
 }
 
 /**
- * A row of cards, one per option, each with a title over a detail line. The chosen card is filled, outlined and
- * ticked, so the choice doesn't rest on colour alone.
+ * The video's quality, as one segmented row: the three levels are one scale, from the smallest file to the
+ * best-looking, so their names need no explaining. The chosen one is filled and ticked.
  */
 @Composable
-private fun <T> SelectableCards(
-    options: List<T>,
-    selected: T,
+private fun QualityButtons(
+    options: List<VideoQuality>,
+    selected: VideoQuality,
     enabled: Boolean,
-    title: @Composable (T) -> String,
-    detail: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
+    onSelect: (VideoQuality) -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()
-            .alpha(if (enabled) 1f else DISABLED_ALPHA),
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = when {
-                    isSelected -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerLow
-                },
-                border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                modifier = Modifier.weight(1f).fillMaxHeight()
-                    .clip(MaterialTheme.shapes.medium)
-                    .selectable(
-                        selected = isSelected,
-                        enabled = enabled,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(option) },
-                    ),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    // The tick shares the title's line, so the detail below keeps the card's full width.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            title(option),
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (isSelected) {
-                            Icon(
-                                painterResource(Res.drawable.check_circle),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                    Text(
-                        detail(option),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                enabled = enabled,
+                label = { Text(stringResource(option.label), maxLines = 1) },
+            )
         }
     }
 }
 
-/** A drop-down drawn as a tile, like an unselected card, so the tab has one visual language for choices. */
+/**
+ * The video's size: its width and height typed in, with shortcuts for the common sizes that fill both. The shortcut
+ * the size matches is selected; any other size selects none. A size that can't be recorded is outlined and explained
+ * underneath (Record is disabled meanwhile, by the model).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SizePicker(
+    width: String,
+    height: String,
+    isWidthValid: Boolean,
+    isHeightValid: Boolean,
+    presets: List<VideoResolution>,
+    selected: VideoResolution?,
+    enabled: Boolean,
+    onWidth: (String) -> Unit,
+    onHeight: (String) -> Unit,
+    onPreset: (VideoResolution) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(LABEL_GAP)) {
+        // The shortcuts sit beside the fields at the tab's full width, and drop below them when it's narrower.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(LABEL_GAP),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DimensionField(width, isWidthValid, stringResource(Res.string.record_width), enabled, onWidth)
+                Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DimensionField(height, isHeightValid, stringResource(Res.string.record_height), enabled, onHeight)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                presets.forEach { preset ->
+                    FilterChip(
+                        selected = preset == selected,
+                        onClick = { onPreset(preset) },
+                        label = { Text(preset.shortLabel) },
+                        enabled = enabled,
+                    )
+                }
+            }
+        }
+        if (!isWidthValid || !isHeightValid) {
+            Text(
+                stringResource(Res.string.record_size_invalid, RecordOptions.MIN_DIMENSION, RecordOptions.MAX_DIMENSION),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+/** One of the video's dimensions, typed: a small tile like the drop-downs, outlined in the error colour if it's wrong. */
+@Composable
+private fun DimensionField(
+    value: String,
+    isValid: Boolean,
+    label: String,
+    enabled: Boolean,
+    onValueChange: (String) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.width(DIMENSION_FIELD_WIDTH)
+            .semantics {
+                contentDescription = label
+                if (!isValid) error(label)
+            }
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+        decorationBox = { field ->
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = colors.surfaceContainerLow,
+                border = if (isValid) BorderStroke(1.dp, colors.outline) else BorderStroke(2.dp, colors.error),
+            ) {
+                Box(Modifier.height(48.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    field()
+                }
+            }
+        },
+    )
+}
+
+/** A drop-down drawn as a tile, like the size fields. Each option can have a second line, saying what it means. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> CompactDropdown(
@@ -590,6 +641,7 @@ private fun <T> CompactDropdown(
     optionLabel: @Composable (T) -> String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    optionDetail: (@Composable (T) -> String)? = null,
     isOptionEnabled: (T) -> Boolean = { true },
     onSelect: (T) -> Unit,
 ) {
@@ -621,7 +673,18 @@ private fun <T> CompactDropdown(
         ExposedDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(optionLabel(option)) },
+                    text = {
+                        Column {
+                            Text(optionLabel(option))
+                            optionDetail?.let { detail ->
+                                Text(
+                                    detail(option),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
                     enabled = isOptionEnabled(option),
                     onClick = {
                         onSelect(option)
@@ -687,10 +750,6 @@ private fun ActionArea(
                 Spacer(Modifier.width(12.dp))
                 Text(stringResource(Res.string.record_start), fontSize = 16.sp)
             }
-        }
-        // Once there's a result to show, the reminder about the preview window has done its job.
-        if (state !is RecordingState.Finished && state !is RecordingState.Failed) {
-            Note(stringResource(Res.string.record_window_note))
         }
     }
 }
@@ -817,11 +876,4 @@ private val VideoQuality.label: StringResource
         VideoQuality.Medium -> Res.string.record_quality_medium
         VideoQuality.High -> Res.string.record_quality_high
         VideoQuality.Maximum -> Res.string.record_quality_maximum
-    }
-
-private val VideoQuality.detail: StringResource
-    get() = when (this) {
-        VideoQuality.Low -> Res.string.record_quality_low_detail
-        VideoQuality.Medium -> Res.string.record_quality_medium_detail
-        VideoQuality.High, VideoQuality.Maximum -> Res.string.record_quality_high_detail
     }

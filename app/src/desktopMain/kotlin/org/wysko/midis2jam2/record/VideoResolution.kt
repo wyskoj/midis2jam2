@@ -18,29 +18,21 @@
 package org.wysko.midis2jam2.record
 
 /**
- * The sizes a recording can be made at.
+ * The common sizes a recording can be made at: shortcuts, as any size within [RecordOptions]' limits can be recorded.
+ *
+ * Every one can be recorded on any screen: the video is drawn off-screen at its own size, and only the preview window
+ * is fitted to the screen.
+ *
+ * @property label The name the command line knows it by (the part before any space).
+ * @property shortLabel The name the record tab shows on its shortcut.
  */
-enum class VideoResolution(val width: Int, val height: Int, val label: String) {
-    HD(1280, 720, "720p"),
-    FullHd(1920, 1080, "1080p"),
-    Qhd(2560, 1440, "1440p"),
-    Uhd(3840, 2160, "2160p (4K)");
-
-    /** Whether a window this size fits on a screen of [screenWidth] by [screenHeight]. */
-    fun fits(screenWidth: Int, screenHeight: Int): Boolean = width <= screenWidth && height <= screenHeight
+enum class VideoResolution(val width: Int, val height: Int, val label: String, val shortLabel: String) {
+    HD(1280, 720, "720p", "720p"),
+    FullHd(1920, 1080, "1080p", "1080p"),
+    Qhd(2560, 1440, "1440p", "1440p"),
+    Uhd(3840, 2160, "2160p (4K)", "4K");
 
     companion object {
-        /**
-         * The resolutions that can be recorded on a screen this size, or all of them if the size is unknown.
-         *
-         * The performance is drawn in a window the size of the video, so it can't be bigger than the screen. The
-         * smallest is always offered, even on a smaller screen.
-         */
-        fun available(screenWidth: Int?, screenHeight: Int?): List<VideoResolution> {
-            if (screenWidth == null || screenHeight == null) return entries
-            return entries.filter { it.fits(screenWidth, screenHeight) }.ifEmpty { listOf(HD) }
-        }
-
         /** The preset with these dimensions, if there is one. */
         fun of(width: Int, height: Int): VideoResolution? = entries.find { it.width == width && it.height == height }
     }
