@@ -308,6 +308,10 @@
   source: code
   platforms: [desktop, android]
   claim: "The cinematic camera films the instruments playing the most interesting parts, such as a soloist during their solo"
+- id: camera.cinematic.no-absent-drum-kit
+  source: code
+  platforms: [desktop, android]
+  claim: "The cinematic camera never films the drum kit while only auxiliary percussion plays on the drum channel, and films the auxiliary percussion instead"
 - id: camera.cinematic.cuts-to-fills
   source: code
   platforms: [desktop, android]

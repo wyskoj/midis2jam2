@@ -225,6 +225,31 @@ object MidiFixtures {
         }
     }.toFixture()
 
+    /**
+     * Piano chords on every beat, and jingle bells (note 83) on every beat of the percussion channel, which plays
+     * nothing else: so the drum kit never comes on stage, only the jingle bells. 48 beats at 120 BPM, 24 seconds.
+     */
+    fun jingleBellsWithoutKit(): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            channel(0) {
+                program(0, absoluteTime = 0)
+                repeat(SOLO_OVER_BAND_BEATS) { beat ->
+                    listOf(48, 52, 55).forEach {
+                        note(it, duration = 1.quarter, velocity = 70, absoluteTime = beat * TICKS_PER_QUARTER)
+                    }
+                }
+            }
+            channel(PERCUSSION_CHANNEL) {
+                repeat(SOLO_OVER_BAND_BEATS) { beat ->
+                    note(83, duration = 1.eighth, velocity = 100, absoluteTime = beat * TICKS_PER_QUARTER)
+                }
+            }
+        }
+    }.toFixture()
+
     /** The beats, at 120 BPM (half a second each), during which [soloOverBand]'s saxophone takes its solo. */
     val SOLO_BEATS: IntRange = 16 until 32
 

@@ -20,7 +20,6 @@ package org.wysko.midis2jam2.instrument.family.percussion.drumset
 import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.kmidi.midi.event.NoteEvent.Companion.filterByNotes
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.instrument.algorithmic.EventCollector
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.kit.*
 import kotlin.time.Duration
 
@@ -39,8 +38,7 @@ class TypicalDrumSet(
 ) :
     DrumSet(context, events) {
 
-    override val collectorForVisibility: EventCollector<NoteEvent.NoteOn> =
-        EventCollector(context, events.filter { it.note in 35..53 || it.note % 2 == 1 && it.note in 55..59 })
+    override fun isKitNote(note: Int): Boolean = note in 35..53 || note % 2 == 1 && note in 55..59
 
     private val instruments = buildList {
         this += BassDrum(context, events.filterByNotes(35, 36).toMutableList(), shellStyle)

@@ -41,6 +41,10 @@ abstract class DecayedInstrument protected constructor(
     val hits: List<NoteEvent.NoteOn>
         get() = _hits
 
+    /** The hits that bring this instrument on stage: all of them, unless the instrument shows only for some. */
+    open val stageHits: List<NoteEvent.NoteOn>
+        get() = hits
+
     /**
      * An [EventCollector] used to collect events for visibility calculations.
      */
