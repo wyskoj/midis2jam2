@@ -23,9 +23,23 @@ import org.wysko.midis2jam2.starter.configuration.Resolution
 
 /**
  * The window a performance opens: how it occupies the screen ([mode], never a mode this platform can't honour), and its
- * [size], or `null` to leave it at jME's default.
+ * [size], or `null` to leave it at jME's default, and the [monitor] it opens on (`null` for wherever jME puts it).
  */
-internal data class PerformanceWindow(val mode: WindowMode, val size: Resolution?)
+internal data class PerformanceWindow(val mode: WindowMode, val size: Resolution?, val monitor: Monitor? = null) {
+    /**
+     * Whether this window opens on a monitor jME can't put it on by itself: any but the primary one, which jME's own
+     * placement and fullscreen use.
+     */
+    val isOnOtherMonitor: Boolean get() = monitor != null && !monitor.isPrimary
+}
+
+/**
+ * Where a window of [size] goes to be centred on [monitor], in desktop coordinates. A window as big as the monitor
+ * (borderless, or fullscreen before it takes the monitor over) sits at the monitor's corner.
+ */
+internal fun centredOn(monitor: Monitor, size: Resolution): Pair<Int, Int> =
+    monitor.x + ((monitor.width - size.width) / 2).coerceAtLeast(0) to
+        monitor.y + ((monitor.height - size.height) / 2).coerceAtLeast(0)
 
 /**
  * The window to open for [config], on a screen of [screen] (`null` if it couldn't be measured), the one place this is

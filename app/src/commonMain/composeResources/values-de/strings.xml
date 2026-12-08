@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Fenster</string>
     <string name="settings_graphics_window_mode_borderless">Randloser Vollbildmodus</string>
     <string name="settings_graphics_window_mode_fullscreen">Vollbild</string>
+    <string name="settings_graphics_display">Bildschirm</string>
+    <string name="settings_graphics_display_description">Auf welchem Monitor die Aufführung geöffnet wird</string>
+    <string name="settings_graphics_display_primary">Hauptmonitor</string>
+    <string name="settings_graphics_display_number">Bildschirm %1$s</string>
+    <string name="settings_graphics_display_disconnected">Nicht verbunden</string>
     <string name="settings_graphics_resolution">Auflösung</string>
     <string name="settings_graphics_resolution_fullscreen">Auflösung entspricht dem Monitor, wenn Vollbild aktiviert ist</string>
     <string name="settings_graphics_resolution_default">Standardauflösung verwenden</string>

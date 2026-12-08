@@ -84,6 +84,11 @@
     <string name="settings_graphics_window_mode_windowed">विंडो</string>
     <string name="settings_graphics_window_mode_borderless">बॉर्डरलेस फुलस्क्रीन</string>
     <string name="settings_graphics_window_mode_fullscreen">फुलस्क्रीन</string>
+    <string name="settings_graphics_display">डिस्प्ले</string>
+    <string name="settings_graphics_display_description">प्रदर्शन किस मॉनिटर पर खुलता है</string>
+    <string name="settings_graphics_display_primary">प्राथमिक मॉनिटर</string>
+    <string name="settings_graphics_display_number">डिस्प्ले %1$s</string>
+    <string name="settings_graphics_display_disconnected">कनेक्ट नहीं है</string>
     <string name="settings_graphics_resolution">रेज़ोल्यूशन</string>
     <string name="settings_graphics_resolution_fullscreen">फुलस्क्रीन सक्षम होने पर रेज़ोल्यूशन मॉनिटर से मेल खाता है</string>
     <string name="settings_graphics_resolution_default">डिफ़ॉल्ट रेज़ोल्यूशन का उपयोग करें</string>

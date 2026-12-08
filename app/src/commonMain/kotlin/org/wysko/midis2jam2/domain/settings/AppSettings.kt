@@ -44,7 +44,17 @@ data class AppSettings(
         val shadowsSettings: ShadowsSettings = ShadowsSettings(),
         val antiAliasingSettings: AntiAliasingSettings = AntiAliasingSettings(),
         val windowMode: WindowMode = WindowMode.Windowed,
+        /** The monitor the performance opens on, or `null` for the primary monitor. Desktop only. */
+        val display: DisplayChoice? = null,
     ) {
+        /**
+         * A monitor, remembered by where it sits on the desktop and its size, in physical pixels. Monitor names can't
+         * tell two of the same model apart, and their order changes as monitors are plugged in, so neither identifies
+         * one.
+         */
+        @Serializable
+        data class DisplayChoice(val x: Int, val y: Int, val width: Int, val height: Int)
+
         /** How the performance window occupies the screen. Desktop only; Android is always full-screen. */
         enum class WindowMode {
             /** A resizable-or-fixed window sized per [ResolutionSettings]. */

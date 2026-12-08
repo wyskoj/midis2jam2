@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Pencere modu</string>
     <string name="settings_graphics_window_mode_borderless">Kenarsız pencere modu</string>
     <string name="settings_graphics_window_mode_fullscreen">Tam ekran</string>
+    <string name="settings_graphics_display">Ekran</string>
+    <string name="settings_graphics_display_description">Performansın hangi monitörde açılacağı</string>
+    <string name="settings_graphics_display_primary">Birincil monitör</string>
+    <string name="settings_graphics_display_number">Ekran %1$s</string>
+    <string name="settings_graphics_display_disconnected">Bağlı değil</string>
     <string name="settings_graphics_resolution">Çözünürlük</string>
     <string name="settings_graphics_resolution_fullscreen">Tam ekran etkinken çözünürlük monitörle aynı olur</string>
     <string name="settings_graphics_resolution_default">Varsayılan çözünürlüğü kullan</string>

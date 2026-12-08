@@ -514,6 +514,27 @@
     Borderless fullscreen mode sizes the window to the screen and removes its decorations without
     switching the display mode
   waived: "Requires a real display and a GLFW window; macOS falls back to exclusive fullscreen."
+- id: graphics.display.choice
+  source: code
+  platforms: [desktop]
+  claim: >-
+    The Display setting opens the performance on the chosen monitor in every window mode, and on the
+    primary monitor by default; it isn't offered on macOS, which always uses the primary monitor
+- id: graphics.display.fallback
+  source: code
+  platforms: [desktop]
+  claim: "If the chosen monitor isn't connected, the performance opens on the primary monitor, and the choice is kept for when it is"
+- id: graphics.display.resolution-change
+  source: code
+  platforms: [desktop]
+  claim: "A chosen monitor is still used after its resolution changes"
+- id: graphics.display.placement
+  source: code
+  platforms: [desktop]
+  claim: >-
+    On the chosen monitor, a window is centred, borderless fullscreen covers it exactly, and fullscreen
+    takes it over at the highest refresh rate it offers at its resolution
+  waived: "Requires real displays and a GLFW window."
 - id: graphics.resolution.default
   source: features/graphics.md
   platforms: [desktop]

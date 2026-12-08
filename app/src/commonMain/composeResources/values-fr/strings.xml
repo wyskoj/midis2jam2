@@ -84,6 +84,11 @@
     <string name="settings_graphics_window_mode_windowed">Fenêtré</string>
     <string name="settings_graphics_window_mode_borderless">Plein écran sans bordure</string>
     <string name="settings_graphics_window_mode_fullscreen">Plein écran</string>
+    <string name="settings_graphics_display">Écran</string>
+    <string name="settings_graphics_display_description">Sur quel moniteur la performance s’ouvre</string>
+    <string name="settings_graphics_display_primary">Moniteur principal</string>
+    <string name="settings_graphics_display_number">Écran %1$s</string>
+    <string name="settings_graphics_display_disconnected">Non connecté</string>
     <string name="settings_graphics_resolution">Résolution</string>
     <string name="settings_graphics_resolution_fullscreen">La résolution correspond à celle du moniteur en mode plein écran</string>
     <string name="settings_graphics_resolution_default">Utiliser la résolution par défaut</string>

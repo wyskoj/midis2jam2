@@ -93,6 +93,11 @@
     <string name="settings_graphics_window_mode_windowed">Windowed</string>
     <string name="settings_graphics_window_mode_borderless">Borderless fullscreen</string>
     <string name="settings_graphics_window_mode_fullscreen">Fullscreen</string>
+    <string name="settings_graphics_display">Display</string>
+    <string name="settings_graphics_display_description">Which monitor the performance opens on</string>
+    <string name="settings_graphics_display_primary">Primary monitor</string>
+    <string name="settings_graphics_display_number">Display %1$s</string>
+    <string name="settings_graphics_display_disconnected">Not connected</string>
     <string name="settings_graphics_resolution">Resolution</string>
     <string name="settings_graphics_resolution_fullscreen">Resolution matches monitor when not windowed</string>
     <string name="settings_graphics_resolution_default">Use default resolution</string>

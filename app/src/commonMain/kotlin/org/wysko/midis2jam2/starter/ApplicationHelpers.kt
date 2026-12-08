@@ -28,14 +28,26 @@ import org.wysko.midis2jam2.starter.configuration.*
  * that size) and returns that window, for the steps that can only be taken once it is open.
  */
 internal fun SimpleApplication.applyConfigurations(config: PerformanceConfig, videoSize: Resolution? = null): PerformanceWindow {
-    val window = performanceWindow(config, isWindows(), screenResolution(), videoSize)
+    val choice = config.settings.graphicsSettings.display.takeIf { isDisplayChoiceSupported() }
+    val monitor = connectedMonitors().choose(choice)
+    val window = performanceWindow(config, isWindows(), monitor?.size ?: screenResolution(), videoSize)
+        .copy(monitor = monitor)
     setSettings(
         AppSettings(false).apply {
             copyFrom(DEFAULT_JME_SETTINGS)
-            isFullscreen = window.mode == WindowMode.Fullscreen
+            // jME only goes fullscreen on the primary monitor; on another, the window opens there and takes it over
+            // once it exists (`applyFullscreenOn`).
+            isFullscreen = window.mode == WindowMode.Fullscreen && !window.isOnOtherMonitor
             window.size?.let {
                 width = it.width
                 height = it.height
+                if (monitor != null) frequency = fullscreenRefreshRate(monitor, it)
+                if (window.isOnOtherMonitor) {
+                    centerWindow = false
+                    val (x, y) = centredOn(monitor!!, it)
+                    windowXPosition = x
+                    windowYPosition = y
+                }
             }
             setUseJoysticks(config.settings.controlsSettings.isGamepadEnabled)
         }
@@ -51,7 +63,6 @@ internal fun screenResolution(): Resolution? = getScreenResolution()
 
 private val DEFAULT_JME_SETTINGS = AppSettings(true).apply {
     frameRate = -1
-    applyScreenFrequency()
     isVSync = true
     isResizable = false
     isGammaCorrection = false
@@ -62,5 +73,4 @@ private val DEFAULT_JME_SETTINGS = AppSettings(true).apply {
 }
 
 internal expect fun AppSettings.applyIcons()
-internal expect fun AppSettings.applyScreenFrequency()
 internal expect fun getScreenResolution(): Resolution?

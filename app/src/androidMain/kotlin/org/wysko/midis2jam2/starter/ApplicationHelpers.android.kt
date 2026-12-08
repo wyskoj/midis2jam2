@@ -21,5 +21,7 @@ import com.jme3.system.AppSettings
 import org.wysko.midis2jam2.starter.configuration.Resolution
 
 internal actual fun AppSettings.applyIcons() = Unit // Not needed on Android
-internal actual fun AppSettings.applyScreenFrequency() = Unit // Not needed on Android
 internal actual fun getScreenResolution(): Resolution? = null // Not needed on Android
+internal actual fun connectedMonitors(): List<Monitor> = emptyList() // The app fills the device's one screen
+internal actual fun isDisplayChoiceSupported(): Boolean = false
+internal actual fun fullscreenRefreshRate(monitor: Monitor, size: Resolution): Int = monitor.refreshRate

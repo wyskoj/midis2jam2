@@ -168,8 +168,12 @@ internal class DesktopShell(
     override fun simpleInitApp() {
         if (options.isWindowed) {
             installGlfwJoystickCallbackWorkaround()
-            if (window?.mode == WindowMode.BorderlessFullscreen) {
-                applyBorderlessWindow(context)
+            window?.let { window ->
+                when {
+                    window.mode == WindowMode.BorderlessFullscreen -> applyBorderlessWindow(context, window.monitor)
+                    window.mode == WindowMode.Fullscreen && window.isOnOtherMonitor ->
+                        applyFullscreenOn(context, window.monitor!!, window.size!!, settings.frequency)
+                }
             }
         }
         // Before the run is set up, so the post-processing draws into the video, and the cameras are its size.

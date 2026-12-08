@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Vindu</string>
     <string name="settings_graphics_window_mode_borderless">Kantløs fullskjerm</string>
     <string name="settings_graphics_window_mode_fullscreen">Fullskjerm</string>
+    <string name="settings_graphics_display">Skjerm</string>
+    <string name="settings_graphics_display_description">Hvilken skjerm fremføringen åpnes på</string>
+    <string name="settings_graphics_display_primary">Hovedskjerm</string>
+    <string name="settings_graphics_display_number">Skjerm %1$s</string>
+    <string name="settings_graphics_display_disconnected">Ikke tilkoblet</string>
     <string name="settings_graphics_resolution">Oppløsning</string>
     <string name="settings_graphics_resolution_fullscreen">Oppløsning matcher skjermen når fullskjerm er aktivert</string>
     <string name="settings_graphics_resolution_default">Bruk standardoppløsning</string>

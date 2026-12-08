@@ -371,6 +371,13 @@ class SettingsModelTest {
             SetterCase("window mode", WindowMode.BorderlessFullscreen, { it.setWindowMode(WindowMode.BorderlessFullscreen) }) {
                 it.graphicsSettings.windowMode
             },
+            SetterCase(
+                "display",
+                AppSettings.GraphicsSettings.DisplayChoice(2560, 0, 2560, 1440),
+                { it.setDisplay(AppSettings.GraphicsSettings.DisplayChoice(2560, 0, 2560, 1440)) },
+            ) {
+                it.graphicsSettings.display
+            },
             SetterCase("default resolution", false, { it.setIsUseDefaultResolution(false) }) {
                 it.graphicsSettings.resolutionSettings.isUseDefaultResolution
             },

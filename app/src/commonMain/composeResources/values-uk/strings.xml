@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Вікно</string>
     <string name="settings_graphics_window_mode_borderless">Безрамковий повноекранний режим</string>
     <string name="settings_graphics_window_mode_fullscreen">Повноекранний режим</string>
+    <string name="settings_graphics_display">Дисплей</string>
+    <string name="settings_graphics_display_description">На якому моніторі відкривається виступ</string>
+    <string name="settings_graphics_display_primary">Основний монітор</string>
+    <string name="settings_graphics_display_number">Дисплей %1$s</string>
+    <string name="settings_graphics_display_disconnected">Не під’єднано</string>
     <string name="settings_graphics_resolution">Роздільна здатність</string>
     <string name="settings_graphics_resolution_fullscreen">У повноекранному режимі роздільна здатність відповідає монітору</string>
     <string name="settings_graphics_resolution_default">Використовувати типову роздільну здатність</string>

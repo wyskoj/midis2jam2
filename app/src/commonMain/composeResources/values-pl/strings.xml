@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Okno</string>
     <string name="settings_graphics_window_mode_borderless">Pełny ekran bez obramowania</string>
     <string name="settings_graphics_window_mode_fullscreen">Pełny ekran</string>
+    <string name="settings_graphics_display">Ekran</string>
+    <string name="settings_graphics_display_description">Na którym monitorze otwiera się występ</string>
+    <string name="settings_graphics_display_primary">Monitor główny</string>
+    <string name="settings_graphics_display_number">Ekran %1$s</string>
+    <string name="settings_graphics_display_disconnected">Nie podłączono</string>
     <string name="settings_graphics_resolution">Rozdzielczość</string>
     <string name="settings_graphics_resolution_fullscreen">Rozdzielczość dopasowana do monitora, gdy włączony jest pełny ekran</string>
     <string name="settings_graphics_resolution_default">Użyj domyślnej rozdzielczości</string>

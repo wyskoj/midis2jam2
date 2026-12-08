@@ -64,6 +64,9 @@ import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.AntiAli
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.ShadowsSettings.ShadowsQuality
 import org.wysko.midis2jam2.domain.settings.AppSettings.GraphicsSettings.WindowMode
 import org.wysko.midis2jam2.domain.settings.AppSettings.PlaybackSettings.MidiSpecificationResetSettings.MidiSpecification
+import org.wysko.midis2jam2.starter.connectedMonitors
+import org.wysko.midis2jam2.starter.find
+import org.wysko.midis2jam2.starter.isDisplayChoiceSupported
 import org.wysko.midis2jam2.starter.onPlatform
 import org.wysko.midis2jam2.ui.common.appLocale
 import org.wysko.midis2jam2.ui.common.component.SelectOption
@@ -99,6 +102,7 @@ internal actual fun settingsPages(
     settingsPage(SettingsPage.Graphics, Res.string.settings_graphics_description) {
         section(Res.string.settings_section_window) {
             row { WindowModeSelect(settings, model) }
+            if (isDisplayChoiceSupported()) row { DisplaySelect(settings, model) }
             row { ResolutionSelect(settings, model) }
         }
         section(Res.string.settings_section_quality) {
@@ -359,6 +363,49 @@ private fun WindowModeSelect(settings: State<AppSettings>, model: SettingsModel)
             .onPlatform(isWindows()),
         onSelected = model::setWindowMode,
         icon = Res.drawable.fullscreen,
+        options = options,
+    )
+}
+
+/**
+ * Which monitor performances open on: the primary one, or a connected one. A remembered monitor that isn't connected
+ * stays selected, marked as such, so unplugging it doesn't lose the choice.
+ */
+@Composable
+private fun DisplaySelect(settings: State<AppSettings>, model: SettingsModel) {
+    val monitors = remember { connectedMonitors() }
+    val saved = settings.value.graphicsSettings.display
+    // A monitor whose resolution has changed since it was chosen is still that monitor.
+    val selected = saved?.let { monitors.find(it)?.toChoice() ?: it }
+    val options = buildList<SelectOption<AppSettings.GraphicsSettings.DisplayChoice?>> {
+        add(SelectOption(null, stringResource(Res.string.settings_graphics_display_primary), icon = Res.drawable.monitor))
+        monitors.forEach {
+            add(
+                SelectOption(
+                    it.toChoice(),
+                    stringResource(Res.string.settings_graphics_display_number, it.number),
+                    label = "${it.width} × ${it.height}, ${it.refreshRate} Hz",
+                    icon = Res.drawable.monitor,
+                )
+            )
+        }
+        if (selected != null && monitors.none { it.toChoice() == selected }) {
+            add(
+                SelectOption(
+                    selected,
+                    stringResource(Res.string.settings_graphics_display_disconnected),
+                    icon = Res.drawable.monitor,
+                    isError = true,
+                )
+            )
+        }
+    }
+    SettingsChoiceRow(
+        title = stringResource(Res.string.settings_graphics_display),
+        description = stringResource(Res.string.settings_graphics_display_description),
+        selected = selected,
+        onSelected = model::setDisplay,
+        icon = Res.drawable.monitor,
         options = options,
     )
 }

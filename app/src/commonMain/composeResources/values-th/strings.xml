@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">หน้าต่าง</string>
     <string name="settings_graphics_window_mode_borderless">เต็มหน้าจอไร้ขอบ</string>
     <string name="settings_graphics_window_mode_fullscreen">เต็มหน้าจอ</string>
+    <string name="settings_graphics_display">จอแสดงผล</string>
+    <string name="settings_graphics_display_description">จอภาพที่ใช้เปิดการแสดง</string>
+    <string name="settings_graphics_display_primary">จอภาพหลัก</string>
+    <string name="settings_graphics_display_number">จอแสดงผล %1$s</string>
+    <string name="settings_graphics_display_disconnected">ไม่ได้เชื่อมต่อ</string>
     <string name="settings_graphics_resolution">ความละเอียด</string>
     <string name="settings_graphics_resolution_fullscreen">ความละเอียดจะตรงกับจอภาพเมื่อเปิดใช้งานเต็มหน้าจอ</string>
     <string name="settings_graphics_resolution_default">ใช้ความละเอียดมาตรฐาน</string>

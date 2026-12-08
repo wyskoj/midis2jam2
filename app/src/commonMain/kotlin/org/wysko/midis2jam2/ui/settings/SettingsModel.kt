@@ -72,6 +72,9 @@ class SettingsModel(private val settingsRepository: SettingsRepository) : Screen
 
     fun setWindowMode(windowMode: WindowMode) = graphics { it.copy(windowMode = windowMode) }
 
+    /** Opens performances on [display], or on the primary monitor if it is `null`. */
+    fun setDisplay(display: AppSettings.GraphicsSettings.DisplayChoice?) = graphics { it.copy(display = display) }
+
     fun setIsUseDefaultResolution(isUseDefaultResolution: Boolean) = graphics {
         it.copy(resolutionSettings = it.resolutionSettings.copy(isUseDefaultResolution = isUseDefaultResolution))
     }

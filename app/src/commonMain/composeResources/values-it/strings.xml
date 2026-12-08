@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Finestra</string>
     <string name="settings_graphics_window_mode_borderless">Schermo intero senza bordi</string>
     <string name="settings_graphics_window_mode_fullscreen">Schermo intero</string>
+    <string name="settings_graphics_display">Schermo</string>
+    <string name="settings_graphics_display_description">Su quale monitor si apre l’esibizione</string>
+    <string name="settings_graphics_display_primary">Monitor principale</string>
+    <string name="settings_graphics_display_number">Schermo %1$s</string>
+    <string name="settings_graphics_display_disconnected">Non collegato</string>
     <string name="settings_graphics_resolution">Risoluzione</string>
     <string name="settings_graphics_resolution_fullscreen">La risoluzione corrisponde al monitor quando lo schermo intero è abilitato</string>
     <string name="settings_graphics_resolution_default">Usa risoluzione predefinita</string>

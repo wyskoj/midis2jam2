@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">Окно</string>
     <string name="settings_graphics_window_mode_borderless">Полноэкранный без рамки</string>
     <string name="settings_graphics_window_mode_fullscreen">Полный экран</string>
+    <string name="settings_graphics_display">Дисплей</string>
+    <string name="settings_graphics_display_description">На каком мониторе открывается выступление</string>
+    <string name="settings_graphics_display_primary">Основной монитор</string>
+    <string name="settings_graphics_display_number">Дисплей %1$s</string>
+    <string name="settings_graphics_display_disconnected">Не подключён</string>
     <string name="settings_graphics_resolution">Разрешение</string>
     <string name="settings_graphics_resolution_fullscreen">В полноэкранном режиме разрешение соответствует монитору</string>
     <string name="settings_graphics_resolution_default">Использовать разрешение по умолчанию</string>

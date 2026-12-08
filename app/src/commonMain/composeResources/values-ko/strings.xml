@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">창 모드</string>
     <string name="settings_graphics_window_mode_borderless">테두리 없는 전체 화면</string>
     <string name="settings_graphics_window_mode_fullscreen">전체 화면</string>
+    <string name="settings_graphics_display">디스플레이</string>
+    <string name="settings_graphics_display_description">공연이 열리는 모니터</string>
+    <string name="settings_graphics_display_primary">기본 모니터</string>
+    <string name="settings_graphics_display_number">디스플레이 %1$s</string>
+    <string name="settings_graphics_display_disconnected">연결되지 않음</string>
     <string name="settings_graphics_resolution">해상도</string>
     <string name="settings_graphics_resolution_fullscreen">전체 화면 사용 시 해상도는 모니터에 맞춰집니다</string>
     <string name="settings_graphics_resolution_default">기본 해상도 사용</string>

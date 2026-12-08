@@ -101,6 +101,11 @@
     <string name="settings_graphics_window_mode_windowed">ウィンドウ</string>
     <string name="settings_graphics_window_mode_borderless">ボーダーレスフルスクリーン</string>
     <string name="settings_graphics_window_mode_fullscreen">フルスクリーン</string>
+    <string name="settings_graphics_display">ディスプレイ</string>
+    <string name="settings_graphics_display_description">演奏を開くモニター</string>
+    <string name="settings_graphics_display_primary">メインモニター</string>
+    <string name="settings_graphics_display_number">ディスプレイ %1$s</string>
+    <string name="settings_graphics_display_disconnected">未接続</string>
     <string name="settings_graphics_resolution">解像度</string>
     <string name="settings_graphics_resolution_fullscreen">フルスクリーン時は解像度がモニターに合わせられます</string>
     <string name="settings_graphics_resolution_default">デフォルト解像度を使用</string>
