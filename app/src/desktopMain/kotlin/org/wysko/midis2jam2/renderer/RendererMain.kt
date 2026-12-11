@@ -33,6 +33,7 @@ import org.wysko.midis2jam2.session.PerformanceMode
 import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.starter.ShellOptions
 import org.wysko.midis2jam2.starter.ShellRecording
+import org.wysko.midis2jam2.starter.arrangeRequest
 import org.wysko.midis2jam2.starter.launchSession
 import org.wysko.midis2jam2.starter.playRequest
 import org.wysko.midis2jam2.starter.songSource
@@ -44,7 +45,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
 /**
- * The renderer child: plays (or records) the files of the bundle in its arguments in a session of its own, and tells
+ * The renderer child: plays (or records, or arranges the stage for) the files of the bundle in its arguments in a session of its own, and tells
  * the parent process how it goes, one JSON [RendererMessage] a line on its standard output ([RendererReports]). The
  * parent's stop command, on its standard input, ends the session.
  */
@@ -61,6 +62,10 @@ fun main(args: Array<String>) {
     when {
         midiFiles.isEmpty() -> reportNoFiles(protocol)
         bundle.recordOptions != null -> record(midiFiles.first(), bundle, bundle.recordOptions, reports)
+        bundle.isArranging -> {
+            val request = arrangeRequest(midiFiles.first(), bundle.config, reports)
+            runSession(PerformanceSession(request), reports)
+        }
         else -> runSession(PerformanceSession(playRequest(midiFiles, bundle.config, reports)), reports)
     }
 }

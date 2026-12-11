@@ -33,6 +33,7 @@ import org.wysko.midis2jam2.renderer.RendererMessage
 import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfigFactory
+import org.wysko.midis2jam2.starter.arrangeRequest
 import org.wysko.midis2jam2.starter.launchSession
 import org.wysko.midis2jam2.starter.playRequest
 import org.wysko.midis2jam2.util.isMacOs
@@ -124,6 +125,28 @@ actual class ApplicationService : KoinComponent, Recorder {
         }
         val listener = reports.listenerFor(files, onSongStarted = run::songStarted, onFinished = run::ended)
         val session = PerformanceSession(playRequest(files, config, listener))
+        Thread({ launchSession(session) }, "performance-load").start()
+    }
+
+    /**
+     * Opens the stage for [midiFile] to be arranged: its whole band is shown at once, and nothing plays. It runs where a
+     * performance would (see [play]), and is [isLoading][PerformanceRun.isLoading] until its band is shown, but it is
+     * not a playback, so it never goes in History.
+     */
+    fun startArranging(midiFile: File) {
+        check(!run.isRunning.value) { "A performance is already running." }
+        run.play()
+        val config = createConfig(isLooping = false)
+        if (isMacOs() || isRendererForced()) {
+            val bundle = encodeBundle(
+                RendererBundle(midiFiles = listOf(midiFile.absolutePath), config = config, isArranging = true)
+            )
+            // No files are passed on, so the song starting doesn't put it in History.
+            manageRendererProcess(launchRendererProcess(extraArgs = listOf(bundle)))
+            return
+        }
+        val listener = reports.listenerFor(emptyList(), onSongStarted = run::songStarted, onFinished = run::ended)
+        val session = PerformanceSession(arrangeRequest(midiFile, config, listener))
         Thread({ launchSession(session) }, "performance-load").start()
     }
 

@@ -51,6 +51,8 @@ enum class ManagerProfile {
  *
  * Each manager the others need is registered with [performance] ([PerformanceManager.register]) once they are made, so
  * the others reach it through that. The managers are returned for the caller to attach, after [performance] itself.
+ *
+ * A performance that [isStaging] is never played: its transport stays paused after its intro.
  */
 fun instantiateManagers(
     performance: PerformanceManager,
@@ -58,6 +60,7 @@ fun instantiateManagers(
     onPlaybackComplete: (() -> Unit)? = null,
     profile: ManagerProfile = ManagerProfile.Full,
     isRecording: Boolean = false,
+    isStaging: Boolean = false,
 ): List<BaseManager> {
     if (profile == ManagerProfile.BandOnly) {
         return listOf(DrumSetVisibilityManager(performance)).onEach(performance::register)
@@ -93,6 +96,7 @@ fun instantiateManagers(
                 onPlaybackComplete = onPlaybackComplete,
                 // Pausing or seeking would leave the video out of step with the audio, rendered separately.
                 isInteractive = !isRecording,
+                isStaging = isStaging,
             )
         )
     }

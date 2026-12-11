@@ -51,6 +51,9 @@ internal val OUTRO = 3.0.seconds
  * When the transport reaches the end of the outro, [onPlaybackComplete] is called, or without one the application
  * stops. A looping transport goes back to the start of the intro by itself instead.
  *
+ * A performance that [isStaging] is never played: its transport is left paused after the fade in, so the band
+ * stands still for as long as it is shown.
+ *
  * The keys (play/pause, seek, restart) are only listened to if [isInteractive]. It only plays, pauses and seeks for the
  * user; it never closes the transport, nor pauses it when it goes.
  */
@@ -60,6 +63,7 @@ class PlaybackManager(
     private val transport: Transport,
     private val onPlaybackComplete: (() -> Unit)? = null,
     private val isInteractive: Boolean = true,
+    private val isStaging: Boolean = false,
 ) : BaseManager(context), ActionListener {
     val duration: Duration = sequence.duration
 
@@ -110,6 +114,9 @@ class PlaybackManager(
     /** Ends the performance once the transport has reached the end of the outro, after the rest of the frame. */
     override fun update(tpf: Float) {
         if (transport.isFinished) onPlaybackComplete?.invoke() ?: app.stop()
+        if (isStaging && transport.position.isPositive()) { // play through the intro (-INTRO), pause when at 0 and performance has been faded in
+            transport.pause()
+        }
     }
 
     override fun postRender() {

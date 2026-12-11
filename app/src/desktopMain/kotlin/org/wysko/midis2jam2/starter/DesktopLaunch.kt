@@ -33,6 +33,7 @@ import org.wysko.midis2jam2.session.PerformanceOutput
 import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.session.PortsOutput
 import org.wysko.midis2jam2.session.SessionListener
+import org.wysko.midis2jam2.session.SilentOutput
 import org.wysko.midis2jam2.session.SongSource
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import org.wysko.midis2jam2.session.TransportDriver
@@ -55,6 +56,19 @@ internal fun playRequest(files: List<File>, config: PerformanceConfig, listener:
         config = config,
         mode = PerformanceMode.Play,
         output = MidiDeviceOutput(config.midiDevice, config.soundbank, DevicePreparationSettings.from(config.settings)),
+        listener = listener,
+    )
+
+/**
+ * The request to arrange the stage for [file]: its band is shown with [config], every instrument at once, and nothing
+ * plays, so it needs no MIDI device. It reports to [listener].
+ */
+internal fun arrangeRequest(file: File, config: PerformanceConfig, listener: SessionListener): LaunchRequest =
+    LaunchRequest(
+        songs = listOf(songSource(file)),
+        config = config,
+        mode = PerformanceMode.Arrange,
+        output = SilentOutput,
         listener = listener,
     )
 

@@ -34,6 +34,9 @@ import kotlin.system.exitProcess
 /** The exit code for a command line that can't be run. */
 private const val EXIT_USAGE = 2
 
+/** The flag that opens a MIDI file's stage to be arranged, rather than played. */
+private const val ARRANGE_FLAG = "--arrange"
+
 /** How often, in percent, recording progress is printed. */
 private const val PROGRESS_STEP = 5
 
@@ -42,6 +45,16 @@ object CmdStart : KoinComponent {
         if (args.isEmpty()) return
 
         val applicationService: ApplicationService by inject()
+
+        if (args.first() == ARRANGE_FLAG) {
+            val file = args.getOrNull(1)?.let(::File)
+            if (file == null || !file.isFile) {
+                System.err.println("Usage: midis2jam2 $ARRANGE_FLAG <midi file>")
+                exitProcess(EXIT_USAGE)
+            }
+            startArrangingFile(applicationService, file)
+            return
+        }
 
         when (val record = RecordCliArgs.parse(args)) {
             null -> startApplicationWithFile(applicationService, PlatformFile(File(args.first())))
@@ -108,6 +121,17 @@ object CmdStart : KoinComponent {
         midiFile: PlatformFile
     ) {
         applicationService.startApplication(ExecutionState(midiFile))
+        try {
+            SplashScreen.hide()
+        } catch (_: Exception) {}
+        runBlocking {
+            applicationService.isApplicationRunning.first { !it }
+        }
+    }
+
+    /** Opens the stage for [midiFile] to be arranged, and waits until it is closed. */
+    private fun startArrangingFile(applicationService: ApplicationService, midiFile: File) {
+        applicationService.startArranging(midiFile)
         try {
             SplashScreen.hide()
         } catch (_: Exception) {}

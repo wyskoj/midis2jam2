@@ -18,6 +18,7 @@
 package org.wysko.midis2jam2.session
 
 import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.midi.system.MidiDevice
 import org.wysko.midis2jam2.midi.system.MidiPorts
 import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
 import org.wysko.midis2jam2.midi.transport.LiveTransport
@@ -93,4 +94,22 @@ class PortsOutput(
 
         override fun close() = ports.close()
     }
+}
+
+val SilentOutput: PerformanceOutput = PortsOutput(TransportDriver.Live) { MidiPorts.of(SilentMidiDevice) }
+
+/** A MIDI device that takes every message and does nothing with it. */
+private object SilentMidiDevice : MidiDevice {
+    override val name: String = "Silent"
+
+    override fun open() = Unit
+    override fun close() = Unit
+    override fun sendNoteOnMessage(channel: Int, note: Int, velocity: Int) = Unit
+    override fun sendNoteOffMessage(channel: Int, note: Int) = Unit
+    override fun sendControlChangeMessage(channel: Int, controller: Int, value: Int) = Unit
+    override fun sendProgramChangeMessage(channel: Int, program: Int) = Unit
+    override fun sendPitchBendMessage(channel: Int, pitch: Int) = Unit
+    override fun sendChannelPressureMessage(channel: Int, pressure: Int) = Unit
+    override fun sendPolyphonicPressureMessage(channel: Int, note: Int, pressure: Int) = Unit
+    override fun sendData(data: ByteArray) = Unit
 }

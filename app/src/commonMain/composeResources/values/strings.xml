@@ -246,6 +246,11 @@
     <string name="settings_camera_cinematic_pacing_normal">Normal</string>
     <string name="settings_camera_cinematic_pacing_energetic">Energetic</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Arrange</string>
+    <string name="arrange_title">Arrange the stage</string>
+    <string name="arrange_description">Choose a MIDI file to see every instrument in it on stage at once. Nothing plays, so you can move the camera around and look at the layout.</string>
+    <string name="arrange_start">Open stage</string>
     <!-- Record -->
     <string name="tab_record">Record</string>
     <string name="record_start">Record</string>

@@ -22,6 +22,7 @@ import org.koin.dsl.module
 import org.wysko.midis2jam2.domain.ApplicationService
 import org.wysko.midis2jam2.domain.HomeScreenModel
 import org.wysko.midis2jam2.record.RecordTabPersistor
+import org.wysko.midis2jam2.ui.arrange.ArrangeTabModel
 import org.wysko.midis2jam2.ui.common.navigation.NavigationModel
 import org.wysko.midis2jam2.ui.history.HistoryScreenModel
 import org.wysko.midis2jam2.ui.home.DesktopHomeScreenModel
@@ -45,6 +46,7 @@ actual val uiModule: Module = module {
         )
     }
     single { SearchTabModel() }
+    single { ArrangeTabModel(get()) }
 
     // Navigation
     single { NavigationModel() }

@@ -31,6 +31,7 @@ import org.wysko.midis2jam2.midi.transport.DevicePreparationSettings
 import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.midi.transport.TransportOptions
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
+import org.wysko.midis2jam2.starter.configuration.arranging
 import org.wysko.midis2jam2.starter.setupState
 import org.wysko.midis2jam2.util.logger
 import org.wysko.midis2jam2.world.AssetLoader
@@ -72,9 +73,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * any point, the load included; an engine that fails ([engineFailed]) ends the run too, a playlist included.
  */
 class PerformanceSession(private val request: LaunchRequest) : SongNavigation {
-    /** How the run is configured. */
-    val config: PerformanceConfig
-        get() = request.config
+    val config: PerformanceConfig =
+        if (request.mode.isStaging) request.config.arranging() else request.config
 
     /** Whether the run is played or recorded. */
     val mode: PerformanceMode
@@ -383,6 +383,7 @@ class PerformanceSession(private val request: LaunchRequest) : SongNavigation {
             onPlaybackComplete = { songPlayedOut(performance) },
             profile = host.managerProfile,
             isRecording = !request.mode.isInteractive,
+            isStaging = request.mode.isStaging,
         ) + host.extrasFor(performance).onEach(performance::register)
 
         with(host.app) {

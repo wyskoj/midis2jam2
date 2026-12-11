@@ -27,4 +27,6 @@ data class RendererBundle(
     val config: PerformanceConfig,
     /** Set to record the (single) MIDI file to video instead of playing it. */
     val recordOptions: RecordOptions? = null,
+    /** Set to arrange the stage for the (single) MIDI file instead of playing it. */
+    val isArranging: Boolean = false,
 )

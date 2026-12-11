@@ -494,6 +494,9 @@ class HeadlessPerformance private constructor(
          * again after the outro if [isLooping] (as a performance with looping on does, unless it
          * is recording), on an [output] that records what it is sent.
          *
+         * [isArranging] runs it in arrange mode instead, as the Arrange tab does: every instrument is shown and the song
+         * never plays.
+         *
          * The test ticks the band itself ([stepInstruments]), unless [ticksInstruments]: then the performance ticks it
          * every frame, as it does on screen, with the frame's time, and [stepInstruments] shouldn't be used.
          */
@@ -507,6 +510,7 @@ class HeadlessPerformance private constructor(
             isLooping: Boolean = false,
             videoFile: File? = null,
             ticksInstruments: Boolean = false,
+            isArranging: Boolean = false,
         ): HeadlessPerformance = start(
             songs = listOf(sequence),
             settings = settings,
@@ -517,6 +521,7 @@ class HeadlessPerformance private constructor(
             isLooping = isLooping,
             videoFile = videoFile,
             ticksInstruments = ticksInstruments,
+            isArranging = isArranging,
         )
 
         /**
@@ -534,9 +539,11 @@ class HeadlessPerformance private constructor(
             isLooping: Boolean = false,
             videoFile: File? = null,
             ticksInstruments: Boolean = false,
+            isArranging: Boolean = false,
         ): HeadlessPerformance {
             require(songs.isNotEmpty() && fileNames.size == songs.size) { "Give each song a file name" }
             require(!isRecording || songs.size == 1) { "A recording is a playlist of one song" }
+            require(!(isRecording && isArranging)) { "A run is recorded or arranged, not both" }
             val output = RecordingOutput()
             val video = if (isRecording) {
                 RecordedVideo(
@@ -551,7 +558,11 @@ class HeadlessPerformance private constructor(
                 LaunchRequest(
                     songs = songs.zip(fileNames) { song, name -> songFile(name, song) },
                     config = PerformanceConfig(settings = settings, isLooping = isLooping),
-                    mode = if (isRecording) PerformanceMode.Record else PerformanceMode.Play,
+                    mode = when {
+                        isRecording -> PerformanceMode.Record
+                        isArranging -> PerformanceMode.Arrange
+                        else -> PerformanceMode.Play
+                    },
                     output = output,
                     listener = run,
                 )
