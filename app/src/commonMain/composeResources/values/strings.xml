@@ -251,6 +251,18 @@
     <string name="arrange_title">Arrange the stage</string>
     <string name="arrange_description">Choose a MIDI file to see every instrument in it on stage at once. Nothing plays, so you can move the camera around and look at the layout.</string>
     <string name="arrange_start">Open stage</string>
+    <string name="arrange_object_awaiting">Waiting for selection...</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Pitch</string>
+    <string name="arrange_object_yaw">Yaw</string>
+    <string name="arrange_object_roll">Roll</string>
+    <string name="arrange_object_scale">Scale</string>
+    <string name="arrange_object_reset">Reset</string>
+    <string name="arrange_dialog_save">Save Changes</string>
+    <string name="arrange_dialog_cancel">Discard</string>
+
     <!-- Record -->
     <string name="tab_record">Record</string>
     <string name="record_start">Record</string>

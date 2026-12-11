@@ -17,6 +17,7 @@
 package org.wysko.midis2jam2.instrument
 
 import com.jme3.scene.Node
+import com.jme3.scene.Spatial
 import org.jetbrains.compose.resources.StringResource
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.algorithmic.Visibility
@@ -52,6 +53,11 @@ abstract class Instrument(
     val root: Node = node()
 
     /**
+     * User defined staging node, will default to [root] when the user has not defined any custom arrangement for the instrument
+     */
+    val arrangement: Node = node()
+
+    /**
      * This node is translated for general positioning of the instrument.
      * It is at the second level of the node hierarchy.
      */
@@ -80,7 +86,7 @@ abstract class Instrument(
      *
      * If the [context] has the `instrumentAlwaysVisible` setting enabled, this will always be true.
      *
-     * The [root] is attached and detached from the [context]'s root node when this is set.
+     * The [arrangement] is attached and detached from the [context]'s root node when this is set.
      *
      * @see Visibility
      */
@@ -90,12 +96,17 @@ abstract class Instrument(
             field = value
             with(context.root) {
                 if (alwaysVisible() || field) {
-                    this += root
+                    this += arrangement
                 } else {
-                    this -= root
+                    this -= arrangement
                 }
             }
         }
+
+    /**
+     * Whether [spatial] is part of this instrument: its [arrangement] or anything under it
+     */
+    operator fun contains(spatial: Spatial): Boolean = spatial === arrangement || spatial.hasAncestor(arrangement)
 
     private fun alwaysVisible(): Boolean {
         val alwaysShowInstruments =
@@ -111,7 +122,8 @@ abstract class Instrument(
     init {
         placement += geometry
         root += placement
-        context.root += root
+        arrangement += root
+        context.root += arrangement
     }
 
     /**
