@@ -17,6 +17,7 @@
 package org.wysko.midis2jam2.instrument
 
 import com.jme3.scene.Node
+import org.jetbrains.compose.resources.StringResource
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.algorithmic.Visibility
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.DrumSet
@@ -112,6 +113,13 @@ abstract class Instrument(
         root += placement
         context.root += root
     }
+
+    /**
+     * What the instrument is called in menus and options, as the catalogue entry it was built from names it ("Jazz
+     * Guitar", "Brush Kit", "Cowbell"); `null` for an instrument built outside the catalogue, as tests do.
+     */
+    var name: StringResource? = null
+        internal set
 
     /**
      * Called every frame. All logic for the instrument should be handled here.

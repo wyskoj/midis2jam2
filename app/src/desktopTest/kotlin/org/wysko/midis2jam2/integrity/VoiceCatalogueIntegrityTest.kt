@@ -17,6 +17,7 @@
 
 package org.wysko.midis2jam2.integrity
 
+import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.midis2jam2.instrument.algorithmic.assignment.KitLooks
 import org.wysko.midis2jam2.instrument.algorithmic.assignment.Looks
 import org.wysko.midis2jam2.instrument.algorithmic.assignment.VoiceCatalogue
@@ -77,6 +78,14 @@ class VoiceCatalogueIntegrityTest {
         }
 
         assertTrue(duplicates.isEmpty(), duplicates.joinToString("\n"))
+    }
+
+    @Test
+    fun `every auxiliary percussion instrument a kit can play is named`() {
+        val everyNote = (0..127).map { NoteEvent.NoteOn(0, 9, it.toByte(), 100) }
+        val played = KitLooks.byId.values.flatMap { it.collectAuxiliary(everyNote).keys }.toSet()
+        val unnamed = (played - KitLooks.auxiliaryNames.keys).map { it.simpleName }
+        assertEquals(emptyList(), unnamed, "These have no name in KitLooks.auxiliaryNames")
     }
 
     @Test
