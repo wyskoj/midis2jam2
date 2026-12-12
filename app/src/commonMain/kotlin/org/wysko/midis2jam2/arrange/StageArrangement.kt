@@ -24,8 +24,40 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.util.logger
 import java.io.File
+import kotlin.math.abs
+
+@Serializable
+data class SavedInstrumentStaging(
+    val placement: SavedPlacement? = null,
+    val hidden: Boolean? = null
+) {
+    companion object {
+        fun placed(transform: Transform): SavedInstrumentStaging {
+            return SavedInstrumentStaging(SavedPlacement.of(transform))
+        }
+        fun placed(placement: SavedPlacement): SavedInstrumentStaging {
+            return SavedInstrumentStaging(placement)
+        }
+
+        /** What to save for [instrument]; `null` if it's shown at its default position, so nothing need be saved. */
+        fun of(instrument: Instrument): SavedInstrumentStaging? {
+            val placement = instrument.takeUnless { it.arrangement.localTransform.isNearlyIdentity() }
+                ?.let { SavedPlacement.of(it.arrangedTransform()) }
+            val hidden = true.takeIf { instrument.arrangementHidden }
+            return if (placement == null && hidden == null) null else SavedInstrumentStaging(placement, hidden)
+        }
+
+        private const val EPSILON = 1e-8f
+
+        private fun Transform.isNearlyIdentity(): Boolean =
+            translation.lengthSquared() < EPSILON &&
+                1f - abs(rotation.w) < EPSILON &&
+                scale.distanceSquared(Vector3f.UNIT_XYZ) < EPSILON
+    }
+}
 
 /** An instrument's absolute transform, so changes to its default position don't affect it. */
 @Serializable
@@ -63,10 +95,10 @@ data class SavedPlacement(
 
 /** Placements keyed by [org.wysko.midis2jam2.instrument.Instrument.arrangementKey]. */
 @Serializable
-data class StageArrangement(val placements: Map<String, SavedPlacement> = emptyMap()) {
+data class StageArrangement(val instruments: Map<String, SavedInstrumentStaging> = emptyMap()) {
     /** A `null` placement removes the key. */
-    fun with(changes: Map<String, SavedPlacement?>): StageArrangement = StageArrangement(
-        placements.toMutableMap().apply {
+    fun with(changes: Map<String, SavedInstrumentStaging?>) = StageArrangement(
+        instruments.toMutableMap().apply {
             changes.forEach { (key, placement) -> if (placement == null) remove(key) else put(key, placement) }
         }
     )
@@ -80,7 +112,7 @@ class ArrangementPersistor(private val file: File) {
         logger().warn("The saved arrangement in ${file.absolutePath} could not be read: ${it.message}")
     }.getOrDefault(StageArrangement())
 
-    fun update(changes: Map<String, SavedPlacement?>) = save(load().with(changes))
+    fun update(changes: Map<String, SavedInstrumentStaging?>) = save(load().with(changes))
 
     fun save(arrangement: StageArrangement) {
         file.parentFile?.mkdirs()

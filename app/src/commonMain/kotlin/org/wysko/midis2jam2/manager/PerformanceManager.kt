@@ -156,7 +156,20 @@ class PerformanceManager(
      */
     fun buildBand(onProgress: (Float) -> Unit = {}) {
         check(band == null) { "The band for \"$fileName\" has already been built." }
-        band = InstrumentAssignment.assign(this, sequence, onProgress)
+        val built = InstrumentAssignment.assign(this, sequence, onProgress)
+        // The keys are numbered across the whole band, so they're fixed before any instrument is dropped.
+        band = built
+        built.forEach(Instrument::fixArrangementKey)
+        if (!config.isArranging) band = withoutHidden(built)
+    }
+
+    /** Drops the instruments the arrangement hides; the song still sounds, as playback doesn't depend on the band. */
+    private fun withoutHidden(built: List<Instrument>): List<Instrument> {
+        val hidden = config.arrangement.instruments.filterValues { it.hidden == true }.keys
+        if (hidden.isEmpty()) return built
+        val (dropped, kept) = built.partition { it.arrangementKey in hidden }
+        dropped.forEach { root.detachChild(it.arrangement) }
+        return kept
     }
 
     override fun initialize(stateManager: AppStateManager, app: Application) {

@@ -20,8 +20,6 @@ package org.wysko.midis2jam2.arrange
 import com.jme3.app.Application
 import com.jme3.input.KeyInput
 import com.jme3.input.event.KeyInputEvent
-import com.jme3.math.Transform
-import com.jme3.math.Vector3f
 import com.jme3.scene.Geometry
 import com.jme3.scene.Mesh
 import com.jme3.scene.Spatial
@@ -133,20 +131,12 @@ class ArrangementMenuDialog(
         app.stop()
     }
 
-    /** Instruments at their default position are removed from the saved arrangement. */
+    /** Instruments shown at their default position are removed from the saved arrangement. */
     private fun saveArrangement() {
-        val changes = context.instruments.associate { instrument ->
-            instrument.arrangementKey to instrument.takeUnless { it.arrangement.localTransform.isNearlyIdentity() }
-                ?.let { SavedPlacement.of(it.arrangedTransform()) }
-        }
+        val changes = context.instruments.associate { it.arrangementKey to SavedInstrumentStaging.of(it) }
         runCatching { persistor.update(changes) }
             .onFailure { logger().error("The arrangement could not be saved: ${it.message}") }
     }
-
-    private fun Transform.isNearlyIdentity(): Boolean =
-        translation.lengthSquared() < EPSILON &&
-            1f - kotlin.math.abs(rotation.w) < EPSILON &&
-            scale.distanceSquared(Vector3f.UNIT_XYZ) < EPSILON
 
     /** A unit triangle pointing right, to [place] over a box like [rectangle]'s square. */
     private fun triangle() = Mesh().apply {
@@ -159,8 +149,6 @@ class ArrangementMenuDialog(
         const val PLAY_PAUSE = 0
         const val SAVE = 1
         const val CANCEL = 2
-
-        const val EPSILON = 1e-8f
 
         const val ICON_SIZE = 16f
         const val PAUSE_GAP = 4f

@@ -47,6 +47,7 @@ data class ArrangementObjectPositionText(
     val yaw: String,
     val roll: String,
     val reset: String,
+    val hidden: String,
 ) {
     /** The fields' labels, in the order they're shown. */
     val fieldLabels: List<String> get() = listOf(x, y, z, scale, pitch, yaw, roll)
@@ -62,13 +63,14 @@ data class ArrangementObjectPositionText(
             yaw = "Yaw",
             roll = "Roll",
             reset = "Reset",
+            hidden = "Hidden",
         )
     }
 }
 
 /**
  * Shows the instrument the user clicked on, with a row of number fields for where it's put (offset, scale and turn)
- * and a Reset button in the top-right corner that puts it back where it normally stands.
+ * and whether it's hidden, and a Reset button in the top-right corner that puts it back where it normally stands.
  *
  * Clicking a field edits it: Enter, Tab or a click elsewhere applies it, and Escape throws the edit away. While a field
  * is being edited it takes every key, so typing doesn't also move the camera.
@@ -84,11 +86,12 @@ class ObjectPositionPanel(
     title = text.awaiting,
     body = null,
     position = BOTTOM,
-    extraCharacters = names.values.joinToString("") + text.fieldLabels.joinToString("") + text.reset +
+    extraCharacters = names.values.joinToString("") + text.fieldLabels.joinToString("") + text.reset + text.hidden +
             FIELD_CHARS + CARET + HASH + SPACE,
 ) {
     private val fieldNames = text.fieldLabels
     private val resetName = text.reset
+    private val hiddenName = text.hidden
 
     private var selected: Instrument? = null
 
@@ -102,6 +105,8 @@ class ObjectPositionPanel(
 
     private var fieldBoxes: List<DialogBox> = emptyList()
     private var resetBox = DialogBox(0f, 0f, 0f, 0f)
+    /** The hidden toggle's label and checkbox, either of which toggles it. */
+    private var hiddenBox = DialogBox(0f, 0f, 0f, 0f)
 
     private lateinit var fieldRing: Geometry
     private lateinit var fieldLabels: List<BitmapText>
@@ -109,6 +114,9 @@ class ObjectPositionPanel(
     private lateinit var fieldTexts: List<BitmapText>
     private lateinit var resetFill: Geometry
     private lateinit var resetLabel: BitmapText
+    private lateinit var hiddenLabel: BitmapText
+    private lateinit var hiddenFill: Geometry
+    private lateinit var hiddenCheck: Geometry
 
     /** Where the left button went down on the stage, while it's held: a release near it is a click, not a drag. */
     private var pressedAt: Vector2f? = null
@@ -121,7 +129,11 @@ class ObjectPositionPanel(
         fieldTexts = fieldValues.map { label(textFont, format(it), TEXT_SIZE, ON_SURFACE) }
         resetFill = rectangle(resetName, SURFACE_HIGHLIGHT)
         resetLabel = label(textFont, resetName, TEXT_SIZE, PRIMARY)
-        (listOf(fieldRing, resetFill, resetLabel) + fieldLabels + fieldFills + fieldTexts).forEach(::attachChild)
+        hiddenLabel = label(textFont, hiddenName, TEXT_SIZE, ON_SURFACE_VARIANT)
+        hiddenFill = rectangle(hiddenName, SURFACE_HIGHLIGHT)
+        hiddenCheck = rectangle("HiddenCheck", PRIMARY)
+        (listOf(fieldRing, resetFill, resetLabel, hiddenLabel, hiddenFill, hiddenCheck) + fieldLabels + fieldFills +
+            fieldTexts).forEach(::attachChild)
         showResetButton(false)
         disableFields()
         open()
@@ -133,7 +145,7 @@ class ObjectPositionPanel(
 
     override fun contentSize(): Pair<Float, Float> {
         val width = fieldLabels.sumOf { (it.lineWidth + FIELD_LABEL_GAP + FIELD_WIDTH).toDouble() }.toFloat() +
-            FIELD_GAP * (fieldLabels.size - 1)
+            FIELD_GAP * fieldLabels.size + hiddenLabel.lineWidth + FIELD_LABEL_GAP + CHECKBOX_SIZE
         return width to FIELD_HEIGHT
     }
 
@@ -162,6 +174,18 @@ class ObjectPositionPanel(
             place(fieldFills[i], box, z = 3f)
             fieldTexts[i].setLocalTranslation(box.x + FIELD_PADDING, box.y + (box.height + fieldTexts[i].lineHeight) / 2, 4f)
         }
+
+        // The hidden toggle after the fields.
+        hiddenLabel.setLocalTranslation(x, row.y + (row.height + hiddenLabel.lineHeight) / 2, 4f)
+        val checkbox = DialogBox(
+            x + hiddenLabel.lineWidth + FIELD_LABEL_GAP,
+            row.y + (row.height - CHECKBOX_SIZE) / 2,
+            CHECKBOX_SIZE,
+            CHECKBOX_SIZE,
+        )
+        hiddenBox = DialogBox(x, row.y, checkbox.x + checkbox.width - x, row.height)
+        place(hiddenFill, checkbox, z = 3f)
+        place(hiddenCheck, checkbox.grow(-CHECK_INSET), z = 4f)
     }
 
     override fun updateContent(tpf: Float) {
@@ -180,7 +204,7 @@ class ObjectPositionPanel(
                 if (fieldValues[index] != f) return true
             }
         }
-        return false
+        return selected?.arrangementHidden == true
     }
 
     private fun updateResetButton() {
@@ -218,6 +242,10 @@ class ObjectPositionPanel(
     override fun onPanelClick(point: Pair<Float, Float>) {
         if (selected != null && point in resetBox) {
             reset()
+            return
+        }
+        if (fieldsEnabled && point in hiddenBox) {
+            toggleHidden()
             return
         }
         val field = fieldBoxes.indexOfFirst { point in it }
@@ -264,6 +292,13 @@ class ObjectPositionPanel(
         cancelEditing()
         fieldsEnabled = false
         fieldTexts.forEach { it.cullHint = Spatial.CullHint.Always }
+        showHidden(false)
+    }
+
+    private fun showHidden(hidden: Boolean) {
+        if (::hiddenCheck.isInitialized) {
+            hiddenCheck.cullHint = if (hidden) Spatial.CullHint.Inherit else Spatial.CullHint.Always
+        }
     }
 
     private fun startEditing(index: Int) {
@@ -327,10 +362,17 @@ class ObjectPositionPanel(
         updateArrangement()
     }
 
-    /** Puts the selected instrument back where it normally stands. */
+    private fun toggleHidden() {
+        val instrument = selected ?: return
+        instrument.arrangementHidden = !instrument.arrangementHidden
+        updateArrangement()
+    }
+
+    /** Puts the selected instrument back where it normally stands, shown. */
     private fun reset() {
         val instrument = selected ?: return
         val current = arrangementOf(instrument) ?: return
+        instrument.arrangementHidden = false
         // The pivot is in the instrument's own unarranged space, so it still holds once the arrangement is undone; it's
         // kept rather than measured again, because the bounds won't catch up with the reset until the next frame.
         val reset = InstrumentArrangement(current.pivot)
@@ -350,6 +392,7 @@ class ObjectPositionPanel(
         }
         fieldsEnabled = true
         values.forEachIndexed { i, value -> setField(i, value) }
+        showHidden(selected?.arrangementHidden == true)
         updateResetButton()
     }
 
@@ -388,6 +431,8 @@ class ObjectPositionPanel(
         const val FIELD_PADDING = 8f
         const val RESET_HEIGHT = 28f
         const val RESET_PADDING = 12f
+        const val CHECKBOX_SIZE = 20f
+        const val CHECK_INSET = 5f
 
         /** What can be typed into a field: enough for a signed decimal number. */
         const val FIELD_CHARS = "0123456789.-"

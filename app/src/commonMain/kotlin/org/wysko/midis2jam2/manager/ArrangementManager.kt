@@ -18,17 +18,29 @@
 package org.wysko.midis2jam2.manager
 
 import com.jme3.app.Application
+import org.wysko.midis2jam2.arrange.ArrangementGhosts
 
 /**
  * Applies the config's saved arrangement. Done here rather than at band build because drum set visibility needs the
- * managers to exist.
+ * managers to exist. Hidden instruments are already left out of the band, except while arranging, when they're shown
+ * see-through.
  */
 class ArrangementManager(context: PerformanceManager) : BaseManager(context) {
+    private val ghosts = ArrangementGhosts()
+
     override fun initialize(app: Application) {
-        val placements = context.config.arrangement.placements
-        if (placements.isEmpty()) return
+        val instruments = context.config.arrangement.instruments
+        if (instruments.isEmpty()) return
         context.instruments.forEach { instrument ->
-            placements[instrument.arrangementKey]?.let { instrument.arrangeAt(it.toTransform()) }
+            instruments[instrument.arrangementKey]?.let { staging ->
+                staging.placement?.let { instrument.arrangeAt(it.toTransform()) }
+                instrument.arrangementHidden = staging.hidden == true
+            }
         }
+    }
+
+    override fun update(tpf: Float) {
+        if (!context.config.isArranging) return
+        context.instruments.forEach { ghosts.update(it.arrangement, it.arrangementHidden) }
     }
 }

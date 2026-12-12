@@ -47,6 +47,7 @@ import midis2jam2.app.generated.resources.Res
 import midis2jam2.app.generated.resources.arrange_dialog_cancel
 import midis2jam2.app.generated.resources.arrange_dialog_save
 import midis2jam2.app.generated.resources.arrange_object_awaiting
+import midis2jam2.app.generated.resources.arrange_object_hidden
 import midis2jam2.app.generated.resources.arrange_object_pitch
 import midis2jam2.app.generated.resources.arrange_object_reset
 import midis2jam2.app.generated.resources.arrange_object_roll
@@ -395,6 +396,7 @@ private fun arrangementObjectPositionText(): ArrangementObjectPositionText = try
             yaw = getString(Res.string.arrange_object_yaw),
             roll = getString(Res.string.arrange_object_roll),
             reset = getString(Res.string.arrange_object_reset),
+            hidden = getString(Res.string.arrange_object_hidden),
         )
     }
 } catch (_: Exception) {

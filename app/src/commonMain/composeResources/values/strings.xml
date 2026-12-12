@@ -270,6 +270,7 @@
     <string name="arrange_object_roll">Roll</string>
     <string name="arrange_object_scale">Scale</string>
     <string name="arrange_object_reset">Reset</string>
+    <string name="arrange_object_hidden">Hidden</string>
     <string name="arrange_dialog_save">Save Changes</string>
     <string name="arrange_dialog_cancel">Discard</string>
 

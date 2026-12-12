@@ -229,7 +229,19 @@ abstract class Instrument(
 
     /** e.g. "Keyboard#1" for the second keyboard. */
     val arrangementKey: String
-        get() = "${this::class.simpleName}#${findSimilar().indexOf(this)}"
+        get() = fixedArrangementKey ?: "${this::class.simpleName}#${findSimilar().indexOf(this)}"
+
+    private var fixedArrangementKey: String? = null
+    /** Keeps [arrangementKey] as it is now, so dropping hidden instruments from the band doesn't renumber the rest. */
+    internal fun fixArrangementKey() {
+        fixedArrangementKey = arrangementKey
+    }
+
+    /**
+     * Whether the user's arrangement hides this instrument. A hidden instrument is left out of the band for a
+     * performance, and shown see-through while arranging.
+     */
+    var arrangementHidden: Boolean = false
 
     /** Transform without the arrangement, at rest. */
     private fun homeTransform(): Transform =
