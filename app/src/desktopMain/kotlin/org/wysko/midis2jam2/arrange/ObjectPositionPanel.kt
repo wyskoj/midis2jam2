@@ -85,7 +85,7 @@ class ObjectPositionPanel(
     body = null,
     position = BOTTOM,
     extraCharacters = names.values.joinToString("") + text.fieldLabels.joinToString("") + text.reset +
-            FIELD_CHARS + CARET,
+            FIELD_CHARS + CARET + HASH + SPACE,
 ) {
     private val fieldNames = text.fieldLabels
     private val resetName = text.reset
@@ -301,7 +301,9 @@ class ObjectPositionPanel(
         val hit = results.closestCollision?.geometry
         val instrument = hit?.let { h -> context.instruments.firstOrNull { h in it } }
         selected = instrument
-        setTitle(instrument?.let { it.name?.let(names::get) ?: it.javaClass.simpleName } ?: title.orEmpty())
+        setTitle(instrument?.let {
+            (it.name?.let(names::get) ?: it.javaClass.simpleName)+ (it.namedIndex?.let { index -> " #{${index+1}}" } ?: "")
+        } ?: title.orEmpty())
         updateArrangement()
     }
 
@@ -390,5 +392,7 @@ class ObjectPositionPanel(
         /** What can be typed into a field: enough for a signed decimal number. */
         const val FIELD_CHARS = "0123456789.-"
         const val CARET = "|"
+        const val HASH = "#"
+        const val SPACE = " "
     }
 }

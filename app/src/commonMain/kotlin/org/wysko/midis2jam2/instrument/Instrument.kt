@@ -134,6 +134,12 @@ abstract class Instrument(
     var name: StringResource? = null
         internal set
 
+    val namedIndex: Int?
+        get() {
+            val similar = findSimilar()
+            return if (similar.size >= 2) similar.indexOf(this) else null
+        }
+
     /**
      * Called every frame. All logic for the instrument should be handled here.
      *
