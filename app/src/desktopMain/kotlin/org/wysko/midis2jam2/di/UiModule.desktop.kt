@@ -43,6 +43,7 @@ actual val uiModule: Module = module {
         RecordTabModel(
             recorder = get<ApplicationService>(),
             persistor = RecordTabPersistor.forUser(),
+            arrangementLibrary = get(),
         )
     }
     single { SearchTabModel() }

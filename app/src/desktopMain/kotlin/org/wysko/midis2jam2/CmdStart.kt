@@ -76,9 +76,12 @@ object CmdStart : KoinComponent {
      * Records as [command] says, printing progress, and returns the exit code: zero only if the video was saved.
      */
     private fun record(applicationService: ApplicationService, command: RecordCliArgs.Record): Int {
-        val options = command.toOptions(RecordTabPersistor.forUser().load())
+        val saved = RecordTabPersistor.forUser().load()
+        val options = command.toOptions(saved)
+        val library: ArrangementLibrary by inject()
+        val arrangement = saved.arrangement?.takeIf { it in library.names.value }
         println("Recording ${command.midiFile} to ${options.outputPath} (${options.width}x${options.height}, ${options.fps} fps)")
-        applicationService.startRecording(command.midiFile, options)
+        applicationService.startRecording(command.midiFile, options, arrangement)
         try {
             SplashScreen.hide()
         } catch (_: Exception) {}

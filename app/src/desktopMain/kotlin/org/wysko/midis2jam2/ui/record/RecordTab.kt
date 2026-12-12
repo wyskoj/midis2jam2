@@ -95,11 +95,13 @@ import io.github.vinceglb.filekit.PlatformFile
 import java.io.File
 import kotlin.time.Duration
 import midis2jam2.app.generated.resources.Res
+import midis2jam2.app.generated.resources.arrangement_none
 import midis2jam2.app.generated.resources.cancel
 import midis2jam2.app.generated.resources.check_circle
 import midis2jam2.app.generated.resources.error
 import midis2jam2.app.generated.resources.folder
 import midis2jam2.app.generated.resources.music_note
+import midis2jam2.app.generated.resources.record_arrangement
 import midis2jam2.app.generated.resources.record_cancelled
 import midis2jam2.app.generated.resources.record_change_file
 import midis2jam2.app.generated.resources.record_choose_file
@@ -208,6 +210,8 @@ object RecordTab : Tab {
         val recordingState by model.recordingState.collectAsState()
         val isRecordEnabled by model.isRecordEnabled.collectAsState(initial = false)
         val backgroundWarning by model.backgroundWarning.collectAsState(initial = null)
+        val selectedArrangement by model.selectedArrangement.collectAsState(initial = null)
+        val arrangements by model.arrangements.collectAsState()
         var pendingBackgroundWarning by remember { mutableStateOf<BackgroundWarning?>(null) }
         val isRendering = recordingState is RecordingState.Rendering
 
@@ -263,6 +267,18 @@ object RecordTab : Tab {
 
                     // No section headings: with this few controls, their labels and the spacing group them.
                     Column(verticalArrangement = Arrangement.spacedBy(CONTROL_GAP)) {
+                        if (arrangements.isNotEmpty()) {
+                            Labelled(stringResource(Res.string.record_arrangement)) {
+                                CompactDropdown(
+                                    options = arrangements + null,
+                                    selected = selectedArrangement,
+                                    optionLabel = { it ?: stringResource(Res.string.arrangement_none) },
+                                    enabled = !isRendering,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onSelect = model::setSelectedArrangement,
+                                )
+                            }
+                        }
                         Labelled(stringResource(Res.string.record_resolution)) {
                             SizePicker(
                                 width = width,

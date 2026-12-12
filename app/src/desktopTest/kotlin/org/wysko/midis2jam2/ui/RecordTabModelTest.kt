@@ -26,6 +26,7 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
 import org.wysko.midis2jam2.domain.settings.PreferenceBackedSettingsRepository
 import org.wysko.midis2jam2.domain.settings.SettingsRepository
 import org.wysko.midis2jam2.record.RecordOptions
@@ -41,6 +42,7 @@ import org.wysko.midis2jam2.ui.record.RecordTabModel
 import org.wysko.midis2jam2.ui.settings.SettingsModel
 import java.io.File
 import java.util.Properties
+import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -59,6 +61,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class RecordTabModelTest {
     private val store = PropertiesSettings(Properties())
     private val recorder = FakeRecorder()
+    private val arrangementsDirectory = createTempDirectory("arrangements").toFile()
+    private val arrangements = ArrangementLibrary(arrangementsDirectory)
 
     @BeforeTest
     fun startGraph() {
@@ -77,6 +81,54 @@ class RecordTabModelTest {
     @AfterTest
     fun stopGraph() {
         stopKoin()
+        arrangementsDirectory.deleteRecursively()
+    }
+
+    @Test
+    fun `recording uses the chosen arrangement, or none`() {
+        arrangements.create("Live")
+        val model = newModel()
+        model.setMidiFile(File("/music/song.mid"))
+
+        model.startRecording()
+        model.setSelectedArrangement("Live")
+        model.startRecording()
+        model.setSelectedArrangement(null)
+        model.startRecording()
+
+        assertEquals(listOf(null, "Live", null), recorder.started.map { it.third })
+    }
+
+    @Test
+    fun `the chosen arrangement is remembered for next time`() = runTest {
+        arrangements.create("Live")
+        newModel().setSelectedArrangement("Live")
+
+        assertEquals("Live", newModel().selectedArrangement.first())
+    }
+
+    @Test
+    fun `an arrangement that has since been deleted counts as none`() = runTest {
+        arrangements.create("Live")
+        newModel().setSelectedArrangement("Live")
+        File(arrangementsDirectory, "Live${ArrangementLibrary.SUFFIX}").delete()
+
+        val model = newModel()
+        model.setMidiFile(File("/music/song.mid"))
+        model.startRecording()
+
+        assertNull(model.selectedArrangement.first())
+        assertNull(recorder.started.single().third)
+    }
+
+    @Test
+    fun `an arrangement made elsewhere can be chosen without reopening the tab`() {
+        val model = newModel()
+        assertEquals(emptyList(), model.arrangements.value)
+
+        arrangements.create("Live")
+
+        assertEquals(listOf("Live"), model.arrangements.value)
     }
 
     @Test
@@ -154,7 +206,7 @@ class RecordTabModelTest {
 
         model.startRecording()
 
-        val (midi, options) = recorder.started.single()
+        val (midi, options, _) = recorder.started.single()
         assertEquals(File("/music/song.mid"), midi)
         assertEquals(1280 to 720, options.width to options.height)
         assertEquals(30, options.fps)
@@ -235,7 +287,7 @@ class RecordTabModelTest {
         model.setHeight("1920")
         assertNull(model.selectedPreset.first(), "A size of one's own matches no preset")
         model.startRecording()
-        val (_, options) = recorder.started.single()
+        val (_, options, _) = recorder.started.single()
         assertEquals(1080 to 1920, options.width to options.height, "The typed size is what's recorded")
 
         model.setWidth("1280")
@@ -308,15 +360,15 @@ class RecordTabModelTest {
 
     private fun byteArrayOf(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 
-    private fun newModel() = RecordTabModel(recorder, RecordTabPersistor(store))
+    private fun newModel() = RecordTabModel(recorder, RecordTabPersistor(store), arrangements)
 
     private class FakeRecorder : Recorder {
         override val isBusy = MutableStateFlow(false)
         override val recordingState: StateFlow<RecordingState> = MutableStateFlow(RecordingState.Idle)
-        val started = mutableListOf<Pair<File, RecordOptions>>()
+        val started = mutableListOf<Triple<File, RecordOptions, String?>>()
 
-        override fun startRecording(midiFile: File, options: RecordOptions) {
-            started += midiFile to options
+        override fun startRecording(midiFile: File, options: RecordOptions, arrangementName: String?) {
+            started += Triple(midiFile, options, arrangementName)
         }
 
         override fun cancelRecording() = Unit
