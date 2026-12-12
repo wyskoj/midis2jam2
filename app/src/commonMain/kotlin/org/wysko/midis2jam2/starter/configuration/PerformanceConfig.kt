@@ -18,6 +18,8 @@
 package org.wysko.midis2jam2.starter.configuration
 
 import kotlinx.serialization.Serializable
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
+import org.wysko.midis2jam2.arrange.StageArrangement
 import org.wysko.midis2jam2.domain.HomeTabPersistor
 import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.domain.settings.SettingsRepository
@@ -34,6 +36,7 @@ import org.wysko.midis2jam2.domain.settings.SettingsRepository
  * @property isLooping Whether playback restarts when the song ends.
  * @property isArranging Whether the stage is being arranged: a click selects what's under the cursor, and the camera
  * turns only while the mouse is dragged, with the cursor left showing.
+ * @property arrangementName The arrangement [arrangement] was loaded from, and is saved to when arranging.
  */
 @Serializable
 data class PerformanceConfig(
@@ -42,6 +45,8 @@ data class PerformanceConfig(
     val soundbank: String? = null,
     val isLooping: Boolean = false,
     val isArranging: Boolean = false,
+    val arrangementName: String? = null,
+    val arrangement: StageArrangement = StageArrangement(),
 ) {
     companion object {
         /**
@@ -75,9 +80,13 @@ fun PerformanceConfig.staging(): PerformanceConfig = showingEveryInstrument().le
 class PerformanceConfigFactory(
     private val settingsRepository: SettingsRepository,
     private val homeTabPersistor: HomeTabPersistor,
+    private val arrangements: ArrangementLibrary,
 ) {
     /** Captures the current settings and home tab choices for a performance that [isLooping] or not. */
-    fun create(isLooping: Boolean): PerformanceConfig {
+    fun create(
+        isLooping: Boolean,
+        arrangementName: String? = homeTabPersistor.load().arrangement,
+    ): PerformanceConfig {
         val homeTab = homeTabPersistor.load()
         return PerformanceConfig(
             settings = settingsRepository.appSettings.value,
@@ -85,6 +94,8 @@ class PerformanceConfigFactory(
             midiDevice = homeTab.midiDevice.ifBlank { PerformanceConfig.DEFAULT_MIDI_DEVICE },
             soundbank = homeTab.soundbank,
             isLooping = isLooping,
+            arrangementName = arrangementName,
+            arrangement = arrangements.load(arrangementName),
         )
     }
 }

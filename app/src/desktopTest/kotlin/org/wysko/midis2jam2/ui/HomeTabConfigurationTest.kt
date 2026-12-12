@@ -19,6 +19,7 @@ package org.wysko.midis2jam2.ui
 
 import org.wysko.midis2jam2.testing.withCamera
 import com.russhwolf.settings.PropertiesSettings
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -208,7 +209,8 @@ class HomeTabConfigurationTest {
         ): PerformanceConfigFactory {
             val store = PropertiesSettings(Properties())
             val persistor = PreferenceBackedHomeTabPersistor(store).apply { save(state) }
-            return PerformanceConfigFactory(inMemorySettings(settings), persistor)
+            val arrangements = ArrangementLibrary(kotlin.io.path.createTempDirectory("arrangements").toFile())
+            return PerformanceConfigFactory(inMemorySettings(settings), persistor, arrangements)
         }
 
         fun inMemorySettings(settings: AppSettings): SettingsRepository {

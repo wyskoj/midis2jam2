@@ -29,25 +29,34 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
+import org.wysko.midis2jam2.arrange.ArrangementNameProblem
 import org.wysko.midis2jam2.domain.ApplicationService
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import java.io.File
 
-/**
- * The arrange tab: pick a MIDI file, and open the stage with every instrument of it on at once, for the user to look
- * around (see [ApplicationService.startArranging]).
- */
-class ArrangeTabModel(private val applicationService: ApplicationService) : ScreenModel {
+class ArrangeTabModel(
+    private val applicationService: ApplicationService,
+    private val arrangements: ArrangementLibrary,
+) : ScreenModel {
     private val _midiFile = MutableStateFlow<File?>(null)
+
+    val arrangementNames: StateFlow<List<String>>
+        get() = arrangements.names
+
+    private val _arrangement = MutableStateFlow<String?>(null)
+
+    val arrangement: StateFlow<String?>
+        get() = _arrangement
 
     /** The MIDI file whose band is shown, once one is chosen. */
     val midiFile: StateFlow<File?>
         get() = _midiFile
 
-    /** The stage can be opened: a file is chosen, and nothing else is running. */
-    val isStartEnabled: Flow<Boolean> = _midiFile.combine(applicationService.isApplicationRunning) { file, isRunning ->
-        file != null && !isRunning
-    }
+    val isStartEnabled: Flow<Boolean> =
+        combine(_arrangement, _midiFile, applicationService.isApplicationRunning) { arrangement, file, isRunning ->
+            arrangement != null && file != null && !isRunning
+        }
 
     /** The stage has been asked for and isn't shown yet. */
     val isLoading: StateFlow<Boolean>
@@ -57,9 +66,26 @@ class ArrangeTabModel(private val applicationService: ApplicationService) : Scre
         _midiFile.value = file
     }
 
-    /** Opens the stage for the chosen file. */
+    fun setArrangement(name: String) {
+        _arrangement.value = name
+    }
+
+    fun refreshArrangements() {
+        arrangements.refresh()
+        if (_arrangement.value !in arrangements.names.value) _arrangement.value = null
+    }
+
+    fun problemWith(name: String): ArrangementNameProblem? = arrangements.problemWith(name)
+
+    fun createArrangement(name: String) {
+        _arrangement.value = arrangements.create(name)
+    }
+
     fun startArranging() {
-        applicationService.startArranging(checkNotNull(_midiFile.value) { "No MIDI file chosen." })
+        applicationService.startArranging(
+            checkNotNull(_arrangement.value) { "No arrangement chosen." },
+            checkNotNull(_midiFile.value) { "No MIDI file chosen." },
+        )
     }
 
     @Composable

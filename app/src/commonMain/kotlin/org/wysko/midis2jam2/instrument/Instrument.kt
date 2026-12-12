@@ -16,6 +16,7 @@
  */
 package org.wysko.midis2jam2.instrument
 
+import com.jme3.math.Transform
 import com.jme3.scene.Node
 import com.jme3.scene.Spatial
 import org.jetbrains.compose.resources.StringResource
@@ -218,6 +219,23 @@ abstract class Instrument(
             index = current
             adjustForMultipleInstances(Duration.ZERO)
         }
+    }
+
+    /** e.g. "Keyboard#1" for the second keyboard. */
+    val arrangementKey: String
+        get() = "${this::class.simpleName}#${findSimilar().indexOf(this)}"
+
+    /** Transform without the arrangement, at rest. */
+    private fun homeTransform(): Transform =
+        atRest { placement.localTransform.clone().combineWithParent(root.localTransform) }
+
+    /** Transform with the arrangement, at rest. */
+    fun arrangedTransform(): Transform = homeTransform().combineWithParent(arrangement.localTransform)
+
+    /** Sets [arrangement] so that [arrangedTransform] equals [transform]. */
+    fun arrangeAt(transform: Transform) {
+        val offset = transform.toTransformMatrix().mult(homeTransform().toTransformMatrix().invert())
+        arrangement.localTransform = Transform().apply { fromTransformMatrix(offset) }
     }
 
     /**

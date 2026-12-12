@@ -249,8 +249,18 @@
     <!-- Arrange -->
     <string name="tab_arrange">Arrange</string>
     <string name="arrange_title">Arrange the stage</string>
-    <string name="arrange_description">Choose a MIDI file to see every instrument in it on stage at once. Nothing plays, so you can move the camera around and look at the layout.</string>
+    <string name="arrange_description">Choose a MIDI file to see every instrument in it on stage at once and use the arrangement tools to move instruments around the stage. Name your arrangements to reuse in performances and recordings.</string>
     <string name="arrange_start">Open stage</string>
+    <string name="arrangement">Arrangement</string>
+    <string name="arrangement_none">None</string>
+    <string name="arrangement_choose">Choose an arrangement</string>
+    <string name="arrangement_new">New arrangement…</string>
+    <string name="arrangement_new_title">New arrangement</string>
+    <string name="arrangement_new_name">Name</string>
+    <string name="arrangement_new_create">Create</string>
+    <string name="arrangement_new_cancel">Cancel</string>
+    <string name="arrangement_name_exists">There is already an arrangement with this name.</string>
+    <string name="arrangement_name_invalid">A name can't start with a dot or contain / \\ : * ? \" &lt; &gt; |</string>
     <string name="arrange_object_awaiting">Waiting for selection...</string>
     <string name="arrange_object_x">X</string>
     <string name="arrange_object_y">Y</string>

@@ -34,7 +34,7 @@ import org.wysko.midis2jam2.ui.settings.SettingsScreenModel
 
 actual val uiModule: Module = module {
     // Tabs
-    single<HomeScreenModel> { DesktopHomeScreenModel(get(), get(), get()) }
+    single<HomeScreenModel> { DesktopHomeScreenModel(get(), get(), get(), get()) }
     single { SettingsModel(get()) }
     single { HistoryScreenModel(get()) }
 
@@ -46,7 +46,7 @@ actual val uiModule: Module = module {
         )
     }
     single { SearchTabModel() }
-    single { ArrangeTabModel(get()) }
+    single { ArrangeTabModel(get(), get()) }
 
     // Navigation
     single { NavigationModel() }

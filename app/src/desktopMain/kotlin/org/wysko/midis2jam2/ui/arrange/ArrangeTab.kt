@@ -36,9 +36,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -51,13 +54,13 @@ import midis2jam2.app.generated.resources.Res
 import midis2jam2.app.generated.resources.arrange_description
 import midis2jam2.app.generated.resources.arrange_start
 import midis2jam2.app.generated.resources.arrange_title
+import midis2jam2.app.generated.resources.arrangement_choose
 import midis2jam2.app.generated.resources.tab_arrange
 import org.jetbrains.compose.resources.stringResource
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
 import org.wysko.midis2jam2.ui.home.MidiFileSelector
 import org.wysko.midis2jam2.util.FileDragAndDrop
 
-/** The arrange tab: choose a MIDI file and open the stage with all of its instruments on it. */
 object ArrangeTab : Tab {
     override val options: TabOptions
         @Composable
@@ -74,6 +77,22 @@ object ArrangeTab : Tab {
         val isStartEnabled by model.isStartEnabled.collectAsState(initial = false)
         val isLoading by model.isLoading.collectAsState()
         val midiFilePicker = model.midiFilePicker()
+        val arrangementNames by model.arrangementNames.collectAsState()
+        val arrangement by model.arrangement.collectAsState()
+        var isNewArrangementOpen by remember { mutableStateOf(false) }
+
+        LaunchedEffect(Unit) { model.refreshArrangements() }
+
+        if (isNewArrangementOpen) {
+            NewArrangementDialog(
+                problemWith = model::problemWith,
+                onCreate = {
+                    model.createArrangement(it)
+                    isNewArrangementOpen = false
+                },
+                onDismiss = { isNewArrangementOpen = false },
+            )
+        }
 
         val dragAndDropTarget = remember {
             FileDragAndDrop {
@@ -99,6 +118,13 @@ object ArrangeTab : Tab {
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
+                    ArrangementSelector(
+                        names = arrangementNames,
+                        selected = arrangement,
+                        emptyLabel = stringResource(Res.string.arrangement_choose),
+                        modifier = Modifier.fillMaxWidth(),
+                        onNew = { isNewArrangementOpen = true },
+                    ) { name -> name?.let(model::setArrangement) }
                     MidiFileSelector(
                         selectedMidiFile = midiFile?.name ?: "",
                         modifier = Modifier.fillMaxWidth(),

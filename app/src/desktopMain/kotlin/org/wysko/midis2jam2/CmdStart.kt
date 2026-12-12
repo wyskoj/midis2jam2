@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
+import org.wysko.midis2jam2.arrange.ArrangementNameProblem
 import org.wysko.midis2jam2.domain.ApplicationService
 import org.wysko.midis2jam2.domain.ExecutionState
 import org.wysko.midis2jam2.record.RecordCliArgs
@@ -37,6 +39,8 @@ private const val EXIT_USAGE = 2
 /** The flag that opens a MIDI file's stage to be arranged, rather than played. */
 private const val ARRANGE_FLAG = "--arrange"
 
+private const val DEFAULT_ARRANGEMENT = "Default"
+
 /** How often, in percent, recording progress is printed. */
 private const val PROGRESS_STEP = 5
 
@@ -49,10 +53,10 @@ object CmdStart : KoinComponent {
         if (args.first() == ARRANGE_FLAG) {
             val file = args.getOrNull(1)?.let(::File)
             if (file == null || !file.isFile) {
-                System.err.println("Usage: midis2jam2 $ARRANGE_FLAG <midi file>")
+                System.err.println("Usage: midis2jam2 $ARRANGE_FLAG <midi file> [arrangement name]")
                 exitProcess(EXIT_USAGE)
             }
-            startArrangingFile(applicationService, file)
+            startArrangingFile(applicationService, file, args.getOrNull(2) ?: DEFAULT_ARRANGEMENT)
             return
         }
 
@@ -129,9 +133,18 @@ object CmdStart : KoinComponent {
         }
     }
 
-    /** Opens the stage for [midiFile] to be arranged, and waits until it is closed. */
-    private fun startArrangingFile(applicationService: ApplicationService, midiFile: File) {
-        applicationService.startArranging(midiFile)
+    /** Creates [arrangement] if missing, then blocks until the stage is closed. */
+    private fun startArrangingFile(applicationService: ApplicationService, midiFile: File, arrangement: String) {
+        val library: ArrangementLibrary by inject()
+        val name = when (library.problemWith(arrangement)) {
+            null -> library.create(arrangement)
+            ArrangementNameProblem.AlreadyExists -> arrangement.trim()
+            else -> {
+                System.err.println("\"$arrangement\" can't name an arrangement.")
+                exitProcess(EXIT_USAGE)
+            }
+        }
+        applicationService.startArranging(name, midiFile)
         try {
             SplashScreen.hide()
         } catch (_: Exception) {}

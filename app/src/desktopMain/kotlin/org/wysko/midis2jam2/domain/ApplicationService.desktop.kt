@@ -133,10 +133,10 @@ actual class ApplicationService : KoinComponent, Recorder {
      * performance would (see [play]), and is [isLoading][PerformanceRun.isLoading] until its band is shown, but it is
      * not a playback, so it never goes in History.
      */
-    fun startArranging(midiFile: File) {
+    fun startArranging(arrangementName: String, midiFile: File) {
         check(!run.isRunning.value) { "A performance is already running." }
         run.play()
-        val config = createConfig(isLooping = false)
+        val config = createConfig(isLooping = false, arrangementName = arrangementName)
         if (isMacOs() || isRendererForced()) {
             val bundle = encodeBundle(
                 RendererBundle(midiFiles = listOf(midiFile.absolutePath), config = config, isArranging = true)
@@ -250,9 +250,9 @@ actual class ApplicationService : KoinComponent, Recorder {
     private fun encodeBundle(rendererBundle: RendererBundle): String =
         Base64.getEncoder().encodeToString(Json.encodeToString(rendererBundle).encodeToByteArray())
 
-    private fun createConfig(isLooping: Boolean): PerformanceConfig {
+    private fun createConfig(isLooping: Boolean, arrangementName: String? = null): PerformanceConfig {
         val factory: PerformanceConfigFactory by inject()
-        return factory.create(isLooping)
+        return if (arrangementName != null) factory.create(isLooping, arrangementName) else factory.create(isLooping)
     }
 
     private fun detectJavaExecutable(): String {

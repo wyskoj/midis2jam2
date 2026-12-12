@@ -66,6 +66,7 @@ import org.wysko.midis2jam2.instrument.algorithmic.assignment.Looks
 import org.jetbrains.compose.resources.StringResource
 import org.wysko.midis2jam2.arrange.ArrangementMenuDialog
 import org.wysko.midis2jam2.arrange.ArrangementMenuText
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
 import org.wysko.midis2jam2.arrange.ArrangementObjectPositionText
 import org.wysko.midis2jam2.arrange.ObjectPositionPanel
 import java.util.concurrent.CountDownLatch
@@ -234,9 +235,11 @@ internal class DesktopShell(
     }
 
     fun stagingManagers(performance: PerformanceManager): List<BaseManager> {
+        val name = checkNotNull(performance.config.arrangementName) { "The stage must be arranged for a named arrangement" }
+        val persistor = ArrangementLibrary.forUser().persistor(name)
         return listOf(
             ObjectPositionPanel(performance, arrangementObjectPositionText(), instrumentNames()),
-            ArrangementMenuDialog(performance, arrangementMenuText())
+            ArrangementMenuDialog(performance, arrangementMenuText(), persistor)
         )
     }
 
