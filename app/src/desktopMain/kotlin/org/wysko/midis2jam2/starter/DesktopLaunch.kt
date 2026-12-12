@@ -33,7 +33,6 @@ import org.wysko.midis2jam2.session.PerformanceOutput
 import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.session.PortsOutput
 import org.wysko.midis2jam2.session.SessionListener
-import org.wysko.midis2jam2.session.SilentOutput
 import org.wysko.midis2jam2.session.SongSource
 import org.wysko.midis2jam2.session.SoundbankLoadException
 import org.wysko.midis2jam2.session.TransportDriver
@@ -68,7 +67,7 @@ internal fun arrangeRequest(file: File, config: PerformanceConfig, listener: Ses
         songs = listOf(songSource(file)),
         config = config,
         mode = PerformanceMode.Arrange,
-        output = SilentOutput,
+        output = MidiDeviceOutput(config.midiDevice, config.soundbank, DevicePreparationSettings.from(config.settings)),
         listener = listener,
     )
 

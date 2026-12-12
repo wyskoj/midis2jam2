@@ -20,9 +20,16 @@ package org.wysko.midis2jam2.arrange
 import com.jme3.app.Application
 import com.jme3.input.KeyInput
 import com.jme3.input.event.KeyInputEvent
+import com.jme3.scene.Geometry
+import com.jme3.scene.Mesh
+import com.jme3.scene.Spatial
+import com.jme3.scene.VertexBuffer
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.manager.PlaybackManager
+import org.wysko.midis2jam2.overlay.DialogBox
 import org.wysko.midis2jam2.overlay.DialogPosition.BOTTOM_RIGHT
 import org.wysko.midis2jam2.overlay.OverlayPanel
+import org.wysko.midis2jam2.overlay.PanelLayout
 import org.wysko.midis2jam2.record.isSinglePress
 
 /** The words [ArrangementMenuDialog] shows, in the user's language. */
@@ -36,6 +43,10 @@ data class ArrangementMenuText(val save: String, val cancel: String) {
     }
 }
 
+/**
+ * The arrangement's menu: a button that plays or pauses the song (showing a play icon while it's paused and a pause
+ * icon while it plays), then Save Changes and Discard Changes.
+ */
 class ArrangementMenuDialog(
     context: PerformanceManager,
     text: ArrangementMenuText,
@@ -43,15 +54,64 @@ class ArrangementMenuDialog(
     context,
     title = null,
     body = null,
-    buttons = listOf(Button(text.save, Style.Text), Button(text.cancel, Style.Destructive)),
+    buttons = listOf(
+        // No words: its icon is drawn over it.
+        Button("", Style.Text),
+        Button(text.save, Style.Text),
+        Button(text.cancel, Style.Destructive),
+    ),
     position = BOTTOM_RIGHT
 ) {
+    private lateinit var playIcon: Geometry
+    private lateinit var pauseBars: List<Geometry>
+
+    private val playback: PlaybackManager?
+        get() = app.stateManager.getState(PlaybackManager::class.java)
+
     override fun initialize(app: Application) {
         super.initialize(app)
+        playIcon = rectangle("PlayIcon", PRIMARY).apply { mesh = triangle() }
+        pauseBars = List(2) { rectangle("PauseIcon$it", PRIMARY) }
+        (listOf(playIcon) + pauseBars).forEach(::attachChild)
         open()
     }
 
-    override fun onButton(index: Int) = endArrangement(save = index == SAVE)
+    override fun layOutContent(layout: PanelLayout) {
+        val box = buttonBoxes[PLAY_PAUSE]
+        val centreX = box.x + box.width / 2
+        val bottom = box.y + (box.height - ICON_SIZE) / 2
+        // A touch right of centre, so the triangle looks centred rather than its bounds.
+        place(playIcon, DialogBox(centreX - ICON_SIZE / 2 + 1f, bottom, ICON_SIZE * 0.85f, ICON_SIZE), z = 4f)
+        val barWidth = (ICON_SIZE * 0.85f - PAUSE_GAP) / 2
+        pauseBars.forEachIndexed { i, bar ->
+            val x = centreX - ICON_SIZE * 0.85f / 2 + i * (barWidth + PAUSE_GAP)
+            place(bar, DialogBox(x, bottom, barWidth, ICON_SIZE), z = 4f)
+        }
+    }
+
+    var hasStaged = false
+
+    override fun update(tpf: Float) {
+        super.update(tpf)
+        if (!hasStaged && playback?.isPlaying == true) {
+            playback!!.pause()
+            hasStaged = true
+        }
+    }
+
+    override fun updateContent(tpf: Float) {
+        val isPlaying = playback?.isPlaying == true
+        playIcon.cullHint = if (isPlaying) Spatial.CullHint.Always else Spatial.CullHint.Inherit
+        pauseBars.forEach { it.cullHint = if (isPlaying) Spatial.CullHint.Inherit else Spatial.CullHint.Always }
+    }
+
+    override fun onButton(index: Int) {
+        when (index) {
+            PLAY_PAUSE -> playback?.togglePlayPause()
+            SAVE -> endArrangement(save = true)
+            CANCEL -> endArrangement(save = false)
+        }
+    }
 
     override fun onKeyEvent(evt: KeyInputEvent) {
         when (true) {
@@ -69,7 +129,19 @@ class ArrangementMenuDialog(
         app.stop()
     }
 
+    /** A unit triangle pointing right, to [place] over a box like [rectangle]'s square. */
+    private fun triangle() = Mesh().apply {
+        setBuffer(VertexBuffer.Type.Position, 3, floatArrayOf(0f, 0f, 0f, 1f, 0.5f, 0f, 0f, 1f, 0f))
+        setBuffer(VertexBuffer.Type.Index, 3, shortArrayOf(0, 1, 2))
+        updateBound()
+    }
+
     private companion object {
-        const val SAVE = 0
+        const val PLAY_PAUSE = 0
+        const val SAVE = 1
+        const val CANCEL = 2
+
+        const val ICON_SIZE = 16f
+        const val PAUSE_GAP = 4f
     }
 }

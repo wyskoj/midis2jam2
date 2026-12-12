@@ -63,9 +63,10 @@ fun PerformanceConfig.showingEveryInstrument(): PerformanceConfig = copy(
  * This configuration, for arranging the stage: every instrument on stage, and the camera turned by dragging (whatever
  * the lock-cursor setting), so that a click is free to select.
  */
-fun PerformanceConfig.arranging(): PerformanceConfig = showingEveryInstrument().let {
+fun PerformanceConfig.staging(): PerformanceConfig = showingEveryInstrument().let {
     it.copy(
         settings = it.settings.copy(controlsSettings = it.settings.controlsSettings.copy(isLockCursor = false)),
+        isLooping = true,
         isArranging = true,
     )
 }

@@ -73,7 +73,7 @@ enum class PerformanceMode(
      * Shown for the user to arrange the stage: every instrument of the song is on stage at once, and nothing plays.
      * The playback keys are left alone, since there is nothing to play; the camera moves as it always does.
      */
-    Arrange(isInteractive = false, mayLoop = false, isStaging = true),
+    Arrange(isInteractive = true, mayLoop = true, isStaging = true),
 }
 
 /**
