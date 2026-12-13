@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Ukjent sang</string>
     <string name="history_clear_invalid_song">Tøm</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Arranger</string>
+    <string name="arrange_title">Arranger scenen</string>
+    <string name="arrange_description">Velg en MIDI-fil for å se alle instrumentene i den på scenen samtidig, og bruk arrangeringsverktøyene til å flytte instrumentene rundt på scenen. Gi arrangementene dine navn for å bruke dem på nytt i fremføringer og opptak.</string>
+    <string name="arrange_start">Åpne scenen</string>
+    <string name="arrangement">Arrangement</string>
+    <string name="arrangement_none">Ingen</string>
+    <string name="arrangement_choose">Velg et arrangement</string>
+    <string name="arrangement_new">Nytt arrangement…</string>
+    <string name="arrangement_new_title">Nytt arrangement</string>
+    <string name="arrangement_new_name">Navn</string>
+    <string name="arrangement_new_create">Opprett</string>
+    <string name="arrangement_new_cancel">Avbryt</string>
+    <string name="arrangement_name_exists">Det finnes allerede et arrangement med dette navnet.</string>
+    <string name="arrangement_name_invalid">Et navn kan ikke starte med punktum eller inneholde / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Venter på valg…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Stamp</string>
+    <string name="arrange_object_yaw">Gir</string>
+    <string name="arrange_object_roll">Rull</string>
+    <string name="arrange_object_scale">Skala</string>
+    <string name="arrange_object_reset">Tilbakestill</string>
+    <string name="arrange_object_hidden">Skjult</string>
+    <string name="arrange_dialog_save">Lagre endringer</string>
+    <string name="arrange_dialog_cancel">Forkast</string>
+
     <!-- Record -->
     <string name="tab_record">Ta opp</string>
     <string name="record_start">Ta opp</string>
     <string name="record_output">Lagre som</string>
+    <string name="record_arrangement">Arrangement</string>
     <string name="record_resolution">Oppløsning</string>
     <string name="record_width">Bredde</string>
     <string name="record_height">Høyde</string>

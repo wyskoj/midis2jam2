@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Canción desconocida</string>
     <string name="history_clear_invalid_song">Borrar</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Organizar</string>
+    <string name="arrange_title">Organiza el escenario</string>
+    <string name="arrange_description">Elige un archivo MIDI para ver todos sus instrumentos en el escenario a la vez y usa las herramientas de disposición para moverlos por el escenario. Ponles nombre a tus disposiciones para reutilizarlas en actuaciones y grabaciones.</string>
+    <string name="arrange_start">Abrir escenario</string>
+    <string name="arrangement">Disposición</string>
+    <string name="arrangement_none">Ninguna</string>
+    <string name="arrangement_choose">Elige una disposición</string>
+    <string name="arrangement_new">Nueva disposición…</string>
+    <string name="arrangement_new_title">Nueva disposición</string>
+    <string name="arrangement_new_name">Nombre</string>
+    <string name="arrangement_new_create">Crear</string>
+    <string name="arrangement_new_cancel">Cancelar</string>
+    <string name="arrangement_name_exists">Ya existe una disposición con este nombre.</string>
+    <string name="arrangement_name_invalid">Un nombre no puede empezar por un punto ni contener / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Esperando selección…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Cabeceo</string>
+    <string name="arrange_object_yaw">Guiñada</string>
+    <string name="arrange_object_roll">Alabeo</string>
+    <string name="arrange_object_scale">Escala</string>
+    <string name="arrange_object_reset">Restablecer</string>
+    <string name="arrange_object_hidden">Oculto</string>
+    <string name="arrange_dialog_save">Guardar cambios</string>
+    <string name="arrange_dialog_cancel">Descartar</string>
+
     <!-- Record -->
     <string name="tab_record">Grabar</string>
     <string name="record_start">Grabar</string>
     <string name="record_output">Guardar como</string>
+    <string name="record_arrangement">Disposición</string>
     <string name="record_resolution">Resolución</string>
     <string name="record_width">Ancho</string>
     <string name="record_height">Alto</string>

@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Tuntematon kappale</string>
     <string name="history_clear_invalid_song">Tyhjennä</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Järjestä</string>
+    <string name="arrange_title">Järjestä lava</string>
+    <string name="arrange_description">Valitse MIDI-tiedosto nähdäksesi sen kaikki soittimet lavalla kerralla ja siirrä soittimia lavalla järjestelytyökaluilla. Nimeä järjestelysi, jotta voit käyttää niitä uudelleen esityksissä ja tallenteissa.</string>
+    <string name="arrange_start">Avaa lava</string>
+    <string name="arrangement">Järjestely</string>
+    <string name="arrangement_none">Ei mitään</string>
+    <string name="arrangement_choose">Valitse järjestely</string>
+    <string name="arrangement_new">Uusi järjestely…</string>
+    <string name="arrangement_new_title">Uusi järjestely</string>
+    <string name="arrangement_new_name">Nimi</string>
+    <string name="arrangement_new_create">Luo</string>
+    <string name="arrangement_new_cancel">Peruuta</string>
+    <string name="arrangement_name_exists">Samanniminen järjestely on jo olemassa.</string>
+    <string name="arrangement_name_invalid">Nimi ei voi alkaa pisteellä eikä sisältää merkkejä / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Odotetaan valintaa…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Kallistus</string>
+    <string name="arrange_object_yaw">Kääntö</string>
+    <string name="arrange_object_roll">Kierto</string>
+    <string name="arrange_object_scale">Mittakaava</string>
+    <string name="arrange_object_reset">Palauta</string>
+    <string name="arrange_object_hidden">Piilotettu</string>
+    <string name="arrange_dialog_save">Tallenna muutokset</string>
+    <string name="arrange_dialog_cancel">Hylkää</string>
+
     <!-- Record -->
     <string name="tab_record">Nauhoita</string>
     <string name="record_start">Nauhoita</string>
     <string name="record_output">Tallenna nimellä</string>
+    <string name="record_arrangement">Järjestely</string>
     <string name="record_resolution">Resoluutio</string>
     <string name="record_width">Leveys</string>
     <string name="record_height">Korkeus</string>

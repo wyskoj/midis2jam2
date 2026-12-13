@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Nieznany utwór</string>
     <string name="history_clear_invalid_song">Wyczyść</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Aranżuj</string>
+    <string name="arrange_title">Zaaranżuj scenę</string>
+    <string name="arrange_description">Wybierz plik MIDI, aby zobaczyć wszystkie jego instrumenty na scenie jednocześnie, i przesuwaj je po scenie za pomocą narzędzi aranżacji. Nazwij swoje aranżacje, aby używać ich ponownie w występach i nagraniach.</string>
+    <string name="arrange_start">Otwórz scenę</string>
+    <string name="arrangement">Aranżacja</string>
+    <string name="arrangement_none">Brak</string>
+    <string name="arrangement_choose">Wybierz aranżację</string>
+    <string name="arrangement_new">Nowa aranżacja…</string>
+    <string name="arrangement_new_title">Nowa aranżacja</string>
+    <string name="arrangement_new_name">Nazwa</string>
+    <string name="arrangement_new_create">Utwórz</string>
+    <string name="arrangement_new_cancel">Anuluj</string>
+    <string name="arrangement_name_exists">Aranżacja o tej nazwie już istnieje.</string>
+    <string name="arrangement_name_invalid">Nazwa nie może zaczynać się od kropki ani zawierać / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Oczekiwanie na wybór…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Pochylenie</string>
+    <string name="arrange_object_yaw">Odchylenie</string>
+    <string name="arrange_object_roll">Przechylenie</string>
+    <string name="arrange_object_scale">Skala</string>
+    <string name="arrange_object_reset">Resetuj</string>
+    <string name="arrange_object_hidden">Ukryty</string>
+    <string name="arrange_dialog_save">Zapisz zmiany</string>
+    <string name="arrange_dialog_cancel">Odrzuć</string>
+
     <!-- Record -->
     <string name="tab_record">Nagrywanie</string>
     <string name="record_start">Nagraj</string>
     <string name="record_output">Zapisz jako</string>
+    <string name="record_arrangement">Aranżacja</string>
     <string name="record_resolution">Rozdzielczość</string>
     <string name="record_width">Szerokość</string>
     <string name="record_height">Wysokość</string>

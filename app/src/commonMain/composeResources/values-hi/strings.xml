@@ -244,10 +244,39 @@
     <string name="history_unknown_song">अज्ञात गीत</string>
     <string name="history_clear_invalid_song">साफ़ करें</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">व्यवस्थित करें</string>
+    <string name="arrange_title">मंच व्यवस्थित करें</string>
+    <string name="arrange_description">एक MIDI फ़ाइल चुनें ताकि उसके सभी वाद्ययंत्र एक साथ मंच पर दिखें, और व्यवस्था टूल से वाद्ययंत्रों को मंच पर इधर-उधर करें। अपनी व्यवस्थाओं को नाम दें ताकि उन्हें प्रस्तुतियों और रिकॉर्डिंग में फिर से उपयोग कर सकें।</string>
+    <string name="arrange_start">मंच खोलें</string>
+    <string name="arrangement">व्यवस्था</string>
+    <string name="arrangement_none">कोई नहीं</string>
+    <string name="arrangement_choose">व्यवस्था चुनें</string>
+    <string name="arrangement_new">नई व्यवस्था…</string>
+    <string name="arrangement_new_title">नई व्यवस्था</string>
+    <string name="arrangement_new_name">नाम</string>
+    <string name="arrangement_new_create">बनाएँ</string>
+    <string name="arrangement_new_cancel">रद्द करें</string>
+    <string name="arrangement_name_exists">इस नाम की व्यवस्था पहले से मौजूद है।</string>
+    <string name="arrangement_name_invalid">नाम बिंदु से शुरू नहीं हो सकता और इसमें ये वर्ण नहीं हो सकते: / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">चयन की प्रतीक्षा है...</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">पिच</string>
+    <string name="arrange_object_yaw">यॉ</string>
+    <string name="arrange_object_roll">रोल</string>
+    <string name="arrange_object_scale">स्केल</string>
+    <string name="arrange_object_reset">रीसेट करें</string>
+    <string name="arrange_object_hidden">छिपा हुआ</string>
+    <string name="arrange_dialog_save">बदलाव सहेजें</string>
+    <string name="arrange_dialog_cancel">छोड़ें</string>
+
     <!-- Record -->
     <string name="tab_record">रिकॉर्ड</string>
     <string name="record_start">रिकॉर्ड करें</string>
     <string name="record_output">इस रूप में सहेजें</string>
+    <string name="record_arrangement">व्यवस्था</string>
     <string name="record_resolution">रेज़ोल्यूशन</string>
     <string name="record_width">चौड़ाई</string>
     <string name="record_height">ऊँचाई</string>

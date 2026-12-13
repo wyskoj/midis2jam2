@@ -261,10 +261,39 @@
     <string name="history_unknown_song">เพลงที่ไม่รู้จัก</string>
     <string name="history_clear_invalid_song">ล้าง</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">จัดวาง</string>
+    <string name="arrange_title">จัดวางเวที</string>
+    <string name="arrange_description">เลือกไฟล์ MIDI เพื่อดูเครื่องดนตรีทั้งหมดในไฟล์บนเวทีพร้อมกัน และใช้เครื่องมือจัดวางเพื่อย้ายเครื่องดนตรีไปรอบเวที ตั้งชื่อการจัดวางของคุณเพื่อนำกลับมาใช้ในการแสดงและการบันทึก</string>
+    <string name="arrange_start">เปิดเวที</string>
+    <string name="arrangement">การจัดวาง</string>
+    <string name="arrangement_none">ไม่มี</string>
+    <string name="arrangement_choose">เลือกการจัดวาง</string>
+    <string name="arrangement_new">การจัดวางใหม่…</string>
+    <string name="arrangement_new_title">การจัดวางใหม่</string>
+    <string name="arrangement_new_name">ชื่อ</string>
+    <string name="arrangement_new_create">สร้าง</string>
+    <string name="arrangement_new_cancel">ยกเลิก</string>
+    <string name="arrangement_name_exists">มีการจัดวางที่ใช้ชื่อนี้อยู่แล้ว</string>
+    <string name="arrangement_name_invalid">ชื่อต้องไม่ขึ้นต้นด้วยจุดหรือมีอักขระ / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">กำลังรอการเลือก…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">พิตช์</string>
+    <string name="arrange_object_yaw">ยอว์</string>
+    <string name="arrange_object_roll">โรล</string>
+    <string name="arrange_object_scale">ขนาด</string>
+    <string name="arrange_object_reset">รีเซ็ต</string>
+    <string name="arrange_object_hidden">ซ่อนอยู่</string>
+    <string name="arrange_dialog_save">บันทึกการเปลี่ยนแปลง</string>
+    <string name="arrange_dialog_cancel">ละทิ้ง</string>
+
     <!-- Record -->
     <string name="tab_record">บันทึก</string>
     <string name="record_start">บันทึก</string>
     <string name="record_output">บันทึกเป็น</string>
+    <string name="record_arrangement">การจัดวาง</string>
     <string name="record_resolution">ความละเอียด</string>
     <string name="record_width">ความกว้าง</string>
     <string name="record_height">ความสูง</string>

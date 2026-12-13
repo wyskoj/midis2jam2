@@ -261,10 +261,39 @@
     <string name="history_unknown_song">未知歌曲</string>
     <string name="history_clear_invalid_song">清除</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">编排</string>
+    <string name="arrange_title">编排舞台</string>
+    <string name="arrange_description">选择一个 MIDI 文件，即可在舞台上同时看到其中的所有乐器，并使用编排工具在舞台上移动乐器。为你的编排命名，以便在演奏和录制中重复使用。</string>
+    <string name="arrange_start">打开舞台</string>
+    <string name="arrangement">编排</string>
+    <string name="arrangement_none">无</string>
+    <string name="arrangement_choose">选择编排</string>
+    <string name="arrangement_new">新建编排…</string>
+    <string name="arrangement_new_title">新建编排</string>
+    <string name="arrangement_new_name">名称</string>
+    <string name="arrangement_new_create">创建</string>
+    <string name="arrangement_new_cancel">取消</string>
+    <string name="arrangement_name_exists">已存在同名的编排。</string>
+    <string name="arrangement_name_invalid">名称不能以点开头，也不能包含以下字符: / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">等待选择…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">俯仰</string>
+    <string name="arrange_object_yaw">偏航</string>
+    <string name="arrange_object_roll">滚转</string>
+    <string name="arrange_object_scale">缩放</string>
+    <string name="arrange_object_reset">重置</string>
+    <string name="arrange_object_hidden">已隐藏</string>
+    <string name="arrange_dialog_save">保存更改</string>
+    <string name="arrange_dialog_cancel">放弃</string>
+
     <!-- Record -->
     <string name="tab_record">录制</string>
     <string name="record_start">录制</string>
     <string name="record_output">保存为</string>
+    <string name="record_arrangement">编排</string>
     <string name="record_resolution">分辨率</string>
     <string name="record_width">宽度</string>
     <string name="record_height">高度</string>

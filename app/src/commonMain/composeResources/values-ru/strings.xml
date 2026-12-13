@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Неизвестная песня</string>
     <string name="history_clear_invalid_song">Очистить</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Расстановка</string>
+    <string name="arrange_title">Расстановка сцены</string>
+    <string name="arrange_description">Выберите MIDI-файл, чтобы увидеть все его инструменты на сцене одновременно, и перемещайте их по сцене с помощью инструментов расстановки. Давайте расстановкам имена, чтобы использовать их повторно в выступлениях и записях.</string>
+    <string name="arrange_start">Открыть сцену</string>
+    <string name="arrangement">Расстановка</string>
+    <string name="arrangement_none">Нет</string>
+    <string name="arrangement_choose">Выберите расстановку</string>
+    <string name="arrangement_new">Новая расстановка…</string>
+    <string name="arrangement_new_title">Новая расстановка</string>
+    <string name="arrangement_new_name">Имя</string>
+    <string name="arrangement_new_create">Создать</string>
+    <string name="arrangement_new_cancel">Отмена</string>
+    <string name="arrangement_name_exists">Расстановка с таким именем уже существует.</string>
+    <string name="arrangement_name_invalid">Имя не может начинаться с точки или содержать / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Ожидание выбора…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Тангаж</string>
+    <string name="arrange_object_yaw">Рыскание</string>
+    <string name="arrange_object_roll">Крен</string>
+    <string name="arrange_object_scale">Масштаб</string>
+    <string name="arrange_object_reset">Сбросить</string>
+    <string name="arrange_object_hidden">Скрыт</string>
+    <string name="arrange_dialog_save">Сохранить изменения</string>
+    <string name="arrange_dialog_cancel">Отменить</string>
+
     <!-- Record -->
     <string name="tab_record">Запись</string>
     <string name="record_start">Записать</string>
     <string name="record_output">Сохранить как</string>
+    <string name="record_arrangement">Расстановка</string>
     <string name="record_resolution">Разрешение</string>
     <string name="record_width">Ширина</string>
     <string name="record_height">Высота</string>

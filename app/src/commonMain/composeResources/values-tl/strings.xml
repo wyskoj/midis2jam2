@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Hindi kilalang kanta</string>
     <string name="history_clear_invalid_song">I-clear</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Ayusin</string>
+    <string name="arrange_title">Ayusin ang entablado</string>
+    <string name="arrange_description">Pumili ng MIDI file para makita nang sabay-sabay sa entablado ang lahat ng instrumento nito, at gamitin ang mga tool sa pag-aayos para ilipat ang mga instrumento sa entablado. Pangalanan ang iyong mga ayos para magamit muli sa mga pagtatanghal at recording.</string>
+    <string name="arrange_start">Buksan ang entablado</string>
+    <string name="arrangement">Ayos</string>
+    <string name="arrangement_none">Wala</string>
+    <string name="arrangement_choose">Pumili ng ayos</string>
+    <string name="arrangement_new">Bagong ayos…</string>
+    <string name="arrangement_new_title">Bagong ayos</string>
+    <string name="arrangement_new_name">Pangalan</string>
+    <string name="arrangement_new_create">Gumawa</string>
+    <string name="arrangement_new_cancel">Kanselahin</string>
+    <string name="arrangement_name_exists">Mayroon nang ayos na may ganitong pangalan.</string>
+    <string name="arrangement_name_invalid">Hindi maaaring magsimula sa tuldok ang pangalan o maglaman ng / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Naghihintay ng pagpili…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Pitch</string>
+    <string name="arrange_object_yaw">Yaw</string>
+    <string name="arrange_object_roll">Roll</string>
+    <string name="arrange_object_scale">Laki</string>
+    <string name="arrange_object_reset">I-reset</string>
+    <string name="arrange_object_hidden">Nakatago</string>
+    <string name="arrange_dialog_save">I-save ang mga pagbabago</string>
+    <string name="arrange_dialog_cancel">Itapon</string>
+
     <!-- Record -->
     <string name="tab_record">I-record</string>
     <string name="record_start">I-record</string>
     <string name="record_output">I-save bilang</string>
+    <string name="record_arrangement">Ayos</string>
     <string name="record_resolution">Resolusyon</string>
     <string name="record_width">Lapad</string>
     <string name="record_height">Taas</string>

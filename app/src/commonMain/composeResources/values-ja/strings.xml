@@ -261,10 +261,39 @@
     <string name="history_unknown_song">不明な曲</string>
     <string name="history_clear_invalid_song">クリア</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">配置</string>
+    <string name="arrange_title">ステージを配置</string>
+    <string name="arrange_description">MIDI ファイルを選ぶと、含まれるすべての楽器がステージ上に一度に表示されます。配置ツールで楽器をステージ上で動かせます。配置に名前を付けると、演奏や録画で再利用できます。</string>
+    <string name="arrange_start">ステージを開く</string>
+    <string name="arrangement">配置</string>
+    <string name="arrangement_none">なし</string>
+    <string name="arrangement_choose">配置を選択</string>
+    <string name="arrangement_new">新しい配置…</string>
+    <string name="arrangement_new_title">新しい配置</string>
+    <string name="arrangement_new_name">名前</string>
+    <string name="arrangement_new_create">作成</string>
+    <string name="arrangement_new_cancel">キャンセル</string>
+    <string name="arrangement_name_exists">この名前の配置はすでに存在します。</string>
+    <string name="arrangement_name_invalid">名前はドットで始めることができず、次の文字も使えません: / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">選択を待っています…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">ピッチ</string>
+    <string name="arrange_object_yaw">ヨー</string>
+    <string name="arrange_object_roll">ロール</string>
+    <string name="arrange_object_scale">スケール</string>
+    <string name="arrange_object_reset">リセット</string>
+    <string name="arrange_object_hidden">非表示</string>
+    <string name="arrange_dialog_save">変更を保存</string>
+    <string name="arrange_dialog_cancel">破棄</string>
+
     <!-- Record -->
     <string name="tab_record">録画</string>
     <string name="record_start">録画</string>
     <string name="record_output">保存先</string>
+    <string name="record_arrangement">配置</string>
     <string name="record_resolution">解像度</string>
     <string name="record_width">幅</string>
     <string name="record_height">高さ</string>

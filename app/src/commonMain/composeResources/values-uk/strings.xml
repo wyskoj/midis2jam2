@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Невідома пісня</string>
     <string name="history_clear_invalid_song">Очистити</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Розстановка</string>
+    <string name="arrange_title">Розстановка сцени</string>
+    <string name="arrange_description">Виберіть MIDI-файл, щоб побачити всі його інструменти на сцені одночасно, і переміщуйте їх сценою за допомогою інструментів розстановки. Давайте розстановкам назви, щоб повторно використовувати їх у виступах і записах.</string>
+    <string name="arrange_start">Відкрити сцену</string>
+    <string name="arrangement">Розстановка</string>
+    <string name="arrangement_none">Немає</string>
+    <string name="arrangement_choose">Виберіть розстановку</string>
+    <string name="arrangement_new">Нова розстановка…</string>
+    <string name="arrangement_new_title">Нова розстановка</string>
+    <string name="arrangement_new_name">Назва</string>
+    <string name="arrangement_new_create">Створити</string>
+    <string name="arrangement_new_cancel">Скасувати</string>
+    <string name="arrangement_name_exists">Розстановка з такою назвою вже існує.</string>
+    <string name="arrangement_name_invalid">Назва не може починатися з крапки або містити / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Очікування вибору…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Тангаж</string>
+    <string name="arrange_object_yaw">Рискання</string>
+    <string name="arrange_object_roll">Крен</string>
+    <string name="arrange_object_scale">Масштаб</string>
+    <string name="arrange_object_reset">Скинути</string>
+    <string name="arrange_object_hidden">Приховано</string>
+    <string name="arrange_dialog_save">Зберегти зміни</string>
+    <string name="arrange_dialog_cancel">Відхилити</string>
+
     <!-- Record -->
     <string name="tab_record">Запис</string>
     <string name="record_start">Записати</string>
     <string name="record_output">Зберегти як</string>
+    <string name="record_arrangement">Розстановка</string>
     <string name="record_resolution">Роздільна здатність</string>
     <string name="record_width">Ширина</string>
     <string name="record_height">Висота</string>

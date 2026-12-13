@@ -261,10 +261,39 @@
     <string name="history_unknown_song">Bài hát không xác định</string>
     <string name="history_clear_invalid_song">Xóa</string>
 
+    <!-- Arrange -->
+    <string name="tab_arrange">Sắp xếp</string>
+    <string name="arrange_title">Sắp xếp sân khấu</string>
+    <string name="arrange_description">Chọn một tệp MIDI để xem tất cả nhạc cụ trong đó trên sân khấu cùng lúc và dùng các công cụ sắp xếp để di chuyển nhạc cụ quanh sân khấu. Đặt tên cho các bố cục để dùng lại trong các buổi biểu diễn và bản ghi.</string>
+    <string name="arrange_start">Mở sân khấu</string>
+    <string name="arrangement">Bố cục</string>
+    <string name="arrangement_none">Không có</string>
+    <string name="arrangement_choose">Chọn bố cục</string>
+    <string name="arrangement_new">Bố cục mới…</string>
+    <string name="arrangement_new_title">Bố cục mới</string>
+    <string name="arrangement_new_name">Tên</string>
+    <string name="arrangement_new_create">Tạo</string>
+    <string name="arrangement_new_cancel">Hủy</string>
+    <string name="arrangement_name_exists">Đã có bố cục với tên này.</string>
+    <string name="arrangement_name_invalid">Tên không được bắt đầu bằng dấu chấm hoặc chứa / \\ : * ? \" &lt; &gt; |</string>
+    <string name="arrange_object_awaiting">Đang chờ chọn…</string>
+    <string name="arrange_object_x">X</string>
+    <string name="arrange_object_y">Y</string>
+    <string name="arrange_object_z">Z</string>
+    <string name="arrange_object_pitch">Nghiêng dọc</string>
+    <string name="arrange_object_yaw">Xoay ngang</string>
+    <string name="arrange_object_roll">Lăn</string>
+    <string name="arrange_object_scale">Tỷ lệ</string>
+    <string name="arrange_object_reset">Đặt lại</string>
+    <string name="arrange_object_hidden">Đã ẩn</string>
+    <string name="arrange_dialog_save">Lưu thay đổi</string>
+    <string name="arrange_dialog_cancel">Bỏ</string>
+
     <!-- Record -->
     <string name="tab_record">Ghi hình</string>
     <string name="record_start">Ghi hình</string>
     <string name="record_output">Lưu thành</string>
+    <string name="record_arrangement">Bố cục</string>
     <string name="record_resolution">Độ phân giải</string>
     <string name="record_width">Chiều rộng</string>
     <string name="record_height">Chiều cao</string>
