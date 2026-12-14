@@ -55,16 +55,25 @@ class SongSource(
  *
  * @property isInteractive Whether the songs' managers listen to the keys (play/pause, seek, ...).
  * @property mayLoop Whether a run of one song may loop, if the configuration asks for it.
+ * @property isStaging Whether the song is never played: its band stands on stage, all of it shown at once, at the
+ * start of its intro, for the user to look around.
  */
 enum class PerformanceMode(
     val isInteractive: Boolean,
     val mayLoop: Boolean,
+    val isStaging: Boolean = false,
 ) {
     /** Played for the user to watch and control. */
     Play(isInteractive = true, mayLoop = true),
 
     /** Recorded to a video: it never loops, and the keys are left alone, so the video stays in step with its audio. */
     Record(isInteractive = false, mayLoop = false),
+
+    /**
+     * Shown for the user to arrange the stage: every instrument of the song is on stage at once, and nothing plays.
+     * The playback keys are left alone, since there is nothing to play; the camera moves as it always does.
+     */
+    Arrange(isInteractive = true, mayLoop = true, isStaging = true),
 }
 
 /**

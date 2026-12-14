@@ -73,6 +73,7 @@ import io.github.vinceglb.filekit.name
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import midis2jam2.app.generated.resources.Res
+import midis2jam2.app.generated.resources.arrangement_none
 import midis2jam2.app.generated.resources.midi_device
 import midis2jam2.app.generated.resources.midi_file
 import midis2jam2.app.generated.resources.repeat
@@ -87,6 +88,7 @@ import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.BuiltInSynthesizerListing
 import org.wysko.midis2jam2.domain.HomeScreenModel
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
+import org.wysko.midis2jam2.ui.arrange.ArrangementSelector
 import org.wysko.midis2jam2.ui.common.component.BackgroundWarningDialog
 import org.wysko.midis2jam2.ui.settings.rememberOpenBackgroundSettings
 import org.wysko.midis2jam2.ui.common.component.Midis2jam2Logo
@@ -116,11 +118,14 @@ internal actual fun HomeScreenLayout() {
     val selectedMidiDevice = model.selectedMidiDevice.collectAsState()
     val selectedSoundbank = model.selectedSoundbank.collectAsState()
     val isLooping = model.isLooping.collectAsState()
+    val selectedArrangement = model.selectedArrangement.collectAsState()
+    val arrangements = model.arrangements.collectAsState()
 
     LaunchedEffect(
         selectedMidiDevice.value,
         selectedSoundbank.value,
         isLooping.value,
+        selectedArrangement.value,
     ) {
         model.saveState()
     }
@@ -198,6 +203,18 @@ internal actual fun HomeScreenLayout() {
                 }
                 item {
                     SoundbankSelector(model, isSoundbankSelectVisible)
+                }
+                if (arrangements.value.isNotEmpty()) {
+                    item {
+                        ArrangementSelector(
+                            names = arrangements.value,
+                            selected = selectedArrangement.value,
+                            emptyLabel = stringResource(Res.string.arrangement_none),
+                            noneLabel = stringResource(Res.string.arrangement_none),
+                            modifier = Modifier.fillMaxWidth(),
+                            onSelect = model::setSelectedArrangement,
+                        )
+                    }
                 }
                 item {
                     Row(

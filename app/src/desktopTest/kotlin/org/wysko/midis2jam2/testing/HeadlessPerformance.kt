@@ -22,6 +22,7 @@ import com.jme3.app.SimpleApplication
 import com.jme3.app.state.AbstractAppState
 import com.jme3.app.state.AppStateManager
 import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.arrange.StageArrangement
 import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.instrument.algorithmic.InstrumentAssignment
@@ -494,6 +495,9 @@ class HeadlessPerformance private constructor(
          * again after the outro if [isLooping] (as a performance with looping on does, unless it
          * is recording), on an [output] that records what it is sent.
          *
+         * [isArranging] runs it in arrange mode instead, as the Arrange tab does: every instrument is shown and the song
+         * never plays.
+         *
          * The test ticks the band itself ([stepInstruments]), unless [ticksInstruments]: then the performance ticks it
          * every frame, as it does on screen, with the frame's time, and [stepInstruments] shouldn't be used.
          */
@@ -507,6 +511,8 @@ class HeadlessPerformance private constructor(
             isLooping: Boolean = false,
             videoFile: File? = null,
             ticksInstruments: Boolean = false,
+            isArranging: Boolean = false,
+            arrangement: StageArrangement = StageArrangement(),
         ): HeadlessPerformance = start(
             songs = listOf(sequence),
             settings = settings,
@@ -517,6 +523,8 @@ class HeadlessPerformance private constructor(
             isLooping = isLooping,
             videoFile = videoFile,
             ticksInstruments = ticksInstruments,
+            isArranging = isArranging,
+            arrangement = arrangement,
         )
 
         /**
@@ -534,9 +542,12 @@ class HeadlessPerformance private constructor(
             isLooping: Boolean = false,
             videoFile: File? = null,
             ticksInstruments: Boolean = false,
+            isArranging: Boolean = false,
+            arrangement: StageArrangement = StageArrangement(),
         ): HeadlessPerformance {
             require(songs.isNotEmpty() && fileNames.size == songs.size) { "Give each song a file name" }
             require(!isRecording || songs.size == 1) { "A recording is a playlist of one song" }
+            require(!(isRecording && isArranging)) { "A run is recorded or arranged, not both" }
             val output = RecordingOutput()
             val video = if (isRecording) {
                 RecordedVideo(
@@ -550,8 +561,18 @@ class HeadlessPerformance private constructor(
             val session = PerformanceSession(
                 LaunchRequest(
                     songs = songs.zip(fileNames) { song, name -> songFile(name, song) },
-                    config = PerformanceConfig(settings = settings, isLooping = isLooping),
-                    mode = if (isRecording) PerformanceMode.Record else PerformanceMode.Play,
+                    config = PerformanceConfig(
+                        settings = settings,
+                        isLooping = isLooping,
+                        // Required when arranging; never saved to.
+                        arrangementName = if (isArranging) "headless" else null,
+                        arrangement = arrangement,
+                    ),
+                    mode = when {
+                        isRecording -> PerformanceMode.Record
+                        isArranging -> PerformanceMode.Arrange
+                        else -> PerformanceMode.Play
+                    },
                     output = output,
                     listener = run,
                 )

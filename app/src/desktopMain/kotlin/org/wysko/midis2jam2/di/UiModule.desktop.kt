@@ -22,6 +22,7 @@ import org.koin.dsl.module
 import org.wysko.midis2jam2.domain.ApplicationService
 import org.wysko.midis2jam2.domain.HomeScreenModel
 import org.wysko.midis2jam2.record.RecordTabPersistor
+import org.wysko.midis2jam2.ui.arrange.ArrangeTabModel
 import org.wysko.midis2jam2.ui.common.navigation.NavigationModel
 import org.wysko.midis2jam2.ui.history.HistoryScreenModel
 import org.wysko.midis2jam2.ui.home.DesktopHomeScreenModel
@@ -33,7 +34,7 @@ import org.wysko.midis2jam2.ui.settings.SettingsScreenModel
 
 actual val uiModule: Module = module {
     // Tabs
-    single<HomeScreenModel> { DesktopHomeScreenModel(get(), get(), get()) }
+    single<HomeScreenModel> { DesktopHomeScreenModel(get(), get(), get(), get()) }
     single { SettingsModel(get()) }
     single { HistoryScreenModel(get()) }
 
@@ -42,9 +43,11 @@ actual val uiModule: Module = module {
         RecordTabModel(
             recorder = get<ApplicationService>(),
             persistor = RecordTabPersistor.forUser(),
+            arrangementLibrary = get(),
         )
     }
     single { SearchTabModel() }
+    single { ArrangeTabModel(get(), get()) }
 
     // Navigation
     single { NavigationModel() }

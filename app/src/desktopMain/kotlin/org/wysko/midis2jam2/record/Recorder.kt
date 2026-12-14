@@ -31,7 +31,7 @@ interface Recorder {
     val recordingState: StateFlow<RecordingState>
 
     /** Records [midiFile] to video as [options] say. */
-    fun startRecording(midiFile: File, options: RecordOptions)
+    fun startRecording(midiFile: File, options: RecordOptions, arrangementName: String?)
 
     /** Stops the recording in progress, if there is one. The partial file is deleted. */
     fun cancelRecording()

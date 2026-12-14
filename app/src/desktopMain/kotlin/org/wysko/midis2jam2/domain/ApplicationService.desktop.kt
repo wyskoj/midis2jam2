@@ -33,6 +33,7 @@ import org.wysko.midis2jam2.renderer.RendererMessage
 import org.wysko.midis2jam2.session.PerformanceSession
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfigFactory
+import org.wysko.midis2jam2.starter.arrangeRequest
 import org.wysko.midis2jam2.starter.launchSession
 import org.wysko.midis2jam2.starter.playRequest
 import org.wysko.midis2jam2.util.isMacOs
@@ -79,7 +80,7 @@ actual class ApplicationService : KoinComponent, Recorder {
      * Recording always runs in a renderer process of its own, which is started with the flag offline audio needs and
      * can be stopped cleanly with [cancelRecording].
      */
-    override fun startRecording(midiFile: File, options: RecordOptions) {
+    override fun startRecording(midiFile: File, options: RecordOptions, arrangementName: String?) {
         check(!run.isRunning.value) { "A performance is already running." }
         run.record()
         _recordingState.value = RecordingState.Rendering(progress = null)
@@ -87,7 +88,7 @@ actual class ApplicationService : KoinComponent, Recorder {
         val bundle = encodeBundle(
             RendererBundle(
                 midiFiles = listOf(midiFile.absolutePath),
-                config = createConfig(isLooping = false),
+                config = createConfig(isLooping = false, arrangementName = arrangementName),
                 recordOptions = options,
             )
         )
@@ -124,6 +125,28 @@ actual class ApplicationService : KoinComponent, Recorder {
         }
         val listener = reports.listenerFor(files, onSongStarted = run::songStarted, onFinished = run::ended)
         val session = PerformanceSession(playRequest(files, config, listener))
+        Thread({ launchSession(session) }, "performance-load").start()
+    }
+
+    /**
+     * Opens the stage for [midiFile] to be arranged: its whole band is shown at once, and nothing plays. It runs where a
+     * performance would (see [play]), and is [isLoading][PerformanceRun.isLoading] until its band is shown, but it is
+     * not a playback, so it never goes in History.
+     */
+    fun startArranging(arrangementName: String, midiFile: File) {
+        check(!run.isRunning.value) { "A performance is already running." }
+        run.play()
+        val config = createConfig(isLooping = false, arrangementName = arrangementName)
+        if (isMacOs() || isRendererForced()) {
+            val bundle = encodeBundle(
+                RendererBundle(midiFiles = listOf(midiFile.absolutePath), config = config, isArranging = true)
+            )
+            // No files are passed on, so the song starting doesn't put it in History.
+            manageRendererProcess(launchRendererProcess(extraArgs = listOf(bundle)))
+            return
+        }
+        val listener = reports.listenerFor(emptyList(), onSongStarted = run::songStarted, onFinished = run::ended)
+        val session = PerformanceSession(arrangeRequest(midiFile, config, listener))
         Thread({ launchSession(session) }, "performance-load").start()
     }
 
@@ -227,9 +250,16 @@ actual class ApplicationService : KoinComponent, Recorder {
     private fun encodeBundle(rendererBundle: RendererBundle): String =
         Base64.getEncoder().encodeToString(Json.encodeToString(rendererBundle).encodeToByteArray())
 
+    /** With the home tab's arrangement. */
     private fun createConfig(isLooping: Boolean): PerformanceConfig {
         val factory: PerformanceConfigFactory by inject()
         return factory.create(isLooping)
+    }
+
+    /** With [arrangementName], or no arrangement if it's `null`. */
+    private fun createConfig(isLooping: Boolean, arrangementName: String?): PerformanceConfig {
+        val factory: PerformanceConfigFactory by inject()
+        return factory.create(isLooping, arrangementName)
     }
 
     private fun detectJavaExecutable(): String {

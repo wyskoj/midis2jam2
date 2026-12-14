@@ -18,6 +18,7 @@
 package org.wysko.midis2jam2.session
 
 import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.midi.system.MidiDevice
 import org.wysko.midis2jam2.midi.system.MidiPorts
 import org.wysko.midis2jam2.midi.transport.FrameSteppedTransport
 import org.wysko.midis2jam2.midi.transport.LiveTransport

@@ -16,7 +16,10 @@
  */
 package org.wysko.midis2jam2.instrument
 
+import com.jme3.math.Transform
 import com.jme3.scene.Node
+import com.jme3.scene.Spatial
+import org.jetbrains.compose.resources.StringResource
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.algorithmic.Visibility
 import org.wysko.midis2jam2.instrument.family.percussion.drumset.DrumSet
@@ -51,6 +54,11 @@ abstract class Instrument(
     val root: Node = node()
 
     /**
+     * User defined staging node, will default to [root] when the user has not defined any custom arrangement for the instrument
+     */
+    val arrangement: Node = node()
+
+    /**
      * This node is translated for general positioning of the instrument.
      * It is at the second level of the node hierarchy.
      */
@@ -79,7 +87,7 @@ abstract class Instrument(
      *
      * If the [context] has the `instrumentAlwaysVisible` setting enabled, this will always be true.
      *
-     * The [root] is attached and detached from the [context]'s root node when this is set.
+     * The [arrangement] is attached and detached from the [context]'s root node when this is set.
      *
      * @see Visibility
      */
@@ -89,12 +97,17 @@ abstract class Instrument(
             field = value
             with(context.root) {
                 if (alwaysVisible() || field) {
-                    this += root
+                    this += arrangement
                 } else {
-                    this -= root
+                    this -= arrangement
                 }
             }
         }
+
+    /**
+     * Whether [spatial] is part of this instrument: its [arrangement] or anything under it
+     */
+    operator fun contains(spatial: Spatial): Boolean = spatial === arrangement || spatial.hasAncestor(arrangement)
 
     private fun alwaysVisible(): Boolean {
         val alwaysShowInstruments =
@@ -110,8 +123,22 @@ abstract class Instrument(
     init {
         placement += geometry
         root += placement
-        context.root += root
+        arrangement += root
+        context.root += arrangement
     }
+
+    /**
+     * What the instrument is called in menus and options, as the catalogue entry it was built from names it ("Jazz
+     * Guitar", "Brush Kit", "Cowbell"); `null` for an instrument built outside the catalogue, as tests do.
+     */
+    var name: StringResource? = null
+        internal set
+
+    val namedIndex: Int?
+        get() {
+            val similar = findSimilar()
+            return if (similar.size >= 2) similar.indexOf(this) else null
+        }
 
     /**
      * Called every frame. All logic for the instrument should be handled here.
@@ -198,6 +225,35 @@ abstract class Instrument(
             index = current
             adjustForMultipleInstances(Duration.ZERO)
         }
+    }
+
+    /** e.g. "Keyboard#1" for the second keyboard. */
+    val arrangementKey: String
+        get() = fixedArrangementKey ?: "${this::class.simpleName}#${findSimilar().indexOf(this)}"
+
+    private var fixedArrangementKey: String? = null
+    /** Keeps [arrangementKey] as it is now, so dropping hidden instruments from the band doesn't renumber the rest. */
+    internal fun fixArrangementKey() {
+        fixedArrangementKey = arrangementKey
+    }
+
+    /**
+     * Whether the user's arrangement hides this instrument. A hidden instrument is left out of the band for a
+     * performance, and shown see-through while arranging.
+     */
+    var arrangementHidden: Boolean = false
+
+    /** Transform without the arrangement, at rest. */
+    private fun homeTransform(): Transform =
+        atRest { placement.localTransform.clone().combineWithParent(root.localTransform) }
+
+    /** Transform with the arrangement, at rest. */
+    fun arrangedTransform(): Transform = homeTransform().combineWithParent(arrangement.localTransform)
+
+    /** Sets [arrangement] so that [arrangedTransform] equals [transform]. */
+    fun arrangeAt(transform: Transform) {
+        val offset = transform.toTransformMatrix().mult(homeTransform().toTransformMatrix().invert())
+        arrangement.localTransform = Transform().apply { fromTransformMatrix(offset) }
     }
 
     /**

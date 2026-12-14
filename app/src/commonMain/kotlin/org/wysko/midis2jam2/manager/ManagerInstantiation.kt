@@ -79,6 +79,7 @@ fun instantiateManagers(
         add(FadeManager(performance))
         add(HudManager(performance).apply { isEnabled = settings.onScreenElementsSettings.isShowHeadsUpDisplay })
         add(StageManager(performance))
+        add(ArrangementManager(performance))
         add(StandManager(performance))
         // Only worth attaching when the file has something to sing and the user wants to see
         // it; the controller builds a text object per line up front.
