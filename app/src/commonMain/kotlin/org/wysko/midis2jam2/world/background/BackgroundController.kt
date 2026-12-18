@@ -17,33 +17,74 @@
 package org.wysko.midis2jam2.world.background
 
 import Platform
+import com.jme3.asset.AssetLoadException
+import com.jme3.asset.AssetNotFoundException
 import com.jme3.asset.plugins.FileLocator
 import com.jme3.math.ColorRGBA
-import com.jme3.scene.Node
+import com.jme3.scene.Spatial
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.domain.settings.AppSettings
-import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
+import org.wysko.midis2jam2.domain.settings.AppSettings.BackgroundSettings
 import org.wysko.midis2jam2.starter.configuration.BACKGROUND_IMAGES_FOLDER
+import org.wysko.midis2jam2.util.logger
 
-object BackgroundController {
-    fun configureBackground(context: PerformanceManager, config: PerformanceConfig, root: Node, platform: Platform) {
-        with(context) {
-            if (platform == Platform.Desktop) {
-                app.assetManager.registerLocator(BACKGROUND_IMAGES_FOLDER.absolutePath, FileLocator::class.java)
-            }
-            when (config.settings.backgroundSettings.type) {
-                AppSettings.BackgroundSettings.BackgroundType.Default -> {
-                    root.attachChild(BackgroundFactory.Default(app.assetManager).create())
-                }
+class BackgroundController(
+    val context: PerformanceManager,
+    val settings: BackgroundSettings,
+    val platform: Platform,
+    val onError: (message: String, cause: Throwable) -> Unit
+) {
+    val child: Spatial?
 
-                AppSettings.BackgroundSettings.BackgroundType.CubeMap -> {
-                    root.attachChild(BackgroundFactory.CubeMap(app.assetManager, config).create())
-                }
-
-                AppSettings.BackgroundSettings.BackgroundType.Color -> {
-                    app.viewPort.backgroundColor = ColorRGBA().fromIntARGB(config.settings.backgroundSettings.color)
-                }
-            }
+    init {
+        if (platform == Platform.Desktop) {
+            context.app.assetManager.registerLocator(BACKGROUND_IMAGES_FOLDER.absolutePath, FileLocator::class.java)
         }
+        child = loadBackgroundChild()?.also { context.root.attachChild(it) }
+        if (settings.type == BackgroundSettings.BackgroundType.Color) {
+            setBackgroundColor(ColorRGBA().fromIntARGB(settings.color))
+        }
+    }
+
+    fun setBackgroundColor(color: ColorRGBA) {
+        context.app.viewPort.backgroundColor = color
+        child?.cullHint = Spatial.CullHint.Always // setting a background color hides any previously defined child
+    }
+
+    fun loadBackgroundChild(): Spatial? {
+        try {
+            return when (settings.type) {
+                BackgroundSettings.BackgroundType.Default -> BackgroundFactory.Default(context.app.assetManager).create()
+                BackgroundSettings.BackgroundType.CubeMap -> BackgroundFactory.CubeMap(context.app.assetManager, settings).create()
+                BackgroundSettings.BackgroundType.Color -> null
+            }
+        } catch (e: BackgroundImageMissingException) {
+            return handleFallback(e.message ?: "Not all cubemap background images have been assigned.", e)
+        } catch (e: BackgroundImageFormatException) {
+            return handleFallback(e.message ?: "There was an error loading the images for the background.", e)
+        } catch (e: IllegalArgumentException) {
+            return handleFallback(
+                when (e.message) {
+                    "Image width and height must be the same" -> "The background images must be square."
+                    else -> e.message ?: "There was an error loading the images for the background."
+                },
+                e,
+            )
+        } catch (e: AssetNotFoundException) {
+            return handleFallback(
+                "One or more background images could not be found. Please check your background settings.",
+                e,
+            )
+        } catch (e: AssetLoadException) {
+            return handleFallback(
+                "There was an error loading the background images. Did you remember to assign them in the settings?",
+                e,
+            )
+        }
+    }
+
+    private fun handleFallback(message: String, cause: Throwable): Spatial {
+        logger().warn(message)
+        onError(message, cause)
+        return BackgroundFactory.Default(context.app.assetManager).create()
     }
 }
