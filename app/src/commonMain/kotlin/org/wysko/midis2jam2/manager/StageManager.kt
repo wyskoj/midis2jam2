@@ -23,11 +23,13 @@ import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
 import com.jme3.renderer.queue.RenderQueue
 import com.jme3.scene.Node
+import com.jme3.scene.Spatial
 import currentPlatform
 import org.wysko.midis2jam2.manager.CollectorsManager.Companion.registerCollector
 import org.wysko.midis2jam2.midi.sysex.StageMessage
 import org.wysko.midis2jam2.midi.sysex.SysExCollector
 import org.wysko.midis2jam2.midi.sysex.SysExEvent
+import org.wysko.midis2jam2.midi.sysex.Visibility
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.world.background.BackgroundController
 
@@ -75,6 +77,10 @@ class StageManager(
     fun handleEvent(event: SysExEvent<StageMessage>) {
         when (event.message) {
             is StageMessage.Display -> {
+                stageNode.cullHint = when (event.message.visibility) {
+                    Visibility.Normal -> Spatial.CullHint.Inherit
+                    Visibility.Hidden -> Spatial.CullHint.Always
+                }
             }
             is StageMessage.BackgroundColor -> {
                 backgroundController.setBackgroundColor(event.message.color)
