@@ -23,16 +23,40 @@ import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
 import com.jme3.renderer.queue.RenderQueue
 import com.jme3.scene.Node
-import org.wysko.midis2jam2.manager.PerformanceManager
+import currentPlatform
+import org.wysko.midis2jam2.manager.CollectorsManager.Companion.registerCollector
+import org.wysko.midis2jam2.midi.sysex.StageMessage
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
+import org.wysko.midis2jam2.midi.sysex.SysExEvent
+import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
+import org.wysko.midis2jam2.world.background.BackgroundController
 
-class StageManager(context: PerformanceManager) : BaseManager(context) {
+class StageManager(
+    context: PerformanceManager,
+    val config: PerformanceConfig,
+    /** The SysEx stage events embedded in the midi performance */
+    val stageEventsCollector: SysExCollector<StageMessage>,
+    /**
+     * Told of each failure that doesn't stop the performance (a background that can't be used, which is replaced by
+     * the default one): a message for the user, and its cause.
+     */
+    private val onError: (message: String, cause: Throwable) -> Unit,
+) : BaseManager(context) {
     val stageNode: Node = Node()
+    lateinit var backgroundController: BackgroundController
 
     override fun initialize(app: Application) {
         super.initialize(app)
+        context.registerCollector(stageEventsCollector)
         stageNode.attachChild(context.model(Models.Stage.Stage).apply {
             shadowMode = RenderQueue.ShadowMode.Receive
         })
+        backgroundController = BackgroundController(
+            context,
+            settings = config.settings.backgroundSettings,
+            platform = currentPlatform,
+            onError = onError
+        )
     }
 
     override fun onEnable() {
@@ -41,6 +65,21 @@ class StageManager(context: PerformanceManager) : BaseManager(context) {
 
     override fun onDisable() {
         (application as SimpleApplication).rootNode.detachChild(stageNode)
+    }
+
+    override fun update(tpf: Float) {
+        super.update(tpf)
+        stageEventsCollector.advanceAndCollect(context.time)?.forEach(::handleEvent)
+    }
+
+    fun handleEvent(event: SysExEvent<StageMessage>) {
+        when (event.message) {
+            is StageMessage.Display -> {
+            }
+            is StageMessage.BackgroundColor -> {
+                backgroundController.setBackgroundColor(event.message.color)
+            }
+        }
     }
 
     companion object {

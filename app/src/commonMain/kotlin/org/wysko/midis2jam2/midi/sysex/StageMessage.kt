@@ -17,6 +17,8 @@
 
 package org.wysko.midis2jam2.midi.sysex
 
+import com.jme3.math.ColorRGBA
+
 sealed interface StageMessage: SysExMessage {
     data class Display(val visibility: Visibility) : StageMessage {
         override val codec get() = Companion
@@ -31,6 +33,8 @@ sealed interface StageMessage: SysExMessage {
     data class BackgroundColor(val rgb: Int) : StageMessage {
         override val codec get() = Companion
         override fun PayloadWriter.write() = color(rgb)
+
+        val color: ColorRGBA by lazy { ColorRGBA().fromIntRGBA(rgb) }
 
         companion object : MessageCodec<BackgroundColor>(Category.Stage, 0x01) {
             override fun PayloadReader.read() = BackgroundColor(color())
