@@ -97,7 +97,6 @@ class RecordingManagerTest {
         config = PerformanceConfig(settings = AppSettings()),
         assets = AssetLoader(DesktopAssetManager()),
         collectors = CollectorsManager(),
-        onError = { _, cause -> throw cause },
     )
 
     private class RecordingEvents : RecordingListener {
