@@ -78,7 +78,7 @@ object SysExSongs {
     )
 
     val cameraMove = listOf(
-        Cue(0, CameraMessage.View(CameraView.Mode(CameraMode.FreeCam))),
+        Cue(0, CameraMessage.View(CameraView.Mode(CameraMode.DeviceCam))),
     ) + Axis.entries.mapIndexed { i, axis -> Cue(1 + i, CameraMessage.Move(Transform(axis, if (i % 2 == 0) 10f else -15f))) }
 
     val cameraPanSpeed = listOf(
@@ -127,7 +127,7 @@ object SysExSongs {
         Cue(0, StageMessage.BackgroundColor(0x000000)),
         Cue(0, InstrumentMessage.Display(0, PIANO, null, Visibility.Hidden)),
         Cue(0, InstrumentMessage.Display(2, FINGERED_BASS, null, Visibility.Hidden)),
-        Cue(0, CameraMessage.View(CameraView.Mode(CameraMode.FreeCam))),
+        Cue(0, CameraMessage.View(CameraView.Mode(CameraMode.DeviceCam))),
         Cue(2, StageMessage.Display(Visibility.Normal)),
         Cue(2, StageMessage.BackgroundColor(0x202040)),
         Cue(3, InstrumentMessage.Display(0, PIANO, null, Visibility.Normal)),
@@ -141,7 +141,7 @@ object SysExSongs {
 
     /** Instruments rearranged and resized while the camera zooms and moves. */
     val rearrangedBand = listOf(
-        Cue(0, CameraMessage.View(CameraView.Mode(CameraMode.FreeCam))),
+        Cue(0, CameraMessage.View(CameraView.Mode(CameraMode.DeviceCam))),
         Cue(0, InstrumentMessage.Position(InstrumentTarget(PIANO, 0), Transform(Axis.X, -10f))),
         Cue(0, InstrumentMessage.Position(InstrumentTarget(PIANO, 1), Transform(Axis.X, 10f))),
         Cue(1, InstrumentMessage.Position(InstrumentTarget(FINGERED_BASS), Transform(Axis.Yaw, 45f))),

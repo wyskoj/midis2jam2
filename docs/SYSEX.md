@@ -88,7 +88,7 @@ Selects a static or automatic camera view or mode. The first byte picks the grou
 
 | Bytes | View |
 |---|---|
-| `00 00` | Free cam (auto-cam off) |
+| `00 00` | Device cam (free-cam on desktop, orbiting camera on android) |
 | `00 01` | Auto-cam (classic) |
 | `00 02` | Auto-cam (smart: normal) |
 | `00 03` | Auto-cam (smart: relaxed) |

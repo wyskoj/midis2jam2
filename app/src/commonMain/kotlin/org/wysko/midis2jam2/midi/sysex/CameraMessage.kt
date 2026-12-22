@@ -81,7 +81,7 @@ sealed interface CameraView {
 }
 
 enum class CameraMode(override val value: Int) : SysExEnum {
-    FreeCam(0x00),
+    DeviceCam(0x00),
     AutoCamClassic(0x01),
     AutoCamSmartNormal(0x02),
     AutoCamSmartRelaxed(0x03),

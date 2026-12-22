@@ -32,6 +32,8 @@ import com.jme3.shadow.EdgeFilteringMode
 import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
+import org.wysko.midis2jam2.midi.sysex.CameraMessage
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
 import org.wysko.midis2jam2.world.LightingSetup
 import org.wysko.midis2jam2.world.graphics.antiAliasingQualityDefinition
@@ -53,7 +55,7 @@ internal val assetConfigLogger: Logger = Logger.getLogger(AssetConfig::class.jav
 /** How many times smaller than the screen bloom's glow and blur passes are rendered on Android. */
 private const val ANDROID_BLOOM_DOWNSAMPLING = 2f
 
-internal expect fun getCameraManager(context: PerformanceManager): CameraManager
+internal expect fun getCameraManager(context: PerformanceManager, events: SysExCollector<CameraMessage>): CameraManager
 
 internal fun SimpleApplication.setupState(
     config: PerformanceConfig,

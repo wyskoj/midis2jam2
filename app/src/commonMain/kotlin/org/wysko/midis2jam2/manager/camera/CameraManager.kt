@@ -20,35 +20,52 @@ package org.wysko.midis2jam2.manager.camera
 import com.jme3.app.Application
 import com.jme3.input.controls.ActionListener
 import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.AutoCamMode
+import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.CinematicSettings.CinematicPacing
 import org.wysko.midis2jam2.manager.ActionsManager
 import org.wysko.midis2jam2.manager.BaseManager
+import org.wysko.midis2jam2.manager.CollectorsManager.Companion.registerCollector
 import org.wysko.midis2jam2.manager.camera.cinematic.CinematicCamPlugin
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.midi.sysex.CameraMessage
+import org.wysko.midis2jam2.midi.sysex.CameraMessage.View
+import org.wysko.midis2jam2.midi.sysex.CameraMode
+import org.wysko.midis2jam2.midi.sysex.CameraView
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
+import org.wysko.midis2jam2.midi.sysex.SysExEvent
+import org.wysko.midis2jam2.util.logger
 
-abstract class CameraManager(context: PerformanceManager) : BaseManager(context), ActionListener {
-    protected lateinit var cameraPlugins: List<CameraPlugin>
+abstract class CameraManager(
+    context: PerformanceManager,
+    val cameraEvents: SysExCollector<CameraMessage>,
+) : BaseManager(context), ActionListener {
+    /** Every attached camera; auto-cams picked by SysEx are added as they are first needed. */
+    protected val cameraPlugins: MutableList<CameraPlugin> = mutableListOf()
     protected lateinit var currentCameraPlugin: CameraPlugin
 
-    /** The camera the auto-cam key turns on, as chosen in the settings. */
+    /** The camera the auto-cam key turns on: the one chosen in the settings, until SysEx picks another. */
     protected lateinit var autoCamPlugin: CameraPlugin
 
-    /** The smart auto-cam, if that is the auto-cam the settings chose and this has made it. */
+    /** The smart auto-cam, if it is the current auto-cam and this has made it. */
     val cinematic: CinematicCamPlugin?
         get() = if (::autoCamPlugin.isInitialized) autoCamPlugin as? CinematicCamPlugin else null
 
-    protected abstract fun getDeviceCameraPlugin(): CameraPlugin
+    protected abstract fun createDeviceCameraPlugin(): CameraPlugin
+
+    /** The camera the user drives on this device. Lazy, as the subclass that makes it isn't ready during construction. */
+    protected val deviceCameraPlugin: CameraPlugin by lazy { createDeviceCameraPlugin() }
     protected abstract fun getDeviceCameraActions(): Array<String>
 
     protected val cameraStateListeners: MutableSet<CameraStateListener> = mutableSetOf()
 
     override fun initialize(app: Application) {
         super.initialize(app)
+        context.registerCollector(cameraEvents)
         autoCamPlugin = when (context.config.settings.cameraSettings.autoCamMode) {
             AutoCamMode.Smart -> CinematicCamPlugin(context)
             AutoCamMode.Classic -> ClassicAutoCamPlugin(context)
             AutoCamMode.Legacy -> StandardAutoCamPlugin(context)
         }
-        cameraPlugins = listOf(getDeviceCameraPlugin(), autoCamPlugin, RotatingCameraPlugin(context))
+        cameraPlugins += listOf(deviceCameraPlugin, autoCamPlugin, RotatingCameraPlugin(context))
         app.stateManager.attachAll(cameraPlugins)
         currentCameraPlugin = when (context.config.settings.cameraSettings.isStartAutocamWithSong) {
             true -> {
@@ -56,7 +73,7 @@ abstract class CameraManager(context: PerformanceManager) : BaseManager(context)
                 autoCamPlugin
             }
 
-            else -> cameraPlugins.first()
+            else -> deviceCameraPlugin
         }
         cameraPlugins.forEach { it.isEnabled = it == currentCameraPlugin }
         application.inputManager.addListener(
@@ -103,7 +120,7 @@ abstract class CameraManager(context: PerformanceManager) : BaseManager(context)
     protected fun activate(plugin: CameraPlugin) {
         // The free camera takes over the field of view from where it is, and eases or snaps it as it does the
         // position. The others leave it alone, so give back the user's.
-        (currentCameraPlugin as? CinematicCamPlugin)?.takeIf { plugin !== cameraPlugins.first() }
+        (currentCameraPlugin as? CinematicCamPlugin)?.takeIf { plugin !== deviceCameraPlugin }
             ?.restoreFieldOfView()
         currentCameraPlugin = plugin
         cameraPlugins.forEach { it.isEnabled = it == currentCameraPlugin }
@@ -114,4 +131,55 @@ abstract class CameraManager(context: PerformanceManager) : BaseManager(context)
             else -> cameraStateListeners.forEach { it.onFreeCameraEnabled() }
         }
     }
+
+    override fun update(tpf: Float) {
+        super.update(tpf)
+        cameraEvents.advanceAndCollect(context.time)?.forEach(::handleEvent)
+    }
+
+    fun handleEvent(event: SysExEvent<CameraMessage>) {
+        logger().debug("CameraManager: Handling SysEx camera event: $event")
+        when (event.message) {
+            is View -> handleCameraView(event.message.view)
+            else -> Unit
+        }
+    }
+
+    fun handleCameraView(view: CameraView) {
+        when (view) {
+            is CameraView.Mode -> switchMode(view.mode)
+            else -> Unit
+        }
+    }
+
+    fun switchMode(mode: CameraMode) {
+        when (mode) {
+            CameraMode.DeviceCam -> activate(deviceCameraPlugin)
+            CameraMode.AutoCamClassic -> activateAutoCam(pluginOf { ClassicAutoCamPlugin(context) })
+            CameraMode.AutoCamSmartNormal -> activateSmartAutoCam(CinematicPacing.Normal)
+            CameraMode.AutoCamSmartRelaxed -> activateSmartAutoCam(CinematicPacing.Relaxed)
+            CameraMode.AutoCamSmartEnergetic -> activateSmartAutoCam(CinematicPacing.Energetic)
+            CameraMode.RotatingCam -> setCurrentCameraPlugin<RotatingCameraPlugin>()
+        }
+    }
+
+    private fun activateSmartAutoCam(pacing: CinematicPacing) {
+        val cinematic = pluginOf { CinematicCamPlugin(context) }
+        cinematic.pacing = pacing
+        activateAutoCam(cinematic)
+    }
+
+    /** Makes [plugin] the auto-cam, so the auto-cam key turns it on from now on too, and hands it the camera. */
+    private fun activateAutoCam(plugin: CameraPlugin) {
+        autoCamPlugin = plugin
+        activate(plugin)
+    }
+
+    /** The attached plugin of type [T], attaching one from [create] if there isn't one yet. */
+    private inline fun <reified T : CameraPlugin> pluginOf(create: () -> T): T =
+        cameraPlugins.filterIsInstance<T>().firstOrNull() ?: create().also {
+            it.isEnabled = false
+            cameraPlugins += it
+            application.stateManager.attach(it)
+        }
 }

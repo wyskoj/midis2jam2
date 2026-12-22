@@ -30,6 +30,7 @@ import com.jme3.math.Vector3f
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.CameraPlugin
 import org.wysko.midis2jam2.manager.camera.FOV_VALID_RANGE
+import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.CinematicSettings.CinematicPacing
 import org.wysko.midis2jam2.manager.camera.cinematic.analysis.BeatGrid
 import org.wysko.midis2jam2.manager.camera.cinematic.analysis.SongAnalysis
 import org.wysko.midis2jam2.manager.camera.cinematic.framing.Box3
@@ -179,6 +180,15 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
     /** The edit being filmed, once the song has been read. */
     var plan: ShotPlan? = null
         private set
+
+    /** How quickly it cuts. Changing it replans the edit and cuts straight into it. */
+    var pacing: CinematicPacing = context.config.settings.cameraSettings.cinematicSettings.pacing
+        set(value) {
+            if (field == value) return
+            field = value
+            plan = null
+            shotIndex = -1
+        }
 
     private var shotIndex = -1
     private var shotYaw = 0f
@@ -377,7 +387,6 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
                 alwaysVisible = context.config.settings.instrumentSettings.isAlwaysShowInstruments,
             ).also { analysis = it }
         }
-        val pacing = context.config.settings.cameraSettings.cinematicSettings.pacing
         return ShotPlanner.plan(analysis, baseSeed + rerolls, pacing.shotLengthScale).also { plan = it }
     }
 

@@ -75,7 +75,10 @@ fun instantiateManagers(
             add(FakeShadowsManager(performance))
         }
         add(ActionsManager(performance))
-        add(getCameraManager(performance))
+        add(getCameraManager(
+                performance,
+                sysexReader.camera
+            ))
         if (profile == ManagerProfile.Full) {
             add(DebugTextManager(performance).apply { isEnabled = false })
         }
