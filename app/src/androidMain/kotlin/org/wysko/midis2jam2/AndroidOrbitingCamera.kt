@@ -22,9 +22,11 @@ import com.jme3.math.FastMath
 import com.jme3.math.Vector2f
 import com.jme3.math.Vector3f
 import org.wysko.midis2jam2.manager.PerformanceManager
-import org.wysko.midis2jam2.manager.camera.CameraPlugin
+import org.wysko.midis2jam2.manager.camera.DeviceCameraPlugin
 import org.wysko.midis2jam2.manager.camera.MidiJamAngleEngine
 import org.wysko.midis2jam2.manager.camera.MidiJamAngleEngine.Angle
+import org.wysko.midis2jam2.manager.camera.category
+import org.wysko.midis2jam2.midi.sysex.AnglePreset
 import org.wysko.midis2jam2.util.Utils.rad
 import org.wysko.midis2jam2.util.plus
 import org.wysko.midis2jam2.util.v3
@@ -33,12 +35,15 @@ import kotlin.math.sin
 
 private const val FAKE_ORIGIN_DEFAULT_DISTANCE = 100f
 
-class AndroidOrbitingCamera(context: PerformanceManager) : CameraPlugin(context) {
+class AndroidOrbitingCamera(context: PerformanceManager) : DeviceCameraPlugin(context) {
     private var orbitOrigin = v3(-2, 35, -30)
     private var orbitOriginInterpolated = orbitOrigin.clone()
     private var azimuthAngle = 90f
     private var verticalAngle = 18.44f
     private var orbitDistance = 150.0f
+
+    /** Whether another camera may have had the view since this last did, so this must pick up from it. */
+    private var resumeFromView = false
 
     private val angleEngine = MidiJamAngleEngine(
         prohibitedAngles = setOf(Angle.Angle6B)
@@ -79,7 +84,7 @@ class AndroidOrbitingCamera(context: PerformanceManager) : CameraPlugin(context)
         orbitOrigin.addLocal(totalMove)
     }
 
-    fun applyFakeOrigin() {
+    private fun applyFakeOrigin() {
         val forward = application.camera.rotation.getRotationColumn(2).normalizeLocal()
         val origin = application.camera.location.clone()
             .addLocal(forward.clone().multLocal(FAKE_ORIGIN_DEFAULT_DISTANCE))
@@ -98,6 +103,11 @@ class AndroidOrbitingCamera(context: PerformanceManager) : CameraPlugin(context)
 
     fun applyCameraCategory(targetCategory: Int) {
         angleEngine.triggerCategory(targetCategory)
+        angleDefinitions[angleEngine.currentAngle]?.let(::applyOrbitingCameraState)
+    }
+
+    override fun showPreset(preset: AnglePreset, variant: Int) {
+        angleEngine.select(preset.category, variant)
         angleDefinitions[angleEngine.currentAngle]?.let(::applyOrbitingCameraState)
     }
 
@@ -126,10 +136,20 @@ class AndroidOrbitingCamera(context: PerformanceManager) : CameraPlugin(context)
         val orbitDistance: Float,
     )
 
-    override fun onEnable(): Unit = Unit
-    override fun initialize(app: Application?): Unit = Unit
+    override fun initialize(app: Application?) {
+        // Enabled from the start, this sets the opening view itself; otherwise another camera has it first.
+        resumeFromView = !isEnabled
+    }
+
+    override fun onEnable() {
+        if (resumeFromView) applyFakeOrigin()
+    }
+
+    override fun onDisable() {
+        resumeFromView = true
+    }
+
     override fun cleanup(app: Application?): Unit = Unit
-    override fun onDisable(): Unit = Unit
 }
 
 

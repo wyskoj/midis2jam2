@@ -77,7 +77,7 @@ There seems to be no current use for an alpha channel, but can be added in futur
 
 | Value | Message type | Payload |
 |---|---|---|
-| `00` | Camera view | Tuple(Enum, Simple) |
+| `00` | Camera view | Tuple(Enum, Simple, Simple?) |
 | `01` | Move camera | Tuple(Enum, Float) |
 | `02` | Camera pan speed | Percent |
 | `03` | Camera zoom | Tuple(Enum, Percent) |
@@ -97,17 +97,33 @@ Selects a static or automatic camera view or mode. The first byte picks the grou
 | `00 0A` | Rotating cam |
 | `00 0B`–`00 7F` | _Reserved_ |
 | `01 00` | _Reserved_ |
-| `01 01` | Angle preset 1 (stage view) |
-| `01 02` | Angle preset 2 (keyboard) |
-| `01 03` | Angle preset 3 (drum kit) |
-| `01 04` | Angle preset 4 (bass) |
-| `01 05` | Angle preset 5 (overhead) |
-| `01 06` | Angle preset 6 (guitar) |
+| `01 pp vv?` | Angle preset `pp`, angle `vv` (see [Angle presets](#angle-presets)) |
 | `01 07`–`01 7F` | _Reserved_ |
 | `02 00`–`02 7F` | Subject view: focus on the instrument playing program 0–127, using its predefined view |
 | `03`–`7F` | _Reserved_ |
 
-The angle presets (`01 xx`) are the static presets currently defined in code.
+##### Angle presets
+
+The angle presets are the fixed angles behind the camera angle keys (1–6), shown by the device cam.
+`pp` picks the preset and the optional `vv` one of its angles: `00` is A, `01` B, `02` C.
+Without `vv`, the preset's first angle (A) is shown; sending it again does not cycle on to the next, as the keys do.
+Angles not listed below are _reserved_.
+
+| Bytes | Angle | Shows |
+|---|---|---|
+| `01 01 00` | 1A | Whole stage, from the front |
+| `01 01 01` | 1B | Whole stage, from the front right |
+| `01 01 02` | 1C | Whole stage, from the front left |
+| `01 02 00` | 2A | Keyboard, from the front right |
+| `01 02 01` | 2B | Keyboard, close and from above, looking down on the keys |
+| `01 03 00` | 3A | Drum kit, from the front |
+| `01 03 01` | 3B | Drum kit, close and from above |
+| `01 04 00` | 4A | Bass guitar, from the front left |
+| `01 04 01` | 4B | Bass guitar, close and from below, looking up the neck |
+| `01 05 00` | 5 | Overhead, looking straight down on the stage |
+| `01 06 00` | 6 | Guitar, from the front left |
+
+For example, `01 02 01` shows the keys from above (2B), and `01 03` the drum kit from the front (3A).
 
 #### `01` Move camera
 

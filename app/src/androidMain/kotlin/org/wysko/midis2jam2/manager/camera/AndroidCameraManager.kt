@@ -37,7 +37,7 @@ class AndroidCameraManager(
         ignoreInput = context.config.settings.controlsSettings.isDisableTouchInput
     }
 
-    override fun createDeviceCameraPlugin(): CameraPlugin {
+    override fun createDeviceCameraPlugin(): DeviceCameraPlugin {
         return AndroidOrbitingCamera(context)
     }
 
@@ -69,9 +69,6 @@ class AndroidCameraManager(
     }
 
     private fun setOrbitAsCurrentCamera() {
-        if (currentCameraPlugin !is AndroidOrbitingCamera) {
-            orbitingCamera.applyFakeOrigin()
-        }
         setCurrentCameraPlugin<AndroidOrbitingCamera>()
     }
 

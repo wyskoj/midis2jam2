@@ -27,6 +27,7 @@ import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIF
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_SLOW
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_PLUGIN_FREE
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.midi.sysex.AnglePreset
 
 private const val DEFAULT_MOVE_SPEED = 100f
 private const val SLOW_MOVE_SPEED = 10f
@@ -37,7 +38,7 @@ private const val NUM_CATEGORIES = 6
 /** The field of view, in degrees, the free camera is kept within. */
 internal val FOV_VALID_RANGE = 5f..150f
 
-class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Unit = {}) : CameraPlugin(context), ActionListener {
+class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Unit = {}) : DeviceCameraPlugin(context), ActionListener {
     private val cameraAngleCategories = CameraAngleCategory.categories
     private var category = 1
     private var index = 0
@@ -164,6 +165,15 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
         // them here would leave the camera keys dead from the second song on.
         app?.inputManager?.removeListener(this)
         dummyFlyByCamera.unregisterInput()
+    }
+
+    override fun showPreset(preset: AnglePreset, variant: Int) {
+        category = preset.category
+        index = variant.coerceIn(0, cameraAngleCategories.first { it.category == category }.angles.lastIndex)
+        // As with an angle key, onEnable keeps this as the target rather than where the last camera left off.
+        angleChosenThisFrame = true
+        // Before initialize, the dummy camera doesn't exist yet; initialize applies the angle chosen here.
+        if (isInitialized) applyCameraAngle()
     }
 
     private fun applyCameraCategory(name: String) {

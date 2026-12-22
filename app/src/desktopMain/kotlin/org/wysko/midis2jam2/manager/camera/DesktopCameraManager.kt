@@ -28,7 +28,7 @@ class DesktopCameraManager(
     context: PerformanceManager,
     cameraEvents: SysExCollector<CameraMessage>,
 ) : CameraManager(context, cameraEvents) {
-    override fun createDeviceCameraPlugin(): CameraPlugin {
+    override fun createDeviceCameraPlugin(): DeviceCameraPlugin {
         return FreeCameraPlugin(context) {
             setCurrentCameraPlugin<FreeCameraPlugin>()
         }.apply {

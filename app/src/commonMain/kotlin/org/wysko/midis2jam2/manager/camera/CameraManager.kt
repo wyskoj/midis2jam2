@@ -26,6 +26,7 @@ import org.wysko.midis2jam2.manager.BaseManager
 import org.wysko.midis2jam2.manager.CollectorsManager.Companion.registerCollector
 import org.wysko.midis2jam2.manager.camera.cinematic.CinematicCamPlugin
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.midi.sysex.AnglePreset
 import org.wysko.midis2jam2.midi.sysex.CameraMessage
 import org.wysko.midis2jam2.midi.sysex.CameraMessage.View
 import org.wysko.midis2jam2.midi.sysex.CameraMode
@@ -49,10 +50,10 @@ abstract class CameraManager(
     val cinematic: CinematicCamPlugin?
         get() = if (::autoCamPlugin.isInitialized) autoCamPlugin as? CinematicCamPlugin else null
 
-    protected abstract fun createDeviceCameraPlugin(): CameraPlugin
+    protected abstract fun createDeviceCameraPlugin(): DeviceCameraPlugin
 
     /** The camera the user drives on this device. Lazy, as the subclass that makes it isn't ready during construction. */
-    protected val deviceCameraPlugin: CameraPlugin by lazy { createDeviceCameraPlugin() }
+    protected val deviceCameraPlugin: DeviceCameraPlugin by lazy { createDeviceCameraPlugin() }
     protected abstract fun getDeviceCameraActions(): Array<String>
 
     protected val cameraStateListeners: MutableSet<CameraStateListener> = mutableSetOf()
@@ -148,7 +149,8 @@ abstract class CameraManager(
     fun handleCameraView(view: CameraView) {
         when (view) {
             is CameraView.Mode -> switchMode(view.mode)
-            else -> Unit
+            is CameraView.Preset -> showPreset(view.preset, view.variant ?: 0)
+            is CameraView.Subject -> Unit
         }
     }
 
@@ -182,4 +184,10 @@ abstract class CameraManager(
             cameraPlugins += it
             application.stateManager.attach(it)
         }
+
+    /** Hands the camera to the device camera, then sends it to [preset]. In that order, or it keeps its old spot. */
+    fun showPreset(preset: AnglePreset, variant: Int) {
+        activate(deviceCameraPlugin)
+        deviceCameraPlugin.showPreset(preset, variant)
+    }
 }

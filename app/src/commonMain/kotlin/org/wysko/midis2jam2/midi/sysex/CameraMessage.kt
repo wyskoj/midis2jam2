@@ -22,7 +22,7 @@ sealed interface CameraMessage : SysExMessage {
         override val codec get() = Companion
         override fun PayloadWriter.write() = when (view) {
             is CameraView.Mode -> { simple(0x00); enum(view.mode) }
-            is CameraView.Preset -> { simple(0x01); enum(view.preset) }
+            is CameraView.Preset -> { simple(0x01); enum(view.preset); optional(view.variant) }
             is CameraView.Subject -> { simple(0x02); simple(view.program) }
         }
 
@@ -30,11 +30,18 @@ sealed interface CameraMessage : SysExMessage {
             override fun PayloadReader.read() = View(
                 when (val group = simple()) {
                     0x00 -> CameraView.Mode(enum(CameraMode.entries))
-                    0x01 -> CameraView.Preset(enum(AnglePreset.entries))
+                    0x01 -> preset(enum(AnglePreset.entries), optional(0))
                     0x02 -> CameraView.Subject(simple())
                     else -> throw SysExFormatException("Reserved camera view group $group")
                 }
             )
+
+            private fun preset(preset: AnglePreset, variant: Int?): CameraView.Preset {
+                if (variant != null && variant >= preset.variants) {
+                    throw SysExFormatException("Reserved variant $variant of $preset")
+                }
+                return CameraView.Preset(preset, variant)
+            }
         }
     }
 
@@ -74,7 +81,8 @@ sealed interface CameraMessage : SysExMessage {
 sealed interface CameraView {
     data class Mode(val mode: CameraMode) : CameraView
 
-    data class Preset(val preset: AnglePreset) : CameraView
+    /** One of [preset]'s angles: [variant] 0 is A, 1 is B, and so on; its first without one. */
+    data class Preset(val preset: AnglePreset, val variant: Int? = null) : CameraView
 
     /** Focuses on the instrument playing [program]. */
     data class Subject(val program: Int) : CameraView
@@ -89,13 +97,14 @@ enum class CameraMode(override val value: Int) : SysExEnum {
     RotatingCam(0x0A),
 }
 
-enum class AnglePreset(override val value: Int) : SysExEnum {
-    Stage(0x01),
-    Keyboard(0x02),
-    DrumKit(0x03),
-    Bass(0x04),
-    Overhead(0x05),
-    Guitar(0x06),
+/** The angle-key categories, and how many angles ([variants]) each has. */
+enum class AnglePreset(override val value: Int, val variants: Int) : SysExEnum {
+    Stage(0x01, 3),
+    Keyboard(0x02, 2),
+    DrumKit(0x03, 2),
+    Bass(0x04, 2),
+    Overhead(0x05, 1),
+    Guitar(0x06, 1),
 }
 
 enum class Lens(override val value: Int) : SysExEnum {

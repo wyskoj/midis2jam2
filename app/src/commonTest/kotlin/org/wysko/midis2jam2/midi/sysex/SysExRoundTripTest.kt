@@ -33,7 +33,10 @@ class SysExRoundTripTest {
         listOf(0x000000, 0xFFFFFF, 0x123456).forEach { add(StageMessage.BackgroundColor(it)) }
 
         CameraMode.entries.forEach { add(CameraMessage.View(CameraView.Mode(it))) }
-        AnglePreset.entries.forEach { add(CameraMessage.View(CameraView.Preset(it))) }
+        AnglePreset.entries.forEach { preset ->
+            add(CameraMessage.View(CameraView.Preset(preset)))
+            repeat(preset.variants) { add(CameraMessage.View(CameraView.Preset(preset, it))) }
+        }
         listOf(0x00, 0x7F).forEach { add(CameraMessage.View(CameraView.Subject(it))) }
         Axis.entries.forEach { add(CameraMessage.Move(Transform(it, -12.5f))) }
         listOf(0f, 1f).forEach { add(CameraMessage.PanSpeed(it)) }

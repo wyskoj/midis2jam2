@@ -28,22 +28,30 @@ class MidiJamAngleEngine(
     private var currentCategory: Int = 1
 
     fun triggerCategory(category: Int): Angle {
-        val anglesInCategory = Angle.getAnglesInCategory(category)
-        if (anglesInCategory.isEmpty()) {
-            logger().warn("Bad camera category")
-            return currentAngle
-        }
-
-        val availableAngles = anglesInCategory.minus(prohibitedAngles)
-        val indexOfCurrentAngle = availableAngles.indexOf(currentAngle)
+        val available = availableAngles(category) ?: return currentAngle
+        val indexOfCurrentAngle = available.indexOf(currentAngle)
         currentCategory = category
-        if (indexOfCurrentAngle == -1) {
-            currentAngle = availableAngles.first()
-        } else {
-            val nextIndex = (indexOfCurrentAngle + 1) % availableAngles.size
-            currentAngle = availableAngles[nextIndex]
+        currentAngle = when (indexOfCurrentAngle) {
+            -1 -> available.first()
+            else -> available[(indexOfCurrentAngle + 1) % available.size]
         }
         return currentAngle
+    }
+
+    /** Goes to angle [variant] (0 is A) in [category], however many times it's chosen; the first if it isn't allowed. */
+    fun select(category: Int, variant: Int): Angle {
+        val available = availableAngles(category) ?: return currentAngle
+        val requested = Angle.getAnglesInCategory(category).getOrNull(variant)
+        currentCategory = category
+        currentAngle = requested?.takeIf { it in available } ?: available.first()
+        return currentAngle
+    }
+
+    /** The allowed angles in [category], or null (with a warning) if it has none. */
+    private fun availableAngles(category: Int): List<Angle>? {
+        val available = Angle.getAnglesInCategory(category).minus(prohibitedAngles)
+        if (available.isEmpty()) logger().warn("Bad camera category $category")
+        return available.ifEmpty { null }
     }
 
     enum class Angle(
