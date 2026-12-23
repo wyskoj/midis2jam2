@@ -37,7 +37,9 @@ class SysExRoundTripTest {
             add(CameraMessage.View(CameraView.Preset(preset)))
             repeat(preset.variants) { add(CameraMessage.View(CameraView.Preset(preset, it))) }
         }
-        listOf(0x00, 0x7F).forEach { add(CameraMessage.View(CameraView.Subject(it))) }
+        listOf(0x00, 0x7F).forEach { add(CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(it)))) }
+        add(CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(0x00, 0x7F))))
+        listOf(0x00, 0x38).forEach { add(CameraMessage.View(CameraView.PercussionSubject(InstrumentTarget(it)))) }
         Axis.entries.forEach { add(CameraMessage.Move(Transform(it, -12.5f))) }
         listOf(0f, 1f).forEach { add(CameraMessage.PanSpeed(it)) }
         Lens.entries.forEach { add(CameraMessage.Zoom(it, 1f)) }
@@ -121,7 +123,7 @@ class SysExRoundTripTest {
     fun `refuses to encode out-of-range values`() {
         listOf(
             StageMessage.BackgroundColor(0x1000000),
-            CameraMessage.View(CameraView.Subject(0x80)),
+            CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(0x80))),
             CameraMessage.PanSpeed(1.5f),
             CameraMessage.Zoom(Lens.Wide, -0.1f),
             InstrumentMessage.Display(0x80, 0x00, null, Visibility.Normal),

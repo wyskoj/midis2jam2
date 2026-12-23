@@ -99,8 +99,10 @@ Selects a static or automatic camera view or mode. The first byte picks the grou
 | `01 00` | _Reserved_ |
 | `01 pp vv?` | Angle preset `pp`, angle `vv` (see [Angle presets](#angle-presets)) |
 | `01 07`–`01 7F` | _Reserved_ |
-| `02 00`–`02 7F` | Subject view: focus on the instrument playing program 0–127, using its predefined view |
-| `03`–`7F` | _Reserved_ |
+| `02 xx ii?` | Subject view: a melodic instrument (see [Subject views](#subject-views)) |
+| `03 00` | Subject view: the drum set |
+| `03 pp` | Subject view: a percussion instrument (see [Subject views](#subject-views)) |
+| `04`–`7F` | _Reserved_ |
 
 ##### Angle presets
 
@@ -124,6 +126,63 @@ Angles not listed below are _reserved_.
 | `01 06 00` | 6 | Guitar, from the front left |
 
 For example, `01 02 01` shows the keys from above (2B), and `01 03` the drum kit from the front (3A).
+
+##### Subject views
+
+A subject view has the device cam focus on a specified instrument, from the direction that shows it best.
+Melodic and percussion instruments have separate groups, and percussion is named by instrument:
+
+| Bytes | Targets |
+|---|---|
+| `02 xx ii?` | An instrument drawn the way General MIDI program `xx` (`00`–`7F`, programs 1–128) is drawn |
+| `03 00` | The drum set on stage now |
+| `03 pp` | Percussion instrument `pp` (see [Percussion instruments](#percussion-instruments)) |
+
+`ii` picks which instance, 0-based, in the order the band places them, as for instrument messages; without it, the first.
+If nothing on stage matches, the view doesn't change.
+
+A melodic subject matches by how the instrument is drawn, so it also finds instruments that other programs, or other banks' voices, draw the same way, and `ii` counts all of them.
+For example, `02 00 01` films the second instrument drawn as an Acoustic Grand Piano, `03 00` the drum set, and `03 38` the cowbell.
+
+###### Percussion instruments
+
+A percussion instrument's value is its note in the standard kits' drum map (General MIDI, extended by GS and XG), the lowest where it plays several, whichever kit actually plays it.
+Instruments that no standard kit plays have values from `01`–`1A`, below the drum map.
+Values not listed are _reserved_, including an instrument's other notes.
+
+| `pp` | Instrument | Standard-kit notes |
+|---|---|---|
+| `01` | Timpani | _(orchestra kit only)_ |
+| `02` | Applause choir | _(orchestra and SFX kits only)_ |
+| `03` | Helicopter | _(SFX kit only)_ |
+| `04` | Reverse cymbal | _(electronic kit only)_ |
+| `1B` | High Q | 27 |
+| `1C` | Slap | 28 |
+| `1D` | Turntable | 29–30 |
+| `1F` | Sticks | 31 |
+| `20` | Square click | 32 |
+| `21` | Metronome | 33–34 |
+| `27` | Hand clap | 39 |
+| `36` | Tambourine | 54 |
+| `38` | Cowbell | 56 |
+| `3C` | Bongos | 60–61 |
+| `3E` | Congas | 62–64 |
+| `41` | Timbales | 65–66 |
+| `43` | Agogo | 67–68 |
+| `45` | Cabasa | 69 |
+| `46` | Maracas | 70 |
+| `47` | Whistle | 71–72 |
+| `49` | Guiro | 73–74 |
+| `4B` | Claves | 75 |
+| `4C` | Woodblock | 76–77 |
+| `4E` | Cuica | 78–79 |
+| `50` | Triangle | 80–81 |
+| `52` | Shaker | 82 |
+| `53` | Jingle bell | 83 |
+| `55` | Castanets | 85 |
+| `56` | Surdo | 86–87 |
+
+For example, the SFX kit plays High Q on note 39, but it is still targeted as `03 1B`.
 
 #### `01` Move camera
 

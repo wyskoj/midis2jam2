@@ -19,13 +19,16 @@ package org.wysko.midis2jam2
 
 import com.jme3.app.Application
 import com.jme3.math.FastMath
+import com.jme3.math.Quaternion
 import com.jme3.math.Vector2f
 import com.jme3.math.Vector3f
+import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.DeviceCameraPlugin
 import org.wysko.midis2jam2.manager.camera.MidiJamAngleEngine
 import org.wysko.midis2jam2.manager.camera.MidiJamAngleEngine.Angle
 import org.wysko.midis2jam2.manager.camera.category
+import org.wysko.midis2jam2.manager.camera.cinematic.restingBox
 import org.wysko.midis2jam2.midi.sysex.AnglePreset
 import org.wysko.midis2jam2.util.Utils.rad
 import org.wysko.midis2jam2.util.plus
@@ -34,6 +37,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val FAKE_ORIGIN_DEFAULT_DISTANCE = 100f
+private const val MIN_ORBIT_DISTANCE = 5f
+private const val MAX_ORBIT_DISTANCE = 400f
 
 class AndroidOrbitingCamera(context: PerformanceManager) : DeviceCameraPlugin(context) {
     private var orbitOrigin = v3(-2, 35, -30)
@@ -60,7 +65,7 @@ class AndroidOrbitingCamera(context: PerformanceManager) : DeviceCameraPlugin(co
         // Make zoom more sensitive when closer (smaller orbitDistance)
         val zoomSensitivity = (orbitDistance / 400f).coerceIn(0.1f, 1.0f)
         orbitDistance += delta * 200f * zoomSensitivity
-        orbitDistance = orbitDistance.coerceIn(5f, 400f)
+        orbitDistance = orbitDistance.coerceIn(MIN_ORBIT_DISTANCE, MAX_ORBIT_DISTANCE)
     }
 
     fun orbit(deltaX: Float, deltaY: Float) {
@@ -85,20 +90,21 @@ class AndroidOrbitingCamera(context: PerformanceManager) : DeviceCameraPlugin(co
     }
 
     private fun applyFakeOrigin() {
-        val forward = application.camera.rotation.getRotationColumn(2).normalizeLocal()
-        val origin = application.camera.location.clone()
-            .addLocal(forward.clone().multLocal(FAKE_ORIGIN_DEFAULT_DISTANCE))
+        val state = orbitFrom(application.camera.location, application.camera.rotation, FAKE_ORIGIN_DEFAULT_DISTANCE)
+        applyOrbitingCameraState(state)
+        orbitOriginInterpolated.set(state.orbitOrigin)
+    }
 
-        val horizontalComponent = Vector2f(forward.x, forward.z).normalizeLocal()
-
-        val azimuth = azimuth(horizontalComponent.x, horizontalComponent.y)
-        val vertical = FastMath.asin(-forward.y)
-
-        this.orbitOrigin.set(origin)
-        this.orbitOriginInterpolated.set(origin)
-        this.azimuthAngle = azimuth
-        this.verticalAngle = vertical * 180f / FastMath.PI
-        this.orbitDistance = FAKE_ORIGIN_DEFAULT_DISTANCE
+    /** The orbit that puts the camera at [location] looking along [rotation], around a point [distance] ahead. */
+    private fun orbitFrom(location: Vector3f, rotation: Quaternion, distance: Float): State {
+        val forward = rotation.getRotationColumn(2).normalizeLocal()
+        val horizontal = Vector2f(forward.x, forward.z).normalizeLocal()
+        return State(
+            orbitOrigin = location.add(forward.mult(distance)),
+            azimuthAngle = azimuth(horizontal.x, horizontal.y),
+            verticalAngle = FastMath.asin(-forward.y) * FastMath.RAD_TO_DEG,
+            orbitDistance = distance,
+        )
     }
 
     fun applyCameraCategory(targetCategory: Int) {
@@ -109,6 +115,17 @@ class AndroidOrbitingCamera(context: PerformanceManager) : DeviceCameraPlugin(co
     override fun showPreset(preset: AnglePreset, variant: Int) {
         angleEngine.select(preset.category, variant)
         angleDefinitions[angleEngine.currentAngle]?.let(::applyOrbitingCameraState)
+    }
+
+    override fun moveTo(instrument: Instrument, location: Vector3f, rotation: Quaternion) {
+        // Orbit the point along the view nearest the instrument, so orbiting afterwards circles it.
+        val forward = rotation.getRotationColumn(2).normalizeLocal()
+        val distance = instrument.restingBox()?.center
+            ?.subtract(location)?.dot(forward)
+            ?.takeIf { it > 0f }
+            ?.coerceIn(MIN_ORBIT_DISTANCE, MAX_ORBIT_DISTANCE)
+            ?: FAKE_ORIGIN_DEFAULT_DISTANCE
+        applyOrbitingCameraState(orbitFrom(location, rotation, distance))
     }
 
     private fun calculateCameraPosition(): Vector3f {
@@ -139,6 +156,7 @@ class AndroidOrbitingCamera(context: PerformanceManager) : DeviceCameraPlugin(co
     override fun initialize(app: Application?) {
         // Enabled from the start, this sets the opening view itself; otherwise another camera has it first.
         resumeFromView = !isEnabled
+        showPendingInstrument()
     }
 
     override fun onEnable() {

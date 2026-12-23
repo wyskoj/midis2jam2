@@ -23,7 +23,8 @@ sealed interface CameraMessage : SysExMessage {
         override fun PayloadWriter.write() = when (view) {
             is CameraView.Mode -> { simple(0x00); enum(view.mode) }
             is CameraView.Preset -> { simple(0x01); enum(view.preset); optional(view.variant) }
-            is CameraView.Subject -> { simple(0x02); simple(view.program) }
+            is CameraView.MelodicSubject -> { simple(0x02); target(view.target) }
+            is CameraView.PercussionSubject -> { simple(0x03); target(view.target) }
         }
 
         companion object : MessageCodec<View>(Category.Camera, 0x00) {
@@ -31,7 +32,8 @@ sealed interface CameraMessage : SysExMessage {
                 when (val group = simple()) {
                     0x00 -> CameraView.Mode(enum(CameraMode.entries))
                     0x01 -> preset(enum(AnglePreset.entries), optional(0))
-                    0x02 -> CameraView.Subject(simple())
+                    0x02 -> CameraView.MelodicSubject(target(restLength = 0))
+                    0x03 -> CameraView.PercussionSubject(InstrumentTarget(simple()))
                     else -> throw SysExFormatException("Reserved camera view group $group")
                 }
             )
@@ -84,8 +86,11 @@ sealed interface CameraView {
     /** One of [preset]'s angles: [variant] 0 is A, 1 is B, and so on; its first without one. */
     data class Preset(val preset: AnglePreset, val variant: Int? = null) : CameraView
 
-    /** Focuses on the instrument playing [program]. */
-    data class Subject(val program: Int) : CameraView
+    /** Focuses on the melodic instrument playing [InstrumentTarget.program]. */
+    data class MelodicSubject(val target: InstrumentTarget) : CameraView
+
+    /** Focuses on the percussion instrument playing [InstrumentTarget.program]. */
+    data class PercussionSubject(val target: InstrumentTarget) : CameraView
 }
 
 enum class CameraMode(override val value: Int) : SysExEnum {

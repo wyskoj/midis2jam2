@@ -98,6 +98,7 @@ class Look(val id: String, private val builder: (PerformanceManager, List<MidiEv
 
     /** Builds the instrument for [events], or `null` if this look puts nothing on stage. */
     fun build(context: PerformanceManager, events: List<MidiEvent>): Instrument? = builder(context, events)
+            .also { it?.lookId = id }
 
     override fun equals(other: Any?): Boolean = other is Look && other.id == id
 

@@ -21,6 +21,11 @@ import com.jme3.app.Application
 import com.jme3.input.controls.ActionListener
 import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.AutoCamMode
 import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.CinematicSettings.CinematicPacing
+import org.wysko.midis2jam2.instrument.Instrument
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.PERCUSSION_SUBJECTS
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.VoiceResolver
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.kitLookId
+import org.wysko.midis2jam2.instrument.family.percussion.drumset.DrumSet
 import org.wysko.midis2jam2.manager.ActionsManager
 import org.wysko.midis2jam2.manager.BaseManager
 import org.wysko.midis2jam2.manager.CollectorsManager.Companion.registerCollector
@@ -31,6 +36,7 @@ import org.wysko.midis2jam2.midi.sysex.CameraMessage
 import org.wysko.midis2jam2.midi.sysex.CameraMessage.View
 import org.wysko.midis2jam2.midi.sysex.CameraMode
 import org.wysko.midis2jam2.midi.sysex.CameraView
+import org.wysko.midis2jam2.midi.sysex.InstrumentTarget
 import org.wysko.midis2jam2.midi.sysex.SysExCollector
 import org.wysko.midis2jam2.midi.sysex.SysExEvent
 import org.wysko.midis2jam2.util.logger
@@ -150,7 +156,8 @@ abstract class CameraManager(
         when (view) {
             is CameraView.Mode -> switchMode(view.mode)
             is CameraView.Preset -> showPreset(view.preset, view.variant ?: 0)
-            is CameraView.Subject -> Unit
+            is CameraView.MelodicSubject -> showMelodicInstrument(view.target)
+            is CameraView.PercussionSubject -> showPercussionInstrument(view.target)
         }
     }
 
@@ -189,5 +196,36 @@ abstract class CameraManager(
     fun showPreset(preset: AnglePreset, variant: Int) {
         activate(deviceCameraPlugin)
         deviceCameraPlugin.showPreset(preset, variant)
+    }
+
+    /** Films the [target] instance of the instruments drawn with General MIDI program [InstrumentTarget.program]'s look. */
+    fun showMelodicInstrument(target: InstrumentTarget) {
+        val lookId = VoiceResolver().melodic(target.program)?.id
+        val instrument = lookId?.let { context.instruments.findByLookId(it, target.instance) }
+        showSubject(target, instrument)
+    }
+
+    /** Films the drum set on stage for value 0, otherwise the [target] instance of a kit's percussion instrument. */
+    fun showPercussionInstrument(target: InstrumentTarget) {
+        val instrument = when (target.program) {
+            0 -> context.drumSetVisibility.currentlyVisibleDrumSet
+                ?: context.instruments.filterIsInstance<DrumSet>().firstOrNull()
+            else -> PERCUSSION_SUBJECTS[target.program]?.let(::kitLookId)
+                ?.let { id -> context.instruments.findByLookId(id, target.instance) }
+        }
+        showSubject(target, instrument)
+    }
+
+    private fun showSubject(target: InstrumentTarget, instrument: Instrument?) {
+        if (instrument == null) {
+            logger().warn("CameraManager: No instrument on stage matches subject $target")
+            return
+        }
+        activate(deviceCameraPlugin)
+        deviceCameraPlugin.showInstrument(instrument)
+    }
+
+    fun List<Instrument>.findByLookId(lookId: String, instance: Int?): Instrument? {
+        return filter { it.lookId == lookId }.getOrNull(instance ?: 0)
     }
 }

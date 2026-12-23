@@ -21,8 +21,10 @@ import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
 import com.jme3.input.FlyByCamera
 import com.jme3.input.controls.ActionListener
+import com.jme3.math.Quaternion
 import com.jme3.math.Vector3f
 import com.jme3.renderer.Camera
+import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_FAST
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_SLOW
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_PLUGIN_FREE
@@ -71,6 +73,7 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
             zoomSpeed = DEFAULT_ZOOM_SPEED
         }
         applyCameraAngle()
+        showPendingInstrument()
         snapCamera()
         app.inputManager.addListener(
             this,
@@ -188,6 +191,13 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
                 }
             }
         }
+    }
+
+    override fun moveTo(instrument: Instrument, location: Vector3f, rotation: Quaternion) {
+        // As with a preset, onEnable keeps this as the target rather than where the last camera left off.
+        angleChosenThisFrame = true
+        dummyCamera.location = location
+        dummyCamera.rotation = rotation
     }
 
     private fun incrementIndex() {

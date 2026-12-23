@@ -72,9 +72,9 @@ object SysExSongs {
     val cameraPresets = AnglePreset.entries.mapIndexed { i, preset -> Cue(i * 2, CameraMessage.View(CameraView.Preset(preset))) }
 
     val cameraSubject = listOf(
-        Cue(0, CameraMessage.View(CameraView.Subject(PIANO))),
-        Cue(4, CameraMessage.View(CameraView.Subject(FINGERED_BASS))),
-        Cue(8, CameraMessage.View(CameraView.Subject(ALTO_SAX))),
+        Cue(0, CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(PIANO)))),
+        Cue(4, CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(FINGERED_BASS)))),
+        Cue(8, CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(ALTO_SAX)))),
     )
 
     val cameraMove = listOf(
@@ -135,7 +135,7 @@ object SysExSongs {
         Cue(4, InstrumentMessage.Display(2, FINGERED_BASS, null, Visibility.Normal)),
         Cue(4, CameraMessage.View(CameraView.Preset(AnglePreset.Bass))),
         Cue(6, CameraMessage.PanSpeed(32 / 127f)),
-        Cue(6, CameraMessage.View(CameraView.Subject(ALTO_SAX))),
+        Cue(6, CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(ALTO_SAX)))),
         Cue(8, CameraMessage.View(CameraView.Mode(CameraMode.AutoCamSmartNormal))),
     )
 
@@ -161,7 +161,7 @@ object SysExSongs {
         Cue(0, StageMessage.BackgroundColor(0x336699)),
         Cue(1, CameraMessage.View(CameraView.Mode(CameraMode.RotatingCam))),
         Cue(2, CameraMessage.View(CameraView.Preset(AnglePreset.Overhead))),
-        Cue(3, CameraMessage.View(CameraView.Subject(FINGERED_BASS))),
+        Cue(3, CameraMessage.View(CameraView.MelodicSubject(InstrumentTarget(FINGERED_BASS)))),
         Cue(4, CameraMessage.Move(Transform(Axis.Pitch, -10f))),
         Cue(4, CameraMessage.PanSpeed(64 / 127f)),
         Cue(5, CameraMessage.Zoom(Lens.Wide, 95 / 127f)),

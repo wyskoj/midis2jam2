@@ -144,9 +144,12 @@ object PreferredViews {
         BirdTweet::class to AutoCamPosition.BIRD_TWEET,
     )
 
+    /** The ideal camera position for [instrument], or `null` if there isn't one. */
+    fun preferenceFor(instrument: Instrument): AutoCamPosition? =
+        positions.firstOrNull { (kind, _) -> kind.isInstance(instrument) }?.second
+
     /** The hand-placed position that shows [instrument], or `null` if there isn't one. */
-    fun positionFor(instrument: Instrument): Vector3f? =
-        positions.firstOrNull { (kind, _) -> kind.isInstance(instrument) }?.second?.location
+    fun positionFor(instrument: Instrument): Vector3f? = preferenceFor(instrument)?.location
 
     /**
      * The yaw and pitch, in degrees, to film [instrument] from when it stands at [center], or `null` if it has no
@@ -158,4 +161,7 @@ object PreferredViews {
         if (forward.lengthSquared() < 1e-6f) return null
         return FramingSolver.anglesOf(forward)
     }
+
+    /** Whether this rests where its hand-placed position expects: the first of its kind. */
+    internal fun Instrument.canUseDefaultShot(): Boolean = restingIndex == 0
 }
