@@ -365,7 +365,6 @@ class PerformanceSession(private val request: LaunchRequest) : SongNavigation {
             config = config,
             assets = checkNotNull(assets),
             collectors = CollectorsManager(),
-            onError = { message, cause -> report(SessionFailure(FailureKind.NonFatal, message, cause)) },
             ticksInstruments = host.ticksInstruments,
             run = runState,
             navigation = this,
@@ -383,6 +382,7 @@ class PerformanceSession(private val request: LaunchRequest) : SongNavigation {
             onPlaybackComplete = { songPlayedOut(performance) },
             profile = host.managerProfile,
             isRecording = !request.mode.isInteractive,
+            onSessionFailure = ::report
         ) + host.extrasFor(performance).onEach(performance::register)
 
         with(host.app) {

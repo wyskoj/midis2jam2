@@ -18,7 +18,10 @@
 package org.wysko.midis2jam2.manager
 
 import org.wysko.midis2jam2.manager.LyricManager.Companion.lyricEvents
+import org.wysko.midis2jam2.midi.sysex.SysExMessagesReader
 import org.wysko.midis2jam2.midi.transport.Transport
+import org.wysko.midis2jam2.session.FailureKind
+import org.wysko.midis2jam2.session.SessionFailure
 import org.wysko.midis2jam2.starter.getCameraManager
 
 /**
@@ -58,19 +61,24 @@ fun instantiateManagers(
     onPlaybackComplete: (() -> Unit)? = null,
     profile: ManagerProfile = ManagerProfile.Full,
     isRecording: Boolean = false,
+    onSessionFailure: (error: SessionFailure) -> Unit,
 ): List<BaseManager> {
     if (profile == ManagerProfile.BandOnly) {
         return listOf(DrumSetVisibilityManager(performance)).onEach(performance::register)
     }
     val settings = performance.config.settings
     val sequence = performance.sequence
+    val sysexReader = SysExMessagesReader(sequence)
 
     val managers = buildList {
         if (!settings.graphicsSettings.shadowsSettings.isUseShadows) {
             add(FakeShadowsManager(performance))
         }
         add(ActionsManager(performance))
-        add(getCameraManager(performance))
+        add(getCameraManager(
+                performance,
+                sysexReader.camera
+            ))
         if (profile == ManagerProfile.Full) {
             add(DebugTextManager(performance).apply { isEnabled = false })
         }
@@ -78,7 +86,12 @@ fun instantiateManagers(
         add(DrumSetVisibilityManager(performance))
         add(FadeManager(performance))
         add(HudManager(performance).apply { isEnabled = settings.onScreenElementsSettings.isShowHeadsUpDisplay })
-        add(StageManager(performance))
+        add(StageManager(
+            performance,
+            performance.config,
+            sysexReader.stage,
+            { message, cause -> onSessionFailure(SessionFailure(FailureKind.NonFatal, message, cause)) }
+        ))
         add(StandManager(performance))
         // Only worth attaching when the file has something to sing and the user wants to see
         // it; the controller builds a text object per line up front.

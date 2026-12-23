@@ -299,6 +299,32 @@
   claim: "On Android the Smooth freecam setting is always enabled"
   waived: "Android-only; no Android instrumentation suite yet."
 
+# ------------------------------------------------------------ SysEx camera control (docs/SYSEX.md, not yet on the site)
+- id: sysex.camera.mode
+  source: code
+  platforms: [ desktop, android ]
+  claim: "A Camera View Mode message hands the camera to the device cam, the Classic or Smart auto-cam, or the rotating camera"
+- id: sysex.camera.mode.smart-pacing
+  source: code
+  platforms: [ desktop, android ]
+  claim: "The Smart auto-cam modes film with Normal, Relaxed or Energetic pacing"
+- id: sysex.camera.mode.sets-autocam-key
+  source: code
+  platforms: [ desktop, android ]
+  claim: "After a song picks an auto-cam, the auto-cam key turns that one on"
+- id: sysex.camera.preset
+  source: code
+  platforms: [ desktop, android ]
+  claim: "A Camera View Preset message hands the camera to the device cam at that angle; sending it again does not cycle"
+- id: sysex.camera.preset.variant
+  source: code
+  platforms: [ desktop, android ]
+  claim: "A Preset message's optional angle picks A, B or C of the preset"
+- id: sysex.camera.preset.variants-match-angles
+  source: code
+  platforms: [ desktop ]
+  claim: "Each angle preset has as many angles as its camera angle key"
+
 # ------------------------------------------------------------ cinematic camera (not yet in the docs)
 - id: camera.cinematic.repeat-press-rerolls
   source: code

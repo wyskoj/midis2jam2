@@ -30,6 +30,7 @@ import com.jme3.math.Vector3f
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.CameraPlugin
 import org.wysko.midis2jam2.manager.camera.FOV_VALID_RANGE
+import org.wysko.midis2jam2.domain.settings.AppSettings.CameraSettings.CinematicSettings.CinematicPacing
 import org.wysko.midis2jam2.manager.camera.cinematic.analysis.BeatGrid
 import org.wysko.midis2jam2.manager.camera.cinematic.analysis.SongAnalysis
 import org.wysko.midis2jam2.manager.camera.cinematic.framing.Box3
@@ -40,7 +41,6 @@ import org.wysko.midis2jam2.manager.camera.cinematic.framing.Occlusion
 import org.wysko.midis2jam2.manager.camera.cinematic.framing.ShotClarity
 import org.wysko.midis2jam2.manager.camera.cinematic.framing.StageEnvelope
 import org.wysko.midis2jam2.manager.camera.cinematic.framing.PreferredViews
-import org.wysko.midis2jam2.manager.camera.cinematic.analysis.SubjectKind
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.LensChoice
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.Move
 import org.wysko.midis2jam2.manager.camera.cinematic.planning.PlannedShot
@@ -59,16 +59,6 @@ private const val ENTRY_BLEND = 2.5
 /** The least time the camera takes to carry on into a new shot after a cut during its entrance, in seconds. */
 private const val MIN_ENTRY_BLEND = 0.6
 
-/**
- * How much of the planned angle's variety is kept around an instrument's preferred view: enough to vary the shots
- * of it, not so much that it is seen from a poor side.
- */
-private const val PREFERRED_YAW_VARIETY = 0.4f
-private const val PREFERRED_PITCH_VARIETY = 0.3f
-
-/** The pitch the planner's pitches vary around, in degrees. */
-private const val TYPICAL_PITCH = 10f
-
 /** How far a wide shot tilts down past the middle of what it frames, in screen units, so the band isn't low in frame. */
 const val WIDE_SHOT_TILT: Float = 0.1f
 
@@ -77,9 +67,6 @@ private const val MAX_WIDE_YAW = 40f
 
 /** How many points along a move are checked for running into something. */
 private const val PATH_SAMPLES = 7
-
-/** An instrument is flat, and seen best from above, if it is this much shallower than it is wide or deep. */
-private const val FLAT = 0.35f
 
 /** How long a whip pan from one player to the next takes, in seconds. */
 const val WHIP_SECONDS: Double = 1.1
@@ -105,24 +92,11 @@ private const val MAX_WHIP_TRAVEL = 1f
 /** The widest a group may be, in half-size, before the players furthest from the first are left out of shot. */
 private const val MAX_GROUP_EXTENT = 45f
 
-/** The smallest a subject is framed as, in half-size, so a tiny instrument isn't filmed from right up against it. */
-private const val MIN_SUBJECT_EXTENT = 4f
-
 /** How far the camera may stand from what it films, as a fraction of how far it can see. */
 private const val MAX_REACH = 0.6f
 
-/** How far outside another instrument's bounds the camera keeps. */
-private const val BLOCKER_CLEARANCE = 0.5f
-
-/** How much better another angle must read before the camera abandons the planned one. */
-private const val CLEARER_VIEW = 0.15f
-
 /** How much a cut that barely changes the view counts against an angle. */
 private const val INDISTINCT_CUT_PENALTY = 0.6f
-
-/** How far either side of the planned angle the camera looks for a better one, in degrees of yaw and pitch. */
-private val YAW_ALTERNATIVES = listOf(0f, -12f, 12f, -24f, 24f, -36f, 36f)
-private val PITCH_ALTERNATIVES = listOf(0f, 10f, -6f)
 
 /** The name of the box drawn around the camera's subject in the debug view. */
 const val SUBJECT_BOX_NAME: String = "CinematicSubjectBox"
@@ -179,6 +153,15 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
     /** The edit being filmed, once the song has been read. */
     var plan: ShotPlan? = null
         private set
+
+    /** How quickly it cuts. Changing it replans the edit and cuts straight into it. */
+    var pacing: CinematicPacing = context.config.settings.cameraSettings.cinematicSettings.pacing
+        set(value) {
+            if (field == value) return
+            field = value
+            plan = null
+            shotIndex = -1
+        }
 
     private var shotIndex = -1
     private var shotYaw = 0f
@@ -377,7 +360,6 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
                 alwaysVisible = context.config.settings.instrumentSettings.isAlwaysShowInstruments,
             ).also { analysis = it }
         }
-        val pacing = context.config.settings.cameraSettings.cinematicSettings.pacing
         return ShotPlanner.plan(analysis, baseSeed + rerolls, pacing.shotLengthScale).also { plan = it }
     }
 
@@ -527,11 +509,6 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
         return kept.ifEmpty { ids.take(1) }
     }
 
-    /** This box, grown where needed to be at least [extent] in half-size along each axis. */
-    private fun Box3.atLeast(extent: Float): Box3 = copy(
-        extent = Vector3f(maxOf(this.extent.x, extent), maxOf(this.extent.y, extent), maxOf(this.extent.z, extent)),
-    )
-
     private fun beginBlend(seconds: Double) {
         blendFrom = lastPose ?: currentCameraPose()
         blendDuration = seconds.coerceAtLeast(0.1)
@@ -546,25 +523,18 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
     private fun chooseAngle(shot: PlannedShot, box: Box3, subjects: List<Instrument>, framed: List<Instrument>) {
         shotMove = shot.spec.move
         val single = subjects.singleOrNull()
-        val pitchLimits = laserView?.let { it.pitch..it.pitch } ?: single?.let { pitchLimitsFor(it, box) } ?: -15f..80f
+        val pitchLimits = laserView?.let { it.pitch..it.pitch }
+            ?: single?.let { InstrumentFraming.pitchLimitsFor(it, box) }
+            ?: -15f..80f
 
         // A single instrument is filmed from around the direction that shows it best, and the plan's angle varies
         // it. A group, or the whole stage, is filmed from the side the instruments face.
-        val preferred = single?.let { PreferredViews.viewOf(it, box.center) }
-        usesPreferredView = preferred != null
+        val angle = single?.let { InstrumentFraming.angleFor(it, box, shot.spec.yaw, shot.spec.pitch) }
+        usesPreferredView = angle?.usesPreferredView == true
         when {
-            preferred != null -> {
-                shotYaw = preferred.first + shot.spec.yaw * PREFERRED_YAW_VARIETY
-                shotPitch = preferred.second + (shot.spec.pitch - TYPICAL_PITCH) * PREFERRED_PITCH_VARIETY
-            }
-
-            single != null -> {
-                shotYaw = shot.spec.yaw
-                shotPitch = when {
-                    box.isFlat -> 40f
-                    single.subjectKind() == SubjectKind.Percussion -> 25f
-                    else -> shot.spec.pitch
-                } + (shot.spec.pitch - TYPICAL_PITCH) * PREFERRED_PITCH_VARIETY
+            angle != null -> {
+                shotYaw = angle.yaw
+                shotPitch = angle.pitch
             }
 
             else -> {
@@ -614,44 +584,14 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
             return clarity(yaw, pitch) - if (jump) INDISTINCT_CUT_PENALTY else 0f
         }
 
-        val planned = score(shotYaw, shotPitch)
+        val (yaw, pitch) = InstrumentFraming.clearestNearby(shotYaw, shotPitch, pitchLimits, ::score)
+        shotYaw = yaw
+        shotPitch = pitch
         shotClearView = clarity(shotYaw, shotPitch)
-        val alternatives = YAW_ALTERNATIVES.flatMap { dy -> PITCH_ALTERNATIVES.map { dp -> dy to dp } }
-            .filter { (dy, dp) -> dy != 0f || dp != 0f }
-            .map { (dy, dp) -> dy to (shotPitch + dp).coerceIn(pitchLimits) - shotPitch }
-        val (bestScore, best) = alternatives
-            .map { (dy, dp) -> score(shotYaw + dy, shotPitch + dp) - abs(dy) * 0.002f to (dy to dp) }
-            .maxBy { it.first }
-        if (bestScore >= planned + CLEARER_VIEW) {
-            shotYaw += best.first
-            shotPitch += best.second
-            shotClearView = clarity(shotYaw, shotPitch)
-        }
 
         // A move that would run into something mid-shot jolts when the camera is pushed clear. Hold still instead.
         if (!pathIsClear(shotYaw, shotPitch, shotMove)) shotMove = Move.Static
     }
-
-    /**
-     * How far the camera may look down on [instrument], in degrees. A flat instrument, like a keyboard or a
-     * turntable, is seen from above; a wind instrument and a guitar from nearer eye level, where their keys and
-     * fretboard face the camera.
-     */
-    private fun pitchLimitsFor(instrument: Instrument, box: Box3): ClosedFloatingPointRange<Float> = when {
-        box.isFlat -> 30f..55f
-        else -> when (instrument.subjectKind()) {
-            SubjectKind.Keys -> 22f..55f
-            SubjectKind.Lead -> 2f..28f
-            SubjectKind.Guitar, SubjectKind.Bass -> 2f..22f
-            SubjectKind.Drums -> 5f..30f
-            SubjectKind.Percussion -> 15f..50f
-            else -> 2f..45f
-        }
-    }
-
-    /** Whether this box is much shallower than it is wide or deep. */
-    private val Box3.isFlat: Boolean
-        get() = (if (isUpright) extent else aligned.extent).let { it.y < FLAT * maxOf(it.x, it.z) }
 
     /** Where the camera is this frame for [shot], [time] seconds into the song. */
     private fun frame(shot: PlannedShot, time: Double): CameraPose {
@@ -659,21 +599,8 @@ class CinematicCamPlugin(context: PerformanceManager) : CameraPlugin(context) {
         val pose = rigPose(shot, box, shotYaw, shotPitch, time)
 
         // Keep to the audience side of the stage, out of the other instruments, and near enough to see.
-        val stage = stageEnvelope()
-        var location = stage.constrain(pose.location)
-        blockers.forEach { location = it.pushOutside(location, BLOCKER_CLEARANCE) }
-        location = stage.constrain(location)
         val reach = application.camera.frustumFar * MAX_REACH
-        if (location.distance(box.center) > reach) {
-            location = box.center.add(location.subtract(box.center).normalizeLocal().multLocal(reach))
-        }
-
-        if (location == pose.location) return pose
-        val composition = composition(shot)
-        return pose.copy(
-            location = location,
-            rotation = FramingSolver.aim(location, box.center, pose.fovY, aspect, composition.anchorX, composition.anchorY),
-        )
+        return InstrumentFraming.keepClear(pose, box, stageEnvelope(), blockers, composition(shot), aspect, reach)
     }
 
     /**

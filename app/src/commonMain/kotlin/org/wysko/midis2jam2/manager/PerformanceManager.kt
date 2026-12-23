@@ -21,10 +21,7 @@ import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
 import com.jme3.app.state.AbstractAppState
 import com.jme3.app.state.AppStateManager
-import com.jme3.asset.AssetLoadException
-import com.jme3.asset.AssetNotFoundException
 import com.jme3.scene.Node
-import currentPlatform
 import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.instrument.algorithmic.InstrumentAssignment
@@ -33,13 +30,8 @@ import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.session.RunState
 import org.wysko.midis2jam2.session.SongNavigation
 import org.wysko.midis2jam2.starter.configuration.PerformanceConfig
-import org.wysko.midis2jam2.util.logger
 import org.wysko.midis2jam2.world.AssetLoader
 import org.wysko.midis2jam2.world.assetLoader
-import org.wysko.midis2jam2.world.background.BackgroundController
-import org.wysko.midis2jam2.world.background.BackgroundFactory
-import org.wysko.midis2jam2.world.background.BackgroundImageFormatException
-import org.wysko.midis2jam2.world.background.BackgroundImageMissingException
 import org.wysko.midis2jam2.world.model
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -55,7 +47,7 @@ import kotlin.time.Duration.Companion.seconds
  * It is also what the song's managers are handed (see [BaseManager]): once they are made it holds a reference to each
  * one the others need ([playback], [stage], and so on), set by [register].
  *
- * Once attached, it sets up the background, and each frame it reads the time and ticks the band with it. It leaves
+ * Once attached, each frame it reads the time and ticks the band with it. It leaves
  * the transport and the app alone: whoever made it owns those, and ends them.
  */
 class PerformanceManager(
@@ -67,11 +59,6 @@ class PerformanceManager(
     val assets: AssetLoader,
     /** The song's collectors, moved by the playback when it seeks or loops. Instruments join with [registerCollector]. */
     val collectors: CollectorsManager,
-    /**
-     * Told of each failure that doesn't stop the performance (a background that can't be used, which is replaced by
-     * the default one): a message for the user, and its cause.
-     */
-    private val onError: (message: String, cause: Throwable) -> Unit,
     /**
      * Whether this ticks the band each frame. Off for a run that ticks it by hand: the tests, which drive the band's
      * time themselves so that a slow machine can't change the result.
@@ -162,45 +149,6 @@ class PerformanceManager(
     override fun initialize(stateManager: AppStateManager, app: Application) {
         checkNotNull(band) { "The band for \"$fileName\" must be built (buildBand) before the performance is attached." }
         super.initialize(stateManager, app)
-        setUpBackground()
-    }
-
-    /**
-     * Shows the background the settings chose. One that can't be used is replaced by the default one, and the reason
-     * is reported to [onError].
-     */
-    private fun setUpBackground() {
-        try {
-            BackgroundController.configureBackground(this, config, root, currentPlatform)
-        } catch (e: BackgroundImageMissingException) {
-            fallBackToDefaultBackground(e.message ?: "Not all cubemap background images have been assigned.", e)
-        } catch (e: BackgroundImageFormatException) {
-            fallBackToDefaultBackground(e.message ?: "There was an error loading the images for the background.", e)
-        } catch (e: IllegalArgumentException) {
-            fallBackToDefaultBackground(
-                when (e.message) {
-                    "Image width and height must be the same" -> "The background images must be square."
-                    else -> e.message ?: "There was an error loading the images for the background."
-                },
-                e,
-            )
-        } catch (e: AssetNotFoundException) {
-            fallBackToDefaultBackground(
-                "One or more background images could not be found. Please check your background settings.",
-                e,
-            )
-        } catch (e: AssetLoadException) {
-            fallBackToDefaultBackground(
-                "There was an error loading the background images. Did you remember to assign them in the settings?",
-                e,
-            )
-        }
-    }
-
-    private fun fallBackToDefaultBackground(message: String, cause: Throwable) {
-        logger().warn(message)
-        onError(message, cause)
-        root.attachChild(BackgroundFactory.Default(app.assetManager).create())
     }
 
     /**
