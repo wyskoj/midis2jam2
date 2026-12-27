@@ -30,7 +30,7 @@ import kotlin.time.Duration.Companion.nanoseconds
 
 /**
  * Where live audio goes: 16-bit stereo, little-endian, at [FLUIDSYNTH_SAMPLE_RATE]. The sound device
- * ([SourceDataLineSink]), or a stand-in in the tests.
+ * ([openSoundDevice] chooses between [PulseAudioSink] and [SourceDataLineSink]), or a stand-in in the tests.
  */
 internal interface PcmSink : AutoCloseable {
     /** How many frames the device holds: how far ahead of what is heard audio can be written. */

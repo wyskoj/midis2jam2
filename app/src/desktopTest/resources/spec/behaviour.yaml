@@ -894,6 +894,10 @@
   platforms: [desktop]
   claim: "FluidSynth plays through the computer's sound device"
   waived: "Needs a real sound device; the timing is tested on a simulated one (LiveAudioTest)."
+- id: synth.fluidsynth.linux-sound-server
+  source: code
+  platforms: [desktop]
+  claim: "On Linux, FluidSynth plays through the sound server (PipeWire or PulseAudio), or through Java Sound if there is none"
 - id: midi.devices.desktop.fluidsynth-default
   source: features/midi-device.md
   platforms: [desktop]

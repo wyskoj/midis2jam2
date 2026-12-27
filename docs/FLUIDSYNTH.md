@@ -28,7 +28,7 @@ The jar is all that the installers, the bare uber-jars and the renderer child pr
 
 The build is deliberately small:
 - **OS layer:** C++11 threads, so no glib.
-- **No audio or MIDI drivers:** the app renders audio itself and plays it through Java Sound.
+- **No audio or MIDI drivers:** the app renders audio itself and plays it (see [Where the sound goes](#where-the-sound-goes)).
 - **No libsndfile**, so no SF3 soundbanks.
 - **No OpenMP, no network.**
 - **Kept:** native DLS support and the signalsmith limiter, which the app turns on.
@@ -85,6 +85,17 @@ The binding is JNA, so no JVM flags are needed, and the main process on Windows 
 
 The library is only looked for when FluidSynth is about to play or record, never when the device list is shown.
 GeneralUser GS is copied out of the jar the same way, because FluidSynth only loads soundbanks from files.
+
+## Where the sound goes
+
+- **Windows and macOS:** Java Sound.
+- **Linux:** the sound server, through PulseAudio's client library (`libpulse-simple.so.0`, bound with JNA). PipeWire
+  serves it too, through `pipewire-pulse`. The app is listed in the volume mixer, and plays to the output chosen there.
+- **Linux without a sound server or that library:** Java Sound. The log says why.
+
+On Linux, Java Sound only knows ALSA. Unless a package such as `pipewire-alsa` points ALSA at the sound server, ALSA
+plays straight to a sound card of its own choosing, which may not be the one the user listens to. **Gervill still plays
+this way**, because Java opens its output, so on Linux it may need that package.
 
 ## License
 

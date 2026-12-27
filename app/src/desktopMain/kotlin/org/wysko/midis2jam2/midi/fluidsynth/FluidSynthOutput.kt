@@ -47,7 +47,7 @@ internal class FluidSynthOutput(
     private val soundbank: String?,
     private val settings: FluidSynthSettings,
     private val library: () -> FluidSynthApi = FluidSynthLibrary::load,
-    private val openSink: (bufferFrames: Int) -> PcmSink = ::SourceDataLineSink,
+    private val openSink: (bufferFrames: Int) -> PcmSink = { openSoundDevice(it) },
 ) : PerformanceOutput {
     override fun open(portCount: Int): OpenOutput {
         val api = try {
