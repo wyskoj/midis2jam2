@@ -157,6 +157,22 @@ class LyricController(private val context: PerformanceManager, private val event
     /** The top of [line]'s text, in gui space. */
     internal fun topOf(line: LyricLine): Float = layouts.getValue(line).top.value
 
+    /**
+     * The lowest the lyrics reach, in gui space: beneath the upcoming line, and the distance a line drifts as it fades
+     * in there. It assumes lines are at their full size, so it holds still while they ease.
+     */
+    internal val bottom: Float
+        get() {
+            val height = context.app.viewPort.camera.height
+            val current = fullHeight(currentLine, scale = 1f)
+            val upcoming = fullHeight(upcomingLine, scale = UPCOMING_LINE_SCALE)
+            return height * (CURRENT_LINE_TOP - LINE_DRIFT) - current - baseSize * UPCOMING_LINE_GAP - upcoming
+        }
+
+    /** The height of [line] at [scale] times the lyrics size, or of a single row if there is no line. */
+    private fun fullHeight(line: LyricLine?, scale: Float): Float =
+        baseSize * scale * (texts[line]?.let { it.lineHeight / it.size * it.lineCount } ?: 1f)
+
     /** Takes the lyric texts off the GUI node, leaving it as this controller found it. */
     fun detach() {
         texts.values.forEach { it.removeFromParent() }
@@ -336,10 +352,10 @@ class LyricController(private val context: PerformanceManager, private val event
 }
 
 /** The base pixel size `Assets/Fonts/Inter.fnt` (and any dynamic atlas standing in for it) is rendered at. */
-private const val LYRICS_FONT_BASE_SIZE = 64
+internal const val LYRICS_FONT_BASE_SIZE = 64
 
 /** The top of the current line, as a fraction of the screen's height. */
-private const val CURRENT_LINE_TOP = 0.9f
+internal const val CURRENT_LINE_TOP = 0.9f
 
 /** How far, as a fraction of the screen's height, a line drifts as it fades in or out. */
 private const val LINE_DRIFT = 0.05f

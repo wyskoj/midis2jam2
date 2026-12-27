@@ -18,6 +18,7 @@
 package org.wysko.midis2jam2.manager
 
 import org.wysko.midis2jam2.manager.LyricManager.Companion.lyricEvents
+import org.wysko.midis2jam2.midi.XgDisplayTimeline
 import org.wysko.midis2jam2.midi.transport.Transport
 import org.wysko.midis2jam2.starter.getCameraManager
 
@@ -84,6 +85,8 @@ fun instantiateManagers(
         // it; the controller builds a text object per line up front.
         if (settings.onScreenElementsSettings.lyricsSettings.isShowLyrics) {
             sequence.lyricEvents().takeIf { it.isNotEmpty() }?.let { add(LyricManager(performance, it)) }
+            // After the lyrics, which it is placed beneath.
+            XgDisplayTimeline.from(sequence).takeUnless { it.isEmpty }?.let { add(XgDisplayManager(performance, it)) }
         }
         add(
             PlaybackManager(

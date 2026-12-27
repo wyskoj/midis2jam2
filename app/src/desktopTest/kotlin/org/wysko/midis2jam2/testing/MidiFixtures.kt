@@ -617,6 +617,36 @@ object MidiFixtures {
         "How ", "I ", "won", "der ", "what ", "you ", "are",
     )
 
+    /** A Yamaha XG Display Letter message showing [text] from [cell] on, as it appears in a file. */
+    private fun xgDisplayLetter(text: String, cell: Int = 0): ByteArray =
+        bytes(0x43, 0x10, 0x4C, 0x06, 0x00, cell) + text.encodeToByteArray() + bytes(0xF7)
+
+    /**
+     * Ten seconds of piano, with XG Display Letter messages: "HELLO" on the upper row at 1 s, "WORLD" on the lower row
+     * at 2 s, which is left to expire, and "WELCOME" at 7 s, cleared at 8 s. With [lyrics], [withLyrics]'s two lines
+     * are sung over it, a syllable every half second from the start.
+     */
+    fun withXgDisplay(lyrics: Boolean = false): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            sysex(xgDisplayLetter("HELLO"), absoluteTime = 2 * TICKS_PER_QUARTER)
+            sysex(xgDisplayLetter("WORLD", cell = 0x10), absoluteTime = 4 * TICKS_PER_QUARTER)
+            sysex(xgDisplayLetter("WELCOME"), absoluteTime = 14 * TICKS_PER_QUARTER)
+            sysex(xgDisplayLetter(" "), absoluteTime = 16 * TICKS_PER_QUARTER)
+            channel(0) {
+                program(0, absoluteTime = 0)
+                repeat(20) { note(60, duration = 1.quarter, absoluteTime = it * TICKS_PER_QUARTER) }
+                if (lyrics) {
+                    LYRIC_SYLLABLES.forEachIndexed { index, syllable ->
+                        lyric(syllable, absoluteTime = index * TICKS_PER_QUARTER)
+                    }
+                }
+            }
+        }
+    }.toFixture()
+
     /**
      * A sung line whose syllables use characters outside the bundled Inter font's plain-ASCII
      * character set (Japanese and accented Latin), so tests can exercise the dynamic glyph atlas.

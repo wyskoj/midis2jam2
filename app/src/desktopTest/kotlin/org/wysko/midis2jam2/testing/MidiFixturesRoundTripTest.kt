@@ -58,6 +58,7 @@ class MidiFixturesRoundTripTest {
                 "withLyrics" to withLyrics(),
                 "withStanzaBreak" to withStanzaBreak(),
                 "withNonAsciiLyrics" to withNonAsciiLyrics(),
+                "withXgDisplay" to withXgDisplay(lyrics = true),
                 "malletRun" to malletRun(),
                 "humanizedGuitarChords" to humanizedGuitarChords(),
                 "dropDRiff" to dropDRiff(delayed = true),

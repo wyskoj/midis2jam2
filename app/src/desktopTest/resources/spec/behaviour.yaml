@@ -652,6 +652,36 @@
   platforms: [desktop, android]
   claim: "Lyrics using characters outside the bundled font (accented letters, CJK, Cyrillic, etc.) are still rendered, using a dynamically built font when needed"
 
+# ------------------------------------------------------------------------- XG display (lyrics.md)
+- id: xg-display.displayed
+  source: code
+  platforms: [desktop, android]
+  claim: "Text a MIDI file sends to a Yamaha XG synthesizer's display (Display Letter messages) is shown on screen, in two rows of 16 characters"
+- id: xg-display.replaces-screen
+  source: code
+  platforms: [desktop, android]
+  claim: "Each XG display message replaces everything the one before it showed, and a blank one clears the display"
+- id: xg-display.expires
+  source: code
+  platforms: [desktop, android]
+  claim: "An XG display message disappears after three seconds if no other replaces it"
+- id: xg-display.seek
+  source: code
+  platforms: [desktop, android]
+  claim: "After seeking, the XG display shows what belongs at that point of the song"
+- id: xg-display.setting.toggle
+  source: code
+  platforms: [desktop, android]
+  claim: "XG display text is shown only when lyrics are turned on in the settings tab"
+- id: xg-display.setting.size
+  source: code
+  platforms: [desktop, android]
+  claim: "XG display text follows the lyrics size, but shrinks to fit the width of the screen"
+- id: xg-display.below-lyrics
+  source: code
+  platforms: [desktop, android]
+  claim: "XG display text is shown at the top of the screen, or beneath the lyrics when the file has them"
+
 # --------------------------------------------------------------------- midi device (midi-device.md)
 - id: mididevice.external-plays-notes
   source: features/midi-device.md

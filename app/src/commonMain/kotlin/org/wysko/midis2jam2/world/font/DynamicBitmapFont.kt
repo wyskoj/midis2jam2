@@ -74,6 +74,49 @@ internal fun buildBitmapFont(assetManager: AssetManager, atlas: GlyphAtlasData):
     }
 }
 
+/** The characters an [evenlySpaced] font has: printable ASCII. */
+private val EVENLY_SPACED_CHARACTERS = ' '..'~'
+
+/**
+ * A copy of this font in which every printable ASCII character takes up the same width: that of the widest glyph, so
+ * that none overlap. Glyphs are centred in their cells, and there is no kerning. The copy draws with this font's own
+ * pages; this font is left as it is, since the asset manager shares it.
+ */
+internal fun BitmapFont.evenlySpaced(): BitmapFont {
+    val original = charSet
+    val glyphs = EVENLY_SPACED_CHARACTERS.associateWith { original.getCharacter(it.code) }
+    val cellWidth = glyphs.values.maxOf { it.width }
+
+    val spaced = BitmapCharacterSet().apply {
+        renderedSize = original.renderedSize
+        lineHeight = original.lineHeight
+        base = original.base
+        width = original.width
+        height = original.height
+    }
+    glyphs.forEach { (char, glyph) ->
+        spaced.addCharacter(
+            char.code,
+            BitmapCharacter(char).apply {
+                x = glyph.x
+                y = glyph.y
+                width = glyph.width
+                height = glyph.height
+                // The space draws nothing, and an offset of zero lets it start a row exactly on the grid.
+                xOffset = if (char == ' ') 0 else (cellWidth - glyph.width) / 2
+                yOffset = glyph.yOffset
+                xAdvance = cellWidth
+                page = glyph.page
+            },
+        )
+    }
+
+    return BitmapFont().also { font ->
+        font.setCharSet(spaced)
+        font.setPages(Array(pageSize) { getPage(it) })
+    }
+}
+
 /**
  * Returns [staticFont] unchanged if it already has a glyph for every character in [chars] (the
  * common case — no behavior or performance change). Otherwise rasterizes and builds a fresh font

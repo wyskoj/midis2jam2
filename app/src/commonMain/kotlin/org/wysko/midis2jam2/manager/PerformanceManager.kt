@@ -106,6 +106,10 @@ class PerformanceManager(
     var frettingDebug: FrettingDebugManager? = null
         private set
 
+    /** The song's lyric display, or `null` where it isn't made: the song has no lyrics, or they are turned off. */
+    var lyrics: LyricManager? = null
+        private set
+
     /** The song's playback. Fails if the managers haven't been made yet (see [register]). */
     val playback: PlaybackManager get() = handed(playbackManager, "playback")
 
@@ -138,6 +142,7 @@ class PerformanceManager(
             is CameraManager -> cameraManager = manager
             is DebugTextManager -> debugText = manager
             is FrettingDebugManager -> frettingDebug = manager
+            is LyricManager -> lyrics = manager
             else -> Unit
         }
     }
