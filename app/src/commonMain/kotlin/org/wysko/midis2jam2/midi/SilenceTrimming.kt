@@ -59,6 +59,8 @@ fun StandardMidiFile.eventsInPlayOrder(): List<Event> = tracks.flatMap { it.even
  * MIDI port they were sent to. Events after the last note are dropped: once the notes are over there is nothing left
  * to hear, and the transport silences every note when it stops.
  *
+ * The karaoke track of a Yamaha XF file is moved along with the notes, so its lyrics stay in time.
+ *
  * A file with no notes, or no silence to trim, is returned as it is.
  */
 fun StandardMidiFile.trimSilence(): StandardMidiFile {
@@ -88,7 +90,13 @@ fun StandardMidiFile.trimSilence(): StandardMidiFile {
         )
     }
 
-    return copy(tracks = trimmedTracks)
+    val trimmedKaraoke = xfKaraokeTrack?.let { track ->
+        StandardMidiFile.Track(
+            track.events.filter { it.tick <= end }.map { it.withTick((it.tick - start).coerceAtLeast(0)) }
+        )
+    }
+
+    return copy(tracks = trimmedTracks, xfKaraokeTrack = trimmedKaraoke)
 }
 
 /**

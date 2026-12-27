@@ -129,6 +129,30 @@ class LyricsTest {
     }
 
     @Test
+    @Spec("lyrics.xf")
+    fun `the lyrics of a Yamaha XF file are displayed and sung`() {
+        HeadlessPerformance.start(MidiFixtures.withXfLyrics()).use { performance ->
+            val controller = assertNotNull(
+                performance.app.stateManager.getState(LyricManager::class.java)?.controller,
+                "The file has XF lyrics, but no lyric display was attached to the performance"
+            )
+
+            performance.onEngineThread {
+                assertEquals(
+                    listOf("Twinkle twinkle little star", "How I wonder what you are"),
+                    controller.allLines.map { it.renderString() },
+                )
+                playUntil(controller, 2.6.seconds)
+                assertEquals(
+                    "Twinkle twinkle little ".length,
+                    controller.elapsedCharactersOfCurrentLine,
+                    "The words should be highlighted as they are sung",
+                )
+            }
+        }
+    }
+
+    @Test
     @Spec("lyrics.elapsed-syllables-white", "lyrics.upcoming-syllables-gray")
     fun `syllables elapse as the song plays`() {
         HeadlessPerformance.start(MidiFixtures.withLyrics()).use { performance ->

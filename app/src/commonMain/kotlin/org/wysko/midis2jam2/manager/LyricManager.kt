@@ -19,6 +19,7 @@ package org.wysko.midis2jam2.manager
 
 import com.jme3.app.Application
 import org.wysko.kmidi.midi.event.MetaEvent
+import org.wysko.midis2jam2.midi.xfLyrics
 import org.wysko.midis2jam2.world.lyric.LyricController
 import kotlin.time.Duration.Companion.seconds
 
@@ -51,11 +52,20 @@ class LyricManager(context: PerformanceManager, private val lyrics: List<MetaEve
     }
 
     companion object {
-        /** Every lyric event in [this], in the order they are sung. */
-        fun org.wysko.kmidi.midi.TimeBasedSequence.lyricEvents(): List<MetaEvent.Lyric> =
-            smf.tracks
+        /**
+         * Every lyric event in [this], in the order they are sung.
+         *
+         * A Yamaha XF file's are the ones in its karaoke track. If its other tracks have lyrics too, they are the same
+         * words again, for players that can't read XF, so they are left out.
+         */
+        fun org.wysko.kmidi.midi.TimeBasedSequence.lyricEvents(): List<MetaEvent.Lyric> {
+            val xfLyrics = smf.xfLyrics()
+            if (xfLyrics.isNotEmpty()) return xfLyrics.also(::registerEvents)
+
+            return smf.tracks
                 .flatMap { it.events }
                 .filterIsInstance<MetaEvent.Lyric>()
                 .sortedBy { it.tick }
+        }
     }
 }

@@ -22,6 +22,7 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.kmidi.midi.TimeBasedSequence.Companion.toTimeBasedSequence
 import org.wysko.kmidi.midi.builder.TrackBuilder
 import org.wysko.kmidi.midi.builder.smf
+import org.wysko.kmidi.midi.event.MetaEvent
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -584,6 +585,23 @@ object MidiFixtures {
             }
         }
     }.toFixture()
+
+    /**
+     * [withLyrics]'s song as a Yamaha XF file: the words are in the karaoke track, spelled the XF way, and the track
+     * with the notes has none.
+     */
+    fun withXfLyrics(): TimeBasedSequence {
+        val file = withLyrics().smf
+        val syllables = LYRIC_SYLLABLES.mapIndexed { index, syllable ->
+            MetaEvent.Lyric(index * TICKS_PER_QUARTER, syllable.replace(' ', '^').replace('\n', '/'))
+        }
+        return file.copy(
+            tracks = file.tracks.map { track -> track.copy(events = track.events.filter { it !is MetaEvent.Lyric }) },
+            xfKaraokeTrack = StandardMidiFile.Track(
+                listOf(MetaEvent.CuePoint(0, "\$Lyrc:1:0:L1"), MetaEvent.Lyric(0, "<")) + syllables
+            ),
+        ).toTimeBasedSequence()
+    }
 
     /**
      * [withLyrics]'s two lines with a long rest between them, the kind of break between stanzas
