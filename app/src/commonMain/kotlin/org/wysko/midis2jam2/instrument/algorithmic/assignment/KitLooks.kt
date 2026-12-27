@@ -73,7 +73,7 @@ class KitLook(
 
     /** Builds the instruments this kit plays outside the drum set, such as the orchestra kit's timpani. */
     fun buildSpecialCases(context: PerformanceManager, events: List<MidiEvent>): List<Instrument> =
-        specialCases(context, events)
+        specialCases(context, events).onEach { it.lookId = kitLookId(it::class) }
 
     /** Sorts [events] into the auxiliary percussion instruments they play, each split into its notes. */
     fun collectAuxiliary(events: List<MidiEvent>): Map<KClass<out AuxiliaryPercussion>, List<List<MidiEvent>>> =
@@ -240,3 +240,42 @@ private fun generalAuxiliary(events: List<MidiEvent>): Map<KClass<out AuxiliaryP
         events.hits(85)?.let { put(Castanets::class, it.groupNotes(85)) }
         events.hits(86, 87)?.let { put(Surdo::class, it.groupNotes(86, 87)) }
     }
+
+/**
+ * The look id of an instrument a drum kit builds, as [kind]. Kept apart from melodic look ids, so a kit's timpani isn't
+ * mistaken for the melodic one.
+ */
+fun kitLookId(kind: KClass<out Instrument>): String = "kit:${kind.simpleName}"
+
+/** The percussion instrument each SysEx percussion subject value targets (see docs/SYSEX.md). */
+val PERCUSSION_SUBJECTS: Map<Int, KClass<out Instrument>> = mapOf(
+    0x01 to Timpani::class,
+    0x02 to ApplauseChoir::class,
+    0x03 to Helicopter::class,
+    0x04 to ReverseCymbal::class,
+    27 to HighQ::class,
+    28 to Slap::class,
+    29 to Turntable::class,
+    31 to Sticks::class,
+    32 to SquareClick::class,
+    33 to Metronome::class,
+    39 to HandClap::class,
+    54 to Tambourine::class,
+    56 to Cowbell::class,
+    60 to Bongos::class,
+    62 to Congas::class,
+    65 to Timbales::class,
+    67 to Agogo::class,
+    69 to Cabasa::class,
+    70 to Maracas::class,
+    71 to Whistle::class,
+    73 to Guiro::class,
+    75 to Claves::class,
+    76 to Woodblock::class,
+    78 to Cuica::class,
+    80 to Triangle::class,
+    82 to Shaker::class,
+    83 to JingleBell::class,
+    85 to Castanets::class,
+    86 to Surdo::class,
+)

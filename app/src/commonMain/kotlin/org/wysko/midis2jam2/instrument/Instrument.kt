@@ -74,6 +74,14 @@ abstract class Instrument(
     var index: Double = 0.0
 
     /**
+     * The id of the [org.wysko.midis2jam2.instrument.algorithmic.assignment.Look] this was built from. Instruments a
+     * drum kit builds aren't built from a look, so use
+     * [kitLookId][org.wysko.midis2jam2.instrument.algorithmic.assignment.kitLookId] instead.
+     */
+    var lookId: String? = null
+        internal set
+
+    /**
      * Whether the instrument is visible.
      * The calculation for visibility is handled by [Visibility].
      *
@@ -190,7 +198,7 @@ abstract class Instrument(
      */
     fun <T> atRest(block: () -> T): T {
         val current = index
-        index = findSimilar().filter { it === this || it.isVisible }.indexOf(this).coerceAtLeast(0).toDouble()
+        index = restingIndex.toDouble()
         adjustForMultipleInstances(Duration.ZERO)
         try {
             return block()
@@ -199,6 +207,10 @@ abstract class Instrument(
             adjustForMultipleInstances(Duration.ZERO)
         }
     }
+
+    /** The [index] this comes to rest at among instruments like it, while visible. */
+    val restingIndex: Int
+        get() = findSimilar().filter { it === this || it.isVisible }.indexOf(this).coerceAtLeast(0)
 
     /**
      * Returns a list of instruments that are of the same type as this instrument.

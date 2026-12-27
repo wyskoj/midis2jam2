@@ -94,6 +94,7 @@ class SongSwapTeardownTest {
                             performance = song,
                             transport = performance.transport,
                             profile = ManagerProfile.Headless,
+                            onSessionFailure = { error -> throw error.cause },
                         )
                         running.forEach(song::register)
                         val replacement = fresh.first { it::class == old::class }

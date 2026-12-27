@@ -23,6 +23,7 @@ import com.jme3.scene.Spatial
 import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.instrument.DecayedInstrument
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.kitLookId
 import org.wysko.midis2jam2.util.loc
 import org.wysko.midis2jam2.util.node
 import org.wysko.midis2jam2.util.unaryPlus
@@ -45,6 +46,10 @@ abstract class PercussionInstrument protected constructor(
 
     /** How far the instrument has recoiled from where it rests (zero at rest, negative when struck). */
     internal val recoilOffset: Float get() = recoilNode.localTranslation.y
+
+    init {
+        lookId = kitLookId(this::class)
+    }
 
     override fun adjustForMultipleInstances(delta: Duration) {
         root.loc = v3(0, 10 * updateInstrumentIndex(delta), 0)

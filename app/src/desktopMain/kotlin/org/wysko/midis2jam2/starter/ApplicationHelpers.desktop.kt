@@ -21,6 +21,8 @@ import com.jme3.system.AppSettings
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.manager.camera.DesktopCameraManager
+import org.wysko.midis2jam2.midi.sysex.CameraMessage
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
 import org.wysko.midis2jam2.starter.configuration.Resolution
 import org.wysko.midis2jam2.util.isMacOs
 import org.wysko.midis2jam2.util.logger
@@ -69,7 +71,7 @@ internal actual fun fullscreenRefreshRate(monitor: Monitor, size: Resolution): I
         ?: monitor.refreshRate
 }
 
-internal actual fun getCameraManager(context: PerformanceManager): CameraManager = DesktopCameraManager(context)
+internal actual fun getCameraManager(context: PerformanceManager, events: SysExCollector<CameraMessage>): CameraManager = DesktopCameraManager(context, events)
 
 internal actual fun getScreenResolution(): Resolution? =
     with(GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.displayMode) {

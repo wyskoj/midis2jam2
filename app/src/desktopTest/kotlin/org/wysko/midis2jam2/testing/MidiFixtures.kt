@@ -22,6 +22,8 @@ import org.wysko.kmidi.midi.TimeBasedSequence
 import org.wysko.kmidi.midi.TimeBasedSequence.Companion.toTimeBasedSequence
 import org.wysko.kmidi.midi.builder.TrackBuilder
 import org.wysko.kmidi.midi.builder.smf
+import org.wysko.midis2jam2.midi.sysex.SysEx
+import org.wysko.midis2jam2.midi.sysex.SysExMessage
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -58,6 +60,21 @@ object MidiFixtures {
             channel(0) {
                 program(program)
                 repeat(noteCount) { note(note + it, duration = 1.quarter) }
+            }
+        }
+    }.toFixture()
+
+    /** [singleProgram]'s piano, with each of [messages] sent as a midis2jam2 SysEx message at the song's start. */
+    fun withSysEx(vararg messages: SysExMessage): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            // A file holds a SysEx message without its leading F0.
+            messages.forEach { sysex(SysEx.encode(it).drop(1).toByteArray(), absoluteTime = 0) }
+            channel(0) {
+                program(0)
+                repeat(4) { note(60 + it, duration = 1.quarter) }
             }
         }
     }.toFixture()

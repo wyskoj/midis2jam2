@@ -42,6 +42,8 @@ import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.AndroidCameraManager
 import org.wysko.midis2jam2.manager.camera.CameraManager
 import org.wysko.midis2jam2.manager.camera.CameraStateListener
+import org.wysko.midis2jam2.midi.sysex.CameraMessage
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
 import org.wysko.midis2jam2.session.LaunchRequest
 import org.wysko.midis2jam2.session.PerformanceMode
 import org.wysko.midis2jam2.session.PerformanceSession
@@ -277,4 +279,4 @@ internal class Midis2jam2Application(
     }
 }
 
-internal actual fun getCameraManager(context: PerformanceManager): CameraManager = AndroidCameraManager(context)
+internal actual fun getCameraManager(context: PerformanceManager, events: SysExCollector<CameraMessage>): CameraManager = AndroidCameraManager(context, events)

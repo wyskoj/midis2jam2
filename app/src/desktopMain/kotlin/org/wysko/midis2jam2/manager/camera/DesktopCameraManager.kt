@@ -21,9 +21,14 @@ import org.wysko.midis2jam2.manager.ActionsManager
 import org.wysko.midis2jam2.manager.PerformanceManager
 import org.wysko.midis2jam2.manager.camera.FreeCameraPlugin.MovementType.Normal
 import org.wysko.midis2jam2.manager.camera.FreeCameraPlugin.MovementType.Smooth
+import org.wysko.midis2jam2.midi.sysex.CameraMessage
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
 
-class DesktopCameraManager(context: PerformanceManager) : CameraManager(context) {
-    override fun getDeviceCameraPlugin(): CameraPlugin {
+class DesktopCameraManager(
+    context: PerformanceManager,
+    cameraEvents: SysExCollector<CameraMessage>,
+) : CameraManager(context, cameraEvents) {
+    override fun createDeviceCameraPlugin(): DeviceCameraPlugin {
         return FreeCameraPlugin(context) {
             setCurrentCameraPlugin<FreeCameraPlugin>()
         }.apply {

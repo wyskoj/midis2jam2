@@ -55,7 +55,7 @@ class BackgroundFallbackTest {
 
     @Test
     fun `the default background reports nothing`() {
-        HeadlessPerformance.start(MidiFixtures.singleProgram(0), attachManagers = false).use { performance ->
+        HeadlessPerformance.start(MidiFixtures.singleProgram(0)).use { performance ->
             assertEquals(1, skies(performance), "The default background should be shown")
             assertEquals(emptyList(), performance.reportedErrors, "Nothing went wrong, so nothing should be reported")
         }
@@ -68,7 +68,7 @@ class BackgroundFallbackTest {
                 cubeMapTextures = cubeMapTextures,
             )
         )
-        HeadlessPerformance.start(MidiFixtures.singleProgram(0), settings, attachManagers = false).use { performance ->
+        HeadlessPerformance.start(MidiFixtures.singleProgram(0), settings).use { performance ->
             assertEquals(
                 1,
                 skies(performance),

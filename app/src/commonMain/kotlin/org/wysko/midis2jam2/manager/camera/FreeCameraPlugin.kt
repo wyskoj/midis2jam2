@@ -21,12 +21,15 @@ import com.jme3.app.Application
 import com.jme3.app.SimpleApplication
 import com.jme3.input.FlyByCamera
 import com.jme3.input.controls.ActionListener
+import com.jme3.math.Quaternion
 import com.jme3.math.Vector3f
 import com.jme3.renderer.Camera
+import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_FAST
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_MODIFIER_SLOW
 import org.wysko.midis2jam2.manager.ActionsManager.Companion.ACTION_CAMERA_PLUGIN_FREE
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.midi.sysex.AnglePreset
 
 private const val DEFAULT_MOVE_SPEED = 100f
 private const val SLOW_MOVE_SPEED = 10f
@@ -37,7 +40,7 @@ private const val NUM_CATEGORIES = 6
 /** The field of view, in degrees, the free camera is kept within. */
 internal val FOV_VALID_RANGE = 5f..150f
 
-class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Unit = {}) : CameraPlugin(context), ActionListener {
+class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Unit = {}) : DeviceCameraPlugin(context), ActionListener {
     private val cameraAngleCategories = CameraAngleCategory.categories
     private var category = 1
     private var index = 0
@@ -70,6 +73,7 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
             zoomSpeed = DEFAULT_ZOOM_SPEED
         }
         applyCameraAngle()
+        showPendingInstrument()
         snapCamera()
         app.inputManager.addListener(
             this,
@@ -166,6 +170,15 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
         dummyFlyByCamera.unregisterInput()
     }
 
+    override fun showPreset(preset: AnglePreset, variant: Int) {
+        category = preset.category
+        index = variant.coerceIn(0, cameraAngleCategories.first { it.category == category }.angles.lastIndex)
+        // As with an angle key, onEnable keeps this as the target rather than where the last camera left off.
+        angleChosenThisFrame = true
+        // Before initialize, the dummy camera doesn't exist yet; initialize applies the angle chosen here.
+        if (isInitialized) applyCameraAngle()
+    }
+
     private fun applyCameraCategory(name: String) {
         val targetCategory = name.last().digitToInt()
 
@@ -178,6 +191,13 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
                 }
             }
         }
+    }
+
+    override fun moveTo(instrument: Instrument, location: Vector3f, rotation: Quaternion) {
+        // As with a preset, onEnable keeps this as the target rather than where the last camera left off.
+        angleChosenThisFrame = true
+        dummyCamera.location = location
+        dummyCamera.rotation = rotation
     }
 
     private fun incrementIndex() {

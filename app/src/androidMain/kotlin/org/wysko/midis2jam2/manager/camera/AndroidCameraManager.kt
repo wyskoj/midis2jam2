@@ -20,10 +20,15 @@ package org.wysko.midis2jam2.manager.camera
 import com.jme3.app.Application
 import org.wysko.midis2jam2.AndroidOrbitingCamera
 import org.wysko.midis2jam2.manager.PerformanceManager
+import org.wysko.midis2jam2.midi.sysex.CameraMessage
+import org.wysko.midis2jam2.midi.sysex.SysExCollector
 
-class AndroidCameraManager(context: PerformanceManager) : CameraManager(context) {
+class AndroidCameraManager(
+    context: PerformanceManager,
+    cameraEvents: SysExCollector<CameraMessage>,
+) : CameraManager(context, cameraEvents) {
     private val orbitingCamera: AndroidOrbitingCamera
-        get() = cameraPlugins.find { it is AndroidOrbitingCamera } as AndroidOrbitingCamera
+        get() = deviceCameraPlugin as AndroidOrbitingCamera
 
     private var ignoreInput: Boolean = false
 
@@ -32,7 +37,7 @@ class AndroidCameraManager(context: PerformanceManager) : CameraManager(context)
         ignoreInput = context.config.settings.controlsSettings.isDisableTouchInput
     }
 
-    override fun getDeviceCameraPlugin(): CameraPlugin {
+    override fun createDeviceCameraPlugin(): DeviceCameraPlugin {
         return AndroidOrbitingCamera(context)
     }
 
@@ -64,9 +69,6 @@ class AndroidCameraManager(context: PerformanceManager) : CameraManager(context)
     }
 
     private fun setOrbitAsCurrentCamera() {
-        if (currentCameraPlugin !is AndroidOrbitingCamera) {
-            orbitingCamera.applyFakeOrigin()
-        }
         setCurrentCameraPlugin<AndroidOrbitingCamera>()
     }
 
