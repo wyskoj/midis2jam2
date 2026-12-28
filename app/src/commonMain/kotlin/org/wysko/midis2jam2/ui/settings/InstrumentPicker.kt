@@ -33,7 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -48,6 +51,12 @@ private const val SHEET_HEIGHT = 0.86f
 
 private const val COMPACT_COLUMNS = 3
 
+/** Keeps what is left of a fling at the end of the list from throwing the sheet upward. */
+private object KeepUpwardFling : NestedScrollConnection {
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        if (available.y < 0f) available else Velocity.Zero
+}
+
 /**
  * Chooses the instrument that appears for [sound]: a dialog, or in a compact layout a bottom sheet.
  *
@@ -60,6 +69,8 @@ internal fun InstrumentPicker(sound: Sound, selected: Look, onSelect: (Look) -> 
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            // With the top inset, the sheet changes height as it nears the status bar, and never settles.
+            contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
         ) {
             PickerContent(sound, selected, onSelect, onDismiss, Modifier.fillMaxHeight(SHEET_HEIGHT))
         }
@@ -114,6 +125,7 @@ private fun PickerContent(
             NothingFound(stringResource(Res.string.settings_instruments_assignments_no_looks))
         }
         LazyVerticalGrid(
+            modifier = Modifier.nestedScroll(KeepUpwardFling),
             columns = if (compact) GridCells.Fixed(COMPACT_COLUMNS) else GridCells.Adaptive(136.dp),
             contentPadding = PaddingValues(start = margin, end = margin, bottom = margin),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
