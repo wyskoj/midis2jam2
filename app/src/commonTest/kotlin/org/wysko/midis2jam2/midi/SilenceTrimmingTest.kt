@@ -143,6 +143,41 @@ class SilenceTrimmingTest {
     }
 
     @Test
+    @Spec("lyrics.xf")
+    fun `the karaoke track of an XF file moves with the notes`() {
+        val file = smf {
+            format = StandardMidiFile.Header.Format.Format0
+            division = tpq(TPQ)
+            track {
+                tempo(120)
+                note(60, duration = 1.quarter, absoluteTime = 4.quarter)
+                note(64, duration = 1.quarter, deltaTime = 1.quarter)
+            }
+        }.let { file ->
+            val (first, second) = file.eventsInPlayOrder().filterIsInstance<NoteEvent.NoteOn>()
+            file.copy(
+                xfKaraokeTrack = StandardMidiFile.Track(
+                    listOf(
+                        MetaEvent.Lyric(first.tick - TPQ, "<"),
+                        MetaEvent.Lyric(first.tick, "one^"),
+                        MetaEvent.Lyric(second.tick, "two"),
+                        MetaEvent.Lyric(second.tick + 8 * TPQ, "after the song"),
+                    )
+                )
+            )
+        }
+
+        val trimmed = file.trimSilence()
+
+        val notes = trimmed.eventsInPlayOrder().filterIsInstance<NoteEvent.NoteOn>()
+        assertEquals(
+            listOf("<" to 0, "one^" to notes[0].tick, "two" to notes[1].tick),
+            trimmed.xfKaraokeTrack?.events?.map { (it as MetaEvent.Lyric).text to it.tick },
+            "The words should still be sung with the same notes",
+        )
+    }
+
+    @Test
     fun `a file with nothing to trim is left as it is`() {
         val tight = smf {
             format = StandardMidiFile.Header.Format.Format0
