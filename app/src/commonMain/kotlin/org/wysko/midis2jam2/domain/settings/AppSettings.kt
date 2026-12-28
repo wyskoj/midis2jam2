@@ -228,5 +228,10 @@ data class AppSettings(
         val isSmartMallets: Boolean = false,
         val isSmartDrumSticks: Boolean = false,
         val isSmoothHandMovement: Boolean = true,
+        /**
+         * The looks the user chose for General MIDI programs: the zero-based program to the id of the look (see
+         * `Looks`). A program that isn't here has its usual look.
+         */
+        val instrumentAssignments: Map<Int, String> = emptyMap(),
     )
 }

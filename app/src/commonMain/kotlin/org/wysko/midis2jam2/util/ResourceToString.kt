@@ -29,3 +29,11 @@ import java.util.stream.Collectors
  * @return the contents
  */
 expect fun resourceToString(file: String): String
+
+/**
+ * Reads a resource file, such as a picture.
+ *
+ * @param file the file to read
+ * @return its contents, or `null` if there is no such file
+ */
+expect fun resourceToBytes(file: String): ByteArray?

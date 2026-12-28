@@ -171,6 +171,15 @@ class SettingsModel(private val settingsRepository: SettingsRepository) : Screen
         it.copy(antiAliasingSettings = it.antiAliasingSettings.copy(antiAliasingQuality = antiAliasingQuality))
     }
 
+    /** Shows the look [lookId] for the zero-based General MIDI [program], or its usual one if [lookId] is `null`. */
+    fun setInstrumentAssignment(program: Int, lookId: String?) = instrument {
+        val others = it.instrumentAssignments - program
+        it.copy(instrumentAssignments = if (lookId == null) others else others + (program to lookId))
+    }
+
+    /** Gives all sounds their usual instruments back. */
+    fun resetInstrumentAssignments() = instrument { it.copy(instrumentAssignments = emptyMap()) }
+
     fun setStartAutocamWithSong(isStartWithSong: Boolean) =
         camera { it.copy(isStartAutocamWithSong = isStartWithSong) }
 

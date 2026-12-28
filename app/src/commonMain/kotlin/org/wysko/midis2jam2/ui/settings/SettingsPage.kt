@@ -108,3 +108,7 @@ internal expect fun LocaleSelect(
     onSelectLocale: (String) -> Unit,
     availableLocales: List<String>,
 )
+
+/** Does [action] in place of what the system's back button or gesture would do, on platforms that have one. */
+@Composable
+internal expect fun OnSystemBack(action: () -> Unit)

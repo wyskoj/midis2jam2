@@ -92,6 +92,16 @@ class VoiceCatalogueIntegrityTest {
     }
 
     @Test
+    fun `the instrument picker can tell all looks apart`() {
+        val instruments = Looks.byId.values.filter { it.id != Looks.NONE }
+
+        assertEquals(emptyList(), instruments.filter { it.name.isBlank() || it.group == null }, "Not named or not in a group")
+        val sameName = instruments.groupBy { it.name }.filterValues { it.size > 1 }
+        assertTrue(sameName.isEmpty(), "These looks have the same name: $sameName")
+        assertTrue(Looks.byId.keys.containsAll(Looks.LASERS), "Looks.LASERS names an unknown look")
+    }
+
+    @Test
     fun `the General MIDI catalogue lists every program once, in bank 0`() {
         val gm = catalogues.getValue("voices/gm.yaml").entries
 

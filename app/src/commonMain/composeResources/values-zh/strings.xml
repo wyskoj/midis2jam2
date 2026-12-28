@@ -26,6 +26,7 @@
     <string name="cancel">取消</string>
     <string name="warning">警告</string>
     <string name="back">返回</string>
+    <string name="close">关闭</string>
     <string name="play">播放</string>
     <string name="enabled">已启用</string>
     <string name="disabled">已禁用</string>
@@ -217,7 +218,7 @@
 
     <!-- 设置 / 乐器 -->
     <string name="settings_instruments">乐器</string>
-    <string name="settings_instruments_description">乐器可见性</string>
+    <string name="settings_instruments_description">可见性、动画和分配</string>
     <string name="settings_instruments_always_show_instruments">始终显示乐器</string>
     <string name="settings_instruments_always_show_instruments_description">即使没有音符播放，也从不隐藏乐器</string>
     <string name="settings_instruments_smart_mallets">智能琴槌</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">使用两根绕鼓组移动的鼓槌演奏架子鼓，而不是每个鼓一根</string>
     <string name="settings_instruments_smooth_hand_movement">平滑的手部动作</string>
     <string name="settings_instruments_smooth_hand_movement_description">让木管乐器的手指平滑地移动到每个指法，而不是直接跳变</string>
+    <string name="settings_instruments_assignments">乐器分配</string>
+    <string name="settings_instruments_assignments_description">选择为 MIDI 音色显示的乐器</string>
+    <string name="settings_instruments_assignments_default">默认</string>
+    <string name="settings_instruments_assignments_changed">已更改 %1$d 项</string>
+    <string name="settings_instruments_assignments_filter">已更改 (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">全部重置</string>
+    <string name="settings_instruments_assignments_reset">重置 %1$s</string>
+    <string name="settings_instruments_assignments_search">搜索音色和乐器</string>
+    <string name="settings_instruments_assignments_replaces">%1$s（默认：%2$s）</string>
+    <string name="settings_instruments_assignments_replaces_nothing">%1$s（默认：无）</string>
+    <string name="settings_instruments_assignments_no_sounds">没有与搜索匹配的音色</string>
+    <string name="settings_instruments_assignments_none_changed">没有更改任何分配</string>
+    <string name="settings_instruments_assignments_pick">选择为此音色显示的乐器</string>
+    <string name="settings_instruments_assignments_pick_search">搜索乐器</string>
+    <string name="settings_instruments_assignments_no_looks">没有与搜索匹配的乐器</string>
+    <string name="settings_instruments_assignments_nothing">无</string>
+    <string name="settings_instruments_assignments_no_instrument">无乐器</string>
+    <string name="settings_instruments_assignments_laser_note">同时演奏的音符超过 %1$d 个时显示为键盘</string>
 
     <!-- 关于 -->
     <string name="about_midis2jam2_description">MIDIJam 的重制版，一款 3D MIDI 文件可视化工具。</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">自动镜头</string>
     <string name="settings_section_freecam">自由视角</string>
     <string name="settings_section_visibility">可见性</string>
+    <string name="settings_section_assignments">分配</string>
     <string name="settings_section_animation">动画</string>
     <string name="settings_section_overlays">叠加层</string>
     <string name="settings_section_mouse_keyboard">鼠标和键盘</string>

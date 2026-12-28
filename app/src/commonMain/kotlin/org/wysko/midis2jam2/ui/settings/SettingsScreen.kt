@@ -90,7 +90,7 @@ object SettingsScreen : Screen {
                 } else {
                     // The rail runs the full height of the window, so it carries the title.
                     BasicDeviceScaffold {
-                        SettingsMasterDetail(pages, openHelp)
+                        SettingsMasterDetail(model, pages, openHelp)
                     }
                 }
             }
@@ -123,18 +123,14 @@ internal class SettingsPageScreen(private val page: SettingsPage) : Screen {
             topBar = {
                 TopAppBar(
                     title = { Text(stringResource(page.title)) },
-                    navigationIcon = {
-                        IconButton(onClick = { navigator.pop() }) {
-                            Icon(
-                                painter = painterResource(Res.drawable.arrow_back),
-                                contentDescription = stringResource(Res.string.back),
-                            )
-                        }
-                    },
+                    navigationIcon = { BackButton(onClick = { navigator.pop() }) },
                 )
             }
         ) {
-            CompositionLocalProvider(LocalSettingsCompact provides true) {
+            CompositionLocalProvider(
+                LocalSettingsCompact provides true,
+                LocalOpenInstrumentAssignments provides { navigator.push(InstrumentAssignmentsScreen) },
+            ) {
                 content?.let { SettingsPageBody(it, showHeader = false) }
             }
         }
@@ -148,9 +144,10 @@ private fun rememberSettingsPages(model: SettingsModel, screenModel: SettingsScr
 }
 
 @Composable
-private fun SettingsMasterDetail(pages: List<SettingsPageContent>, onHelp: () -> Unit) {
+private fun SettingsMasterDetail(model: SettingsModel, pages: List<SettingsPageContent>, onHelp: () -> Unit) {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
     val selected = pages[selectedIndex.coerceIn(pages.indices)]
+    var isAssignmentsOpen by rememberSaveable { mutableStateOf(false) }
 
     // Another screen can send the user straight to a page, such as the one a warning is about.
     val navigationModel = koinInject<NavigationModel>()
@@ -158,6 +155,7 @@ private fun SettingsMasterDetail(pages: List<SettingsPageContent>, onHelp: () ->
     LaunchedEffect(requestedPage) {
         requestedPage?.let { requested ->
             pages.indexOfFirst { it.page == requested }.takeIf { it >= 0 }?.let { selectedIndex = it }
+            isAssignmentsOpen = false
             navigationModel.clearRequestedSettingsPage()
         }
     }
@@ -188,13 +186,23 @@ private fun SettingsMasterDetail(pages: List<SettingsPageContent>, onHelp: () ->
                     SettingsRailItem(
                         content = content,
                         selected = content === selected,
-                        onClick = { selectedIndex = index },
+                        onClick = {
+                            selectedIndex = index
+                            isAssignmentsOpen = false
+                        },
                     )
                 }
             }
         }
         VerticalDivider(color = settingsDividerColor())
-        SettingsPageBody(selected, showHeader = true, modifier = Modifier.weight(1f))
+        if (isAssignmentsOpen) {
+            OnSystemBack { isAssignmentsOpen = false }
+            InstrumentAssignmentsList(model, Modifier.weight(1f), onBack = { isAssignmentsOpen = false })
+        } else {
+            CompositionLocalProvider(LocalOpenInstrumentAssignments provides { isAssignmentsOpen = true }) {
+                SettingsPageBody(selected, showHeader = true, modifier = Modifier.weight(1f))
+            }
+        }
     }
 }
 

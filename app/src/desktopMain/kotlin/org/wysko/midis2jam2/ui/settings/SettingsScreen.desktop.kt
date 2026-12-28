@@ -133,6 +133,7 @@ internal actual fun settingsPages(
     },
     settingsPage(SettingsPage.Instruments, Res.string.settings_instruments_description) {
         section(Res.string.settings_section_visibility) { row { AlwaysShowInstrumentsBooleanSelect(settings, model) } }
+        section(Res.string.settings_section_assignments) { row { InstrumentAssignmentsRow(settings) } }
         section(Res.string.settings_section_animation) {
             row { SmartMalletsBooleanSelect(settings, model) }
             row { SmartDrumSticksBooleanSelect(settings, model) }
@@ -177,6 +178,9 @@ internal actual fun settingsPages(
 
 internal actual val deviceThemeIcon: DrawableResource
     get() = Res.drawable.computer
+
+@Composable
+internal actual fun OnSystemBack(action: () -> Unit) = Unit
 
 @Composable
 internal actual fun LocaleSelect(

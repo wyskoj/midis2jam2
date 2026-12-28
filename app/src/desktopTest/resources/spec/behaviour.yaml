@@ -87,6 +87,22 @@
   source: code
   platforms: [desktop, android]
   claim: "A GS, XG or GM2 voice without an instrument of its own is shown as the General MIDI instrument with the same program"
+- id: midi.assignment.user-choice
+  source: code
+  platforms: [desktop, android]
+  claim: "A General MIDI sound that the user assigned another instrument, or nothing, in the settings appears as that instead"
+- id: midi.assignment.user-choice.variations
+  source: code
+  platforms: [desktop, android]
+  claim: "GS, XG and GM2 variations that appear as a General MIDI sound's instrument follow what the user assigned to that sound"
+- id: midi.assignment.user-choice.reset
+  source: code
+  platforms: [desktop, android]
+  claim: "Instrument assignments can be reset one at a time or all at once, which brings back the default instruments"
+- id: midi.assignment.user-choice.search
+  source: code
+  platforms: [desktop, android]
+  claim: "The sounds in the instrument assignments can be found by number, name or instrument, and the instruments in the picker by name"
 - id: midi.assignment.same-look-merges
   source: code
   platforms: [desktop, android]

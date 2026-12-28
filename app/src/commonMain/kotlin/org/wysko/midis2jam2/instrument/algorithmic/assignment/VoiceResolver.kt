@@ -23,8 +23,26 @@ package org.wysko.midis2jam2.instrument.algorithmic.assignment
  * A voice the specification's catalogue gives a look appears as that look. Every other voice appears as the General
  * MIDI voice with the same program, which is what the specifications themselves fall back to: GM2 plays bank 79H/00
  * for an undefined variation, and GS plays the capital tone.
+ *
+ * @param assignments The looks the user chose for General MIDI programs, by zero-based program. They replace the
+ * General MIDI catalogue's. One that names a look that doesn't exist (saved by another version of the app) is ignored.
  */
-class VoiceResolver(private val catalogues: Catalogues = VoiceCatalogues) {
+class VoiceResolver(
+    private val catalogues: Catalogues = VoiceCatalogues,
+    private val assignments: Map<Int, String> = emptyMap(),
+) {
+
+    /**
+     * The zero-based program of each look that only one General MIDI program has. A voice in another specification's
+     * catalogue with such a look is a version of that program (GS's CM-64 "Square Wave" is Lead 1), so it follows what
+     * the user chose for it.
+     */
+    private val programByOwnLook: Map<String, Int> by lazy {
+        catalogues.gm.entries.filter { it.look != null }
+            .groupBy({ it.look!! }, { it.program - 1 })
+            .filterValues { it.size == 1 }
+            .mapValues { (_, programs) -> programs.single() }
+    }
 
     /** The catalogues a resolver reads. */
     interface Catalogues {
@@ -51,11 +69,15 @@ class VoiceResolver(private val catalogues: Catalogues = VoiceCatalogues) {
 
             MidiMode.GM2 -> catalogues.gm2[setup.msb, setup.lsb, program]
         }
-        return entry?.look?.let(::look) ?: melodic(program)
+        val look = entry?.look ?: return melodic(program)
+        return programByOwnLook[look]?.let(::assigned) ?: look(look)
     }
 
     /** The look for the zero-based General MIDI [program], or `null` if it has no instrument. */
-    fun melodic(program: Int): Look? = catalogues.gm[0, 0, program]?.look?.let(::look)
+    fun melodic(program: Int): Look? = assigned(program) ?: catalogues.gm[0, 0, program]?.look?.let(::look)
+
+    /** The look the user chose for the zero-based General MIDI [program], if they chose one. */
+    private fun assigned(program: Int): Look? = assignments[program]?.let { Looks[it] }
 
     /** The kit look for a rhythm channel set up as [setup]. */
     fun kit(setup: ChannelSetup): KitLook {

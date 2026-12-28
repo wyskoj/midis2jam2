@@ -21,6 +21,16 @@ import org.wysko.kmidi.midi.analysis.Polyphony
 import org.wysko.kmidi.midi.event.MidiEvent
 import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.midis2jam2.instrument.Instrument
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Brass
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Choirs
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.GuitarsAndBasses
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Keyboards
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.MalletsAndBells
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Percussion
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.SoundEffects
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Strings
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Synths
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.LookGroup.Winds
 import org.wysko.midis2jam2.instrument.family.animusic.SpaceLaser
 import org.wysko.midis2jam2.instrument.family.animusic.SpaceLaserType
 import org.wysko.midis2jam2.instrument.family.brass.FrenchHorn
@@ -93,8 +103,16 @@ import org.wysko.midis2jam2.manager.PerformanceManager
  *
  * The voice catalogues (`sharedAssets/voices`) refer to looks by [id]. Looks are equal when their ids are, so voices
  * that share a look share an instrument.
+ *
+ * @property name What the instrument picker calls it.
+ * @property group Where the instrument picker lists it, or `null` for [Looks.NONE], which isn't an instrument.
  */
-class Look(val id: String, private val builder: (PerformanceManager, List<MidiEvent>) -> Instrument?) {
+class Look(
+    val id: String,
+    val name: String,
+    val group: LookGroup?,
+    private val builder: (PerformanceManager, List<MidiEvent>) -> Instrument?,
+) {
 
     /** Builds the instrument for [events], or `null` if this look puts nothing on stage. */
     fun build(context: PerformanceManager, events: List<MidiEvent>): Instrument? = builder(context, events)
@@ -106,180 +124,225 @@ class Look(val id: String, private val builder: (PerformanceManager, List<MidiEv
     override fun toString(): String = id
 }
 
+/** The groups the instrument picker sorts looks into, in the order it lists them. */
+enum class LookGroup(val title: String) {
+    Keyboards("Keyboards"),
+    Synths("Synths"),
+    MalletsAndBells("Mallets and bells"),
+    GuitarsAndBasses("Guitars and basses"),
+    Strings("Strings"),
+    Choirs("Choirs"),
+    Brass("Brass"),
+    Winds("Winds"),
+    Percussion("Percussion"),
+    SoundEffects("Sound effects"),
+}
+
 /**
- * Every [Look] a voice catalogue can name.
+ * Every [Look] a voice catalogue can name, or a user can choose for a voice.
  *
- * To give a voice its own appearance, add a look here and name it in the catalogue.
+ * To give a voice its own appearance, add a look here and name it in the catalogue. Users' settings refer to looks by
+ * their ids too, so renaming one loses the choices made with it.
  */
 object Looks {
 
     /** The id a catalogue uses for a voice that should put nothing on stage, rather than fall back. */
     const val NONE: String = "None"
 
+    /** The most notes a space laser plays at once. A part with more is played on a keyboard instead. */
+    const val MOST_LASER_NOTES: Int = 4
+
+    /** The looks that are a space laser, unless the part plays more than [MOST_LASER_NOTES] at once. */
+    val LASERS: Set<String> = setOf("Lead.Square", "Lead.Saw")
+
     val byId: Map<String, Look> = listOf(
-        Look(NONE) { _, _ -> null },
+        Look(NONE, "Nothing", null) { _, _ -> null },
 
-        // Piano
-        Look("Keyboard.Piano") { c, e -> Keyboard(c, e) },
-        Look("Keyboard.BrightAcoustic") { c, e -> Keyboard(c, e, Keyboard.Variant.BrightAcoustic) },
-        Look("Keyboard.ElectricGrand") { c, e -> Keyboard(c, e, Keyboard.Variant.ElectricGrand) },
-        Look("Keyboard.HonkyTonk") { c, e -> Keyboard(c, e, Keyboard.Variant.HonkyTonk) },
-        Look("Keyboard.Electric1") { c, e -> Keyboard(c, e, Keyboard.Variant.Electric1) },
-        Look("Keyboard.Electric2") { c, e -> Keyboard(c, e, Keyboard.Variant.Electric2) },
-        Look("Keyboard.Harpsichord") { c, e -> Keyboard(c, e, Keyboard.Variant.Harpsichord) },
-        Look("Keyboard.Clavichord") { c, e -> Keyboard(c, e, Keyboard.Variant.Clavichord) },
-
-        // Chromatic percussion
-        Look("Keyboard.Celesta") { c, e -> Keyboard(c, e, Keyboard.Variant.Celesta) },
-        Look("Mallets.Glockenspiel") { c, e -> Mallets(c, e, MalletType.Glockenspiel) },
-        Look("MusicBox") { c, e -> MusicBox(c, e) },
-        Look("Mallets.Vibraphone") { c, e -> Mallets(c, e, MalletType.Vibraphone) },
-        Look("Mallets.Marimba") { c, e -> Mallets(c, e, MalletType.Marimba) },
-        Look("Mallets.Xylophone") { c, e -> Mallets(c, e, MalletType.Xylophone) },
-        Look("TubularBells") { c, e -> TubularBells(c, e) },
-
-        // Organ
-        Look("Keyboard.Wood") { c, e -> Keyboard(c, e, Keyboard.Variant.Wood) },
-        Look("Accordion") { c, e -> Accordion(c, e, Accordion.Type.Accordion) },
-        Look("Harmonica") { c, e -> Harmonica(c, e) },
-        Look("Accordion.Bandoneon") { c, e -> Accordion(c, e, Accordion.Type.Bandoneon) },
-
-        // Guitar
-        Look("Guitar.Acoustic") { c, e -> Guitar(c, e, GuitarType.Acoustic) },
-        Look("Guitar.Jazz") { c, e -> Guitar(c, e, GuitarType.Jazz) },
-        Look("Guitar.Clean") { c, e -> Guitar(c, e, GuitarType.Clean) },
-        Look("Guitar.Muted") { c, e -> Guitar(c, e, GuitarType.Muted) },
-        Look("Guitar.Overdriven") { c, e -> Guitar(c, e, GuitarType.Overdriven) },
-        Look("Guitar.Distortion") { c, e -> Guitar(c, e, GuitarType.Distortion) },
-        Look("Guitar.Harmonics") { c, e -> Guitar(c, e, GuitarType.Harmonics) },
-
-        // Bass
-        Look("AcousticBass.Pizzicato") { c, e -> AcousticBass(c, e, PlayingStyle.PIZZICATO) },
-        Look("BassGuitar.Standard") { c, e -> BassGuitar(c, e, BassGuitarType.Standard) },
-        Look("BassGuitar.Fretless") { c, e -> BassGuitar(c, e, BassGuitarType.Fretless) },
-        Look("BassGuitar.Synth1") { c, e -> BassGuitar(c, e, BassGuitarType.Synth1) },
-        Look("BassGuitar.Synth2") { c, e -> BassGuitar(c, e, BassGuitarType.Synth2) },
-
-        // Strings
-        Look("Violin") { c, e -> Violin(c, e) },
-        Look("Viola") { c, e -> Viola(c, e) },
-        Look("Cello") { c, e -> Cello(c, e) },
-        Look("AcousticBass.Arco") { c, e -> AcousticBass(c, e, PlayingStyle.ARCO) },
-        Look("StageStrings.Tremolo") { c, e ->
-            StageStrings(c, e, StageStringsType.StringEnsemble1, StageStringBehavior.Tremolo)
+        // Keyboards
+        Look("Keyboard.Piano", "Grand piano", Keyboards) { c, e -> Keyboard(c, e) },
+        Look("Keyboard.BrightAcoustic", "Bright piano", Keyboards) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.BrightAcoustic)
         },
-        Look("PizzicatoStrings") { c, e -> PizzicatoStrings(c, e) },
-        Look("Harp") { c, e -> Harp(c, e) },
-        Look("Timpani") { c, e -> Timpani(c, e) },
-
-        // Ensemble
-        Look("StageStrings.Ensemble1") { c, e ->
-            StageStrings(c, e, StageStringsType.StringEnsemble1, StageStringBehavior.Normal)
+        Look("Keyboard.ElectricGrand", "Electric grand", Keyboards) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.ElectricGrand)
         },
-        Look("StageStrings.Ensemble2") { c, e ->
-            StageStrings(c, e, StageStringsType.StringEnsemble2, StageStringBehavior.Normal)
+        Look("Keyboard.HonkyTonk", "Honky-tonk piano", Keyboards) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.HonkyTonk)
         },
-        Look("StageStrings.Synth1") { c, e ->
-            StageStrings(c, e, StageStringsType.SynthStrings1, StageStringBehavior.Normal)
+        Look("Keyboard.Electric1", "Electric piano 1", Keyboards) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.Electric1)
         },
-        Look("StageStrings.Synth2") { c, e ->
-            StageStrings(c, e, StageStringsType.SynthStrings2, StageStringBehavior.Normal)
+        Look("Keyboard.Electric2", "Electric piano 2", Keyboards) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.Electric2)
         },
-        Look("StageChoir.ChoirAahs") { c, e -> StageChoir(c, e, StageChoir.ChoirType.ChoirAahs) },
-        Look("StageChoir.VoiceOohs") { c, e -> StageChoir(c, e, StageChoir.ChoirType.VoiceOohs) },
-        Look("StageChoir.SynthVoice") { c, e -> StageChoir(c, e, StageChoir.ChoirType.SynthVoice) },
+        Look("Keyboard.Harpsichord", "Harpsichord", Keyboards) { c, e -> Keyboard(c, e, Keyboard.Variant.Harpsichord) },
+        Look("Keyboard.Clavichord", "Clavichord", Keyboards) { c, e -> Keyboard(c, e, Keyboard.Variant.Clavichord) },
+        Look("Keyboard.Celesta", "Celesta", Keyboards) { c, e -> Keyboard(c, e, Keyboard.Variant.Celesta) },
+        Look("Keyboard.Wood", "Organ", Keyboards) { c, e -> Keyboard(c, e, Keyboard.Variant.Wood) },
+        Look("Accordion", "Accordion", Keyboards) { c, e -> Accordion(c, e, Accordion.Type.Accordion) },
+        Look("Accordion.Bandoneon", "Bandoneon", Keyboards) { c, e -> Accordion(c, e, Accordion.Type.Bandoneon) },
 
-        // Brass
-        Look("Trumpet") { c, e -> Trumpet(c, e, TrumpetType.Normal) },
-        Look("Trombone") { c, e -> Trombone(c, e) },
-        Look("Tuba") { c, e -> Tuba(c, e) },
-        Look("Trumpet.Muted") { c, e -> Trumpet(c, e, TrumpetType.Muted) },
-        Look("FrenchHorn") { c, e -> FrenchHorn(c, e) },
-        Look("StageHorns.BrassSection") { c, e -> StageHorns(c, e, StageHornsType.BrassSection) },
-        Look("StageHorns.SynthBrass1") { c, e -> StageHorns(c, e, StageHornsType.SynthBrass1) },
-        Look("StageHorns.SynthBrass2") { c, e -> StageHorns(c, e, StageHornsType.SynthBrass2) },
-
-        // Reed
-        Look("SopranoSax") { c, e -> SopranoSax(c, e) },
-        Look("AltoSax") { c, e -> AltoSax(c, e) },
-        Look("TenorSax") { c, e -> TenorSax(c, e) },
-        Look("BaritoneSax") { c, e -> BaritoneSax(c, e) },
-        Look("Oboe") { c, e -> Oboe(c, e) },
-        Look("Bassoon") { c, e -> Bassoon(c, e) },
-        Look("Clarinet") { c, e -> Clarinet(c, e) },
-
-        // Pipe
-        Look("Piccolo") { c, e -> Piccolo(c, e) },
-        Look("Flute") { c, e -> Flute(c, e) },
-        Look("Recorder") { c, e -> Recorder(c, e) },
-        Look("PanFlute.Wood") { c, e -> PanFlute(c, e, PanFlute.PipeSkin.WOOD) },
-        Look("BlownBottle") { c, e -> BlownBottle(c, e) },
-        Look("Whistles") { c, e -> Whistles(c, e) },
-        Look("Ocarina") { c, e -> Ocarina(c, e) },
-
-        // Synth lead
-        Look("Lead.Square") { c, e ->
-            if (Polyphony.calculateMaximumPolyphony(e.filterIsInstance<NoteEvent>()) > 4) {
+        // Synths
+        Look("Keyboard.Square", "Square keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Square) },
+        Look("Keyboard.Saw", "Saw keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Saw) },
+        Look("Lead.Square", "Space laser (square)", Synths) { c, e ->
+            if (Polyphony.calculateMaximumPolyphony(e.filterIsInstance<NoteEvent>()) > MOST_LASER_NOTES) {
                 Keyboard(c, e, Keyboard.Variant.Square)
             } else {
                 SpaceLaser(c, e, SpaceLaserType.Square)
             }
         },
-        Look("Lead.Saw") { c, e ->
-            if (Polyphony.calculateMaximumPolyphony(e.filterIsInstance<NoteEvent>()) > 4) {
+        Look("Lead.Saw", "Space laser (saw)", Synths) { c, e ->
+            if (Polyphony.calculateMaximumPolyphony(e.filterIsInstance<NoteEvent>()) > MOST_LASER_NOTES) {
                 Keyboard(c, e, Keyboard.Variant.Saw)
             } else {
                 SpaceLaser(c, e, SpaceLaserType.Saw)
             }
         },
-        Look("PanFlute.Gold") { c, e -> PanFlute(c, e, PanFlute.PipeSkin.GOLD) },
-        Look("Keyboard.Chiff") { c, e -> Keyboard(c, e, Keyboard.Variant.Chiff) },
-        Look("Keyboard.Charang") { c, e -> Keyboard(c, e, Keyboard.Variant.Charang) },
-        Look("StageChoir.VoiceSynth") { c, e -> StageChoir(c, e, StageChoir.ChoirType.VoiceSynth) },
-        Look("FifthsKeyboard") { c, e -> FifthsKeyboard(c, e, Keyboard.Variant.Synth) },
-        Look("Keyboard.BassAndLead") { c, e -> Keyboard(c, e, Keyboard.Variant.BassAndLead) },
+        Look("Keyboard.Synth", "Synth keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Synth) },
+        Look("FifthsKeyboard", "Fifths keyboard", Synths) { c, e -> FifthsKeyboard(c, e, Keyboard.Variant.Synth) },
+        Look("Keyboard.Chiff", "Chiff keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Chiff) },
+        Look("Keyboard.Charang", "Charang keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Charang) },
+        Look("Keyboard.BassAndLead", "Bass and lead keyboard", Synths) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.BassAndLead)
+        },
+        Look("Keyboard.NewAge", "New age keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.NewAge) },
+        Look("Keyboard.Warm", "Warm keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Warm) },
+        Look("Keyboard.Polysynth", "Polysynth keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Polysynth) },
+        Look("Keyboard.Choir", "Choir keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Choir) },
+        Look("Keyboard.Metallic", "Metallic keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Metallic) },
+        Look("Keyboard.Sweep", "Sweep keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Sweep) },
+        Look("Keyboard.Atmosphere", "Atmosphere keyboard", Synths) { c, e ->
+            Keyboard(c, e, Keyboard.Variant.Atmosphere)
+        },
+        Look("Keyboard.Echoes", "Echoes keyboard", Synths) { c, e -> Keyboard(c, e, Keyboard.Variant.Echoes) },
 
-        // Synth pad
-        Look("Keyboard.NewAge") { c, e -> Keyboard(c, e, Keyboard.Variant.NewAge) },
-        Look("Keyboard.Warm") { c, e -> Keyboard(c, e, Keyboard.Variant.Warm) },
-        Look("Keyboard.Polysynth") { c, e -> Keyboard(c, e, Keyboard.Variant.Polysynth) },
-        Look("Keyboard.Choir") { c, e -> Keyboard(c, e, Keyboard.Variant.Choir) },
-        Look("StageStrings.BowedSynth") { c, e ->
+        // Mallets and bells
+        Look("Mallets.Glockenspiel", "Glockenspiel", MalletsAndBells) { c, e ->
+            Mallets(c, e, MalletType.Glockenspiel)
+        },
+        Look("MusicBox", "Music box", MalletsAndBells) { c, e -> MusicBox(c, e) },
+        Look("Mallets.Vibraphone", "Vibraphone", MalletsAndBells) { c, e -> Mallets(c, e, MalletType.Vibraphone) },
+        Look("Mallets.Marimba", "Marimba", MalletsAndBells) { c, e -> Mallets(c, e, MalletType.Marimba) },
+        Look("Mallets.Xylophone", "Xylophone", MalletsAndBells) { c, e -> Mallets(c, e, MalletType.Xylophone) },
+        Look("TubularBells", "Tubular bells", MalletsAndBells) { c, e -> TubularBells(c, e) },
+        Look("Kalimba", "Kalimba", MalletsAndBells) { c, e -> Kalimba(c, e) },
+        Look("TinkleBell", "Tinkle bell", MalletsAndBells) { c, e -> TinkleBell(c, e) },
+
+        // Guitars and basses
+        Look("Guitar.Acoustic", "Acoustic guitar", GuitarsAndBasses) { c, e -> Guitar(c, e, GuitarType.Acoustic) },
+        Look("Guitar.Jazz", "Jazz guitar", GuitarsAndBasses) { c, e -> Guitar(c, e, GuitarType.Jazz) },
+        Look("Guitar.Clean", "Clean guitar", GuitarsAndBasses) { c, e -> Guitar(c, e, GuitarType.Clean) },
+        Look("Guitar.Muted", "Muted guitar", GuitarsAndBasses) { c, e -> Guitar(c, e, GuitarType.Muted) },
+        Look("Guitar.Overdriven", "Overdriven guitar", GuitarsAndBasses) { c, e ->
+            Guitar(c, e, GuitarType.Overdriven)
+        },
+        Look("Guitar.Distortion", "Distortion guitar", GuitarsAndBasses) { c, e ->
+            Guitar(c, e, GuitarType.Distortion)
+        },
+        Look("Guitar.Harmonics", "Harmonics guitar", GuitarsAndBasses) { c, e -> Guitar(c, e, GuitarType.Harmonics) },
+        Look("BassGuitar.Standard", "Bass guitar", GuitarsAndBasses) { c, e ->
+            BassGuitar(c, e, BassGuitarType.Standard)
+        },
+        Look("BassGuitar.Fretless", "Fretless bass", GuitarsAndBasses) { c, e ->
+            BassGuitar(c, e, BassGuitarType.Fretless)
+        },
+        Look("BassGuitar.Synth1", "Synth bass 1", GuitarsAndBasses) { c, e -> BassGuitar(c, e, BassGuitarType.Synth1) },
+        Look("BassGuitar.Synth2", "Synth bass 2", GuitarsAndBasses) { c, e -> BassGuitar(c, e, BassGuitarType.Synth2) },
+        Look("Banjo", "Banjo", GuitarsAndBasses) { c, e -> Banjo(c, e) },
+        Look("Shamisen", "Shamisen", GuitarsAndBasses) { c, e -> Shamisen(c, e) },
+
+        // Strings
+        Look("Violin", "Violin", Strings) { c, e -> Violin(c, e) },
+        Look("Viola", "Viola", Strings) { c, e -> Viola(c, e) },
+        Look("Cello", "Cello", Strings) { c, e -> Cello(c, e) },
+        Look("AcousticBass.Arco", "Double bass (bowed)", Strings) { c, e -> AcousticBass(c, e, PlayingStyle.ARCO) },
+        Look("AcousticBass.Pizzicato", "Double bass (plucked)", Strings) { c, e ->
+            AcousticBass(c, e, PlayingStyle.PIZZICATO)
+        },
+        Look("Fiddle", "Fiddle", Strings) { c, e -> Fiddle(c, e) },
+        Look("Harp", "Harp", Strings) { c, e -> Harp(c, e) },
+        Look("PizzicatoStrings", "Pizzicato strings", Strings) { c, e -> PizzicatoStrings(c, e) },
+        Look("StageStrings.Ensemble1", "String ensemble 1", Strings) { c, e ->
+            StageStrings(c, e, StageStringsType.StringEnsemble1, StageStringBehavior.Normal)
+        },
+        Look("StageStrings.Ensemble2", "String ensemble 2", Strings) { c, e ->
+            StageStrings(c, e, StageStringsType.StringEnsemble2, StageStringBehavior.Normal)
+        },
+        Look("StageStrings.Synth1", "Synth strings 1", Strings) { c, e ->
+            StageStrings(c, e, StageStringsType.SynthStrings1, StageStringBehavior.Normal)
+        },
+        Look("StageStrings.Synth2", "Synth strings 2", Strings) { c, e ->
+            StageStrings(c, e, StageStringsType.SynthStrings2, StageStringBehavior.Normal)
+        },
+        Look("StageStrings.Tremolo", "Tremolo strings", Strings) { c, e ->
+            StageStrings(c, e, StageStringsType.StringEnsemble1, StageStringBehavior.Tremolo)
+        },
+        Look("StageStrings.BowedSynth", "Bowed synth strings", Strings) { c, e ->
             StageStrings(c, e, StageStringsType.BowedSynth, StageStringBehavior.Normal)
         },
-        Look("Keyboard.Metallic") { c, e -> Keyboard(c, e, Keyboard.Variant.Metallic) },
-        Look("StageChoir.HaloSynth") { c, e -> StageChoir(c, e, StageChoir.ChoirType.HaloSynth) },
-        Look("Keyboard.Sweep") { c, e -> Keyboard(c, e, Keyboard.Variant.Sweep) },
 
-        // Synth effects
-        Look("Keyboard.Synth") { c, e -> Keyboard(c, e, Keyboard.Variant.Synth) },
-        Look("Keyboard.Atmosphere") { c, e -> Keyboard(c, e, Keyboard.Variant.Atmosphere) },
-        Look("StageChoir.GoblinSynth") { c, e -> StageChoir(c, e, StageChoir.ChoirType.GoblinSynth) },
-        Look("Keyboard.Echoes") { c, e -> Keyboard(c, e, Keyboard.Variant.Echoes) },
+        // Choirs
+        Look("StageChoir.ChoirAahs", "Choir aahs", Choirs) { c, e -> StageChoir(c, e, StageChoir.ChoirType.ChoirAahs) },
+        Look("StageChoir.VoiceOohs", "Voice oohs", Choirs) { c, e -> StageChoir(c, e, StageChoir.ChoirType.VoiceOohs) },
+        Look("StageChoir.SynthVoice", "Synth voice", Choirs) { c, e ->
+            StageChoir(c, e, StageChoir.ChoirType.SynthVoice)
+        },
+        Look("StageChoir.VoiceSynth", "Voice synth", Choirs) { c, e ->
+            StageChoir(c, e, StageChoir.ChoirType.VoiceSynth)
+        },
+        Look("StageChoir.HaloSynth", "Halo choir", Choirs) { c, e -> StageChoir(c, e, StageChoir.ChoirType.HaloSynth) },
+        Look("StageChoir.GoblinSynth", "Goblin choir", Choirs) { c, e ->
+            StageChoir(c, e, StageChoir.ChoirType.GoblinSynth)
+        },
+        Look("ApplauseChoir", "Applause", Choirs) { c, e -> ApplauseChoir(c, e) },
 
-        // Ethnic
-        Look("Banjo") { c, e -> Banjo(c, e) },
-        Look("Shamisen") { c, e -> Shamisen(c, e) },
-        Look("Kalimba") { c, e -> Kalimba(c, e) },
-        Look("BagPipe") { c, e -> BagPipe(c, e) },
-        Look("Fiddle") { c, e -> Fiddle(c, e) },
+        // Brass
+        Look("Trumpet", "Trumpet", Brass) { c, e -> Trumpet(c, e, TrumpetType.Normal) },
+        Look("Trumpet.Muted", "Muted trumpet", Brass) { c, e -> Trumpet(c, e, TrumpetType.Muted) },
+        Look("Trombone", "Trombone", Brass) { c, e -> Trombone(c, e) },
+        Look("Tuba", "Tuba", Brass) { c, e -> Tuba(c, e) },
+        Look("FrenchHorn", "French horn", Brass) { c, e -> FrenchHorn(c, e) },
+        Look("StageHorns.BrassSection", "Brass section", Brass) { c, e ->
+            StageHorns(c, e, StageHornsType.BrassSection)
+        },
+        Look("StageHorns.SynthBrass1", "Synth brass 1", Brass) { c, e -> StageHorns(c, e, StageHornsType.SynthBrass1) },
+        Look("StageHorns.SynthBrass2", "Synth brass 2", Brass) { c, e -> StageHorns(c, e, StageHornsType.SynthBrass2) },
 
-        // Percussive
-        Look("TinkleBell") { c, e -> TinkleBell(c, e) },
-        Look("Agogos") { c, e -> Agogos(c, e) },
-        Look("SteelDrums") { c, e -> SteelDrums(c, e) },
-        Look("Woodblocks") { c, e -> Woodblocks(c, e) },
-        Look("TaikoDrum") { c, e -> TaikoDrum(c, e) },
-        Look("MelodicTom") { c, e -> MelodicTom(c, e) },
-        Look("SynthDrum") { c, e -> SynthDrum(c, e) },
-        Look("ReverseCymbal") { c, e -> ReverseCymbal(c, e) },
+        // Winds
+        Look("SopranoSax", "Soprano sax", Winds) { c, e -> SopranoSax(c, e) },
+        Look("AltoSax", "Alto sax", Winds) { c, e -> AltoSax(c, e) },
+        Look("TenorSax", "Tenor sax", Winds) { c, e -> TenorSax(c, e) },
+        Look("BaritoneSax", "Baritone sax", Winds) { c, e -> BaritoneSax(c, e) },
+        Look("Oboe", "Oboe", Winds) { c, e -> Oboe(c, e) },
+        Look("Clarinet", "Clarinet", Winds) { c, e -> Clarinet(c, e) },
+        Look("Bassoon", "Bassoon", Winds) { c, e -> Bassoon(c, e) },
+        Look("Flute", "Flute", Winds) { c, e -> Flute(c, e) },
+        Look("Piccolo", "Piccolo", Winds) { c, e -> Piccolo(c, e) },
+        Look("Recorder", "Recorder", Winds) { c, e -> Recorder(c, e) },
+        Look("PanFlute.Wood", "Pan flute", Winds) { c, e -> PanFlute(c, e, PanFlute.PipeSkin.WOOD) },
+        Look("PanFlute.Gold", "Gold pan flute", Winds) { c, e -> PanFlute(c, e, PanFlute.PipeSkin.GOLD) },
+        Look("Ocarina", "Ocarina", Winds) { c, e -> Ocarina(c, e) },
+        Look("Whistles", "Whistles", Winds) { c, e -> Whistles(c, e) },
+        Look("BlownBottle", "Blown bottles", Winds) { c, e -> BlownBottle(c, e) },
+        Look("Harmonica", "Harmonica", Winds) { c, e -> Harmonica(c, e) },
+        Look("BagPipe", "Bagpipes", Winds) { c, e -> BagPipe(c, e) },
+
+        // Percussion
+        Look("Timpani", "Timpani", Percussion) { c, e -> Timpani(c, e) },
+        Look("MelodicTom", "Melodic toms", Percussion) { c, e -> MelodicTom(c, e) },
+        Look("SynthDrum", "Synth drums", Percussion) { c, e -> SynthDrum(c, e) },
+        Look("TaikoDrum", "Taiko drum", Percussion) { c, e -> TaikoDrum(c, e) },
+        Look("SteelDrums", "Steel drums", Percussion) { c, e -> SteelDrums(c, e) },
+        Look("Agogos", "Agogos", Percussion) { c, e -> Agogos(c, e) },
+        Look("Woodblocks", "Woodblocks", Percussion) { c, e -> Woodblocks(c, e) },
+        Look("ReverseCymbal", "Reverse cymbal", Percussion) { c, e -> ReverseCymbal(c, e) },
 
         // Sound effects
-        Look("BirdTweet") { c, e -> BirdTweet(c, e) },
-        Look("TelephoneRing") { c, e -> TelephoneRing(c, e) },
-        Look("Helicopter") { c, e -> Helicopter(c, e) },
-        Look("ApplauseChoir") { c, e -> ApplauseChoir(c, e) },
-        Look("Gunshot") { c, e -> Gunshot(c, e) },
+        Look("BirdTweet", "Bird", SoundEffects) { c, e -> BirdTweet(c, e) },
+        Look("TelephoneRing", "Telephone", SoundEffects) { c, e -> TelephoneRing(c, e) },
+        Look("Helicopter", "Helicopter", SoundEffects) { c, e -> Helicopter(c, e) },
+        Look("Gunshot", "Pistol", SoundEffects) { c, e -> Gunshot(c, e) },
     ).associateBy { it.id }
 
     /** The look called [id], or `null` if there isn't one. */

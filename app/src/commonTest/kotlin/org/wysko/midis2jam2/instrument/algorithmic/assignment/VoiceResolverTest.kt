@@ -31,38 +31,41 @@ import kotlin.test.assertEquals
  */
 class VoiceResolverTest {
 
-    private val resolver = VoiceResolver(
-        object : VoiceResolver.Catalogues {
-            override val gm = catalogue(
-                """
-                - { program: 1, name: "Acoustic Grand Piano", look: Keyboard.Piano }
-                - { program: 29, name: "Electric Guitar (muted)", look: Guitar.Muted }
-                """,
-            )
-            override val gs = catalogue(
-                """
-                - { program: 1, msb: 8, name: "Piano 1w" }
-                - { program: 1, msb: 24, name: "Piano + Str.", look: None }
-                """,
-            )
-            override val xg = catalogue("""- { program: 29, msb: 0, lsb: 3, name: "Jazz Man", look: Guitar.Jazz }""")
-            override val gm2 = catalogue("""- { program: 29, msb: 121, lsb: 3, name: "Jazz Man", look: Guitar.Jazz }""")
-            override val gmKits = catalogue(
-                """
-                - { program: 9, name: "Room", look: Room }
-                - { program: 49, name: "Orchestra", look: Orchestra }
-                """,
-            )
-            override val gsKits = catalogue("""- { program: 49, name: "Orchestra", look: Orchestra }""")
-            override val xgKits = catalogue(
-                """
-                - { program: 1, msb: 126, name: "SFX Kit 1", look: None }
-                - { program: 49, msb: 127, name: "Symphony Kit", look: Standard }
-                """,
-            )
-            override val gm2Kits = catalogue("""- { program: 33, msb: 120, name: "Jazz Set", look: Jazz }""")
-        },
-    )
+    private val catalogues = object : VoiceResolver.Catalogues {
+        override val gm = catalogue(
+            """
+            - { program: 1, name: "Acoustic Grand Piano", look: Keyboard.Piano }
+            - { program: 29, name: "Electric Guitar (muted)", look: Guitar.Muted }
+            - { program: 81, name: "Lead 1 (square)", look: Lead.Square }
+            - { program: 82, name: "Lead 2 (sawtooth)", look: Lead.Saw }
+            """,
+        )
+        override val gs = catalogue(
+            """
+            - { program: 1, msb: 8, name: "Piano 1w" }
+            - { program: 1, msb: 24, name: "Piano + Str.", look: None }
+            - { program: 48, msb: 127, name: "Square Wave", look: Lead.Square }
+            """,
+        )
+        override val xg = catalogue("""- { program: 29, msb: 0, lsb: 3, name: "Jazz Man", look: Guitar.Jazz }""")
+        override val gm2 = catalogue("""- { program: 29, msb: 121, lsb: 3, name: "Jazz Man", look: Guitar.Jazz }""")
+        override val gmKits = catalogue(
+            """
+            - { program: 9, name: "Room", look: Room }
+            - { program: 49, name: "Orchestra", look: Orchestra }
+            """,
+        )
+        override val gsKits = catalogue("""- { program: 49, name: "Orchestra", look: Orchestra }""")
+        override val xgKits = catalogue(
+            """
+            - { program: 1, msb: 126, name: "SFX Kit 1", look: None }
+            - { program: 49, msb: 127, name: "Symphony Kit", look: Standard }
+            """,
+        )
+        override val gm2Kits = catalogue("""- { program: 33, msb: 120, name: "Jazz Set", look: Jazz }""")
+    }
+
+    private val resolver = VoiceResolver(catalogues)
 
     @Test
     @Spec("midi.assignment.bank-select.xg", "midi.assignment.bank-select.gm2")
@@ -119,6 +122,37 @@ class VoiceResolverTest {
         assertEquals("Standard", resolver.kit(setup(MidiMode.XG, msb = 127, program = 48, state = Rhythm)).id)
         assertEquals("Orchestra", resolver.kit(setup(MidiMode.GS, program = 48, state = Rhythm)).id)
         assertEquals(Looks.NONE, resolver.kit(setup(MidiMode.XG, msb = 126, program = 0, state = Rhythm)).id)
+    }
+
+    @Test
+    @Spec("midi.assignment.user-choice")
+    fun `a program the user assigned a look appears as that look`() {
+        val resolver = VoiceResolver(catalogues, assignments = mapOf(0 to "Harp", 28 to Looks.NONE))
+
+        assertEquals("Harp", resolver.melodic(setup(MidiMode.GM, program = 0))?.id)
+        assertEquals(Looks.NONE, resolver.melodic(setup(MidiMode.GM, program = 28))?.id)
+        assertEquals("Lead.Saw", resolver.melodic(setup(MidiMode.GM, program = 81))?.id, "Not assigned another look")
+    }
+
+    @Test
+    @Spec("midi.assignment.user-choice.variations")
+    fun `variations of a program follow what the user assigned to it`() {
+        val resolver = VoiceResolver(catalogues, assignments = mapOf(0 to "Harp", 28 to "Banjo", 80 to "Keyboard.Square"))
+
+        assertEquals("Harp", resolver.melodic(setup(MidiMode.GS, msb = 8, program = 0))?.id, "Listed, no look")
+        assertEquals("Banjo", resolver.melodic(setup(MidiMode.XG, lsb = 99, program = 28))?.id, "Unlisted")
+        // The same sound as Lead 1, under another program.
+        assertEquals("Keyboard.Square", resolver.melodic(setup(MidiMode.GS, msb = 127, program = 47))?.id)
+        // A different sound with its own look, which isn't Guitar (muted)'s.
+        assertEquals("Guitar.Jazz", resolver.melodic(setup(MidiMode.GM2, msb = 121, lsb = 3, program = 28))?.id)
+        assertEquals(Looks.NONE, resolver.melodic(setup(MidiMode.GS, msb = 24, program = 0))?.id)
+    }
+
+    @Test
+    fun `an assigned look that doesn't exist is ignored`() {
+        val resolver = VoiceResolver(catalogues, assignments = mapOf(0 to "Theremin"))
+
+        assertEquals("Keyboard.Piano", resolver.melodic(setup(MidiMode.GM, program = 0))?.id)
     }
 
     private fun setup(mode: MidiMode, msb: Int = 0, lsb: Int = 0, program: Int, state: ChannelState = Melody) =

@@ -26,6 +26,7 @@
     <string name="cancel">Отмена</string>
     <string name="warning">Предупреждение</string>
     <string name="back">Назад</string>
+    <string name="close">Закрыть</string>
     <string name="play">Воспроизвести</string>
     <string name="enabled">Включено</string>
     <string name="disabled">Выключено</string>
@@ -217,7 +218,7 @@
 
     <!-- Settings / Instruments -->
     <string name="settings_instruments">Инструменты</string>
-    <string name="settings_instruments_description">Видимость инструментов</string>
+    <string name="settings_instruments_description">Видимость, анимация и назначения</string>
     <string name="settings_instruments_always_show_instruments">Всегда показывать инструменты</string>
     <string name="settings_instruments_always_show_instruments_description">Никогда не скрывать инструменты, даже когда ноты не играют</string>
     <string name="settings_instruments_smart_mallets">Умные молоточки</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">Играть на ударной установке двумя палочками, которые перемещаются вокруг неё, вместо одной на каждый барабан</string>
     <string name="settings_instruments_smooth_hand_movement">Плавное движение рук</string>
     <string name="settings_instruments_smooth_hand_movement_description">Плавно переводить пальцы на деревянных духовых в каждую аппликатуру вместо мгновенного переключения</string>
+    <string name="settings_instruments_assignments">Назначение инструментов</string>
+    <string name="settings_instruments_assignments_description">Выберите инструмент, который появляется для звука MIDI</string>
+    <string name="settings_instruments_assignments_default">По умолчанию</string>
+    <string name="settings_instruments_assignments_changed">Изменено: %1$d</string>
+    <string name="settings_instruments_assignments_filter">Изменённые (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">Сбросить все</string>
+    <string name="settings_instruments_assignments_reset">Сбросить: %1$s</string>
+    <string name="settings_instruments_assignments_search">Поиск звуков и инструментов</string>
+    <string name="settings_instruments_assignments_replaces">%1$s вместо %2$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">%1$s вместо пустого места</string>
+    <string name="settings_instruments_assignments_no_sounds">Нет звуков, соответствующих запросу</string>
+    <string name="settings_instruments_assignments_none_changed">Назначения не изменены</string>
+    <string name="settings_instruments_assignments_pick">Выберите инструмент, который появляется для этого звука</string>
+    <string name="settings_instruments_assignments_pick_search">Поиск инструментов</string>
+    <string name="settings_instruments_assignments_no_looks">Нет инструментов, соответствующих запросу</string>
+    <string name="settings_instruments_assignments_nothing">Ничего</string>
+    <string name="settings_instruments_assignments_no_instrument">Без инструмента</string>
+    <string name="settings_instruments_assignments_laser_note">Отображается как клавиатура, если одновременно звучит больше %1$d нот</string>
 
     <!-- About -->
     <string name="about_midis2jam2_description">Ремастер MIDIJam, 3D-визуализатора MIDI-файлов.</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">Авто-камера</string>
     <string name="settings_section_freecam">Свободная камера</string>
     <string name="settings_section_visibility">Видимость</string>
+    <string name="settings_section_assignments">Назначения</string>
     <string name="settings_section_animation">Анимация</string>
     <string name="settings_section_overlays">Наложения</string>
     <string name="settings_section_mouse_keyboard">Мышь и клавиатура</string>

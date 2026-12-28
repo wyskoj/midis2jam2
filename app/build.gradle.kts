@@ -283,9 +283,70 @@ tasks.register<JavaExec>("shotLab") {
     providers.gradleProperty("shotLab").orNull?.let { args(it) }
 }
 
+// The pictures of the looks in the instrument picker, rendered from the models themselves (tools/thumbnails, with the
+// desktop tests) so they never go stale. Rendering needs a working OpenGL driver. Where there is none, use pictures
+// rendered elsewhere with -PthumbnailsDir=<folder>, as the release workflow does.
+val renderThumbnails: TaskProvider<JavaExec> = tasks.register<JavaExec>("renderThumbnails") {
+    group = "assets"
+    description = "Renders the instrument picker's thumbnails."
+    val outDir = layout.buildDirectory.dir("generated/renderedThumbnails")
+    val testCompilation = kotlin.jvm("desktop").compilations.getByName("test")
+    classpath = files(testCompilation.output.allOutputs, testCompilation.runtimeDependencyFiles)
+    mainClass.set("org.wysko.midis2jam2.tools.thumbnails.RenderThumbnailsKt")
+    outputs.dir(outDir)
+    args(outDir.get().asFile.absolutePath)
+}
+
+abstract class CollectThumbnailsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val pictures: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val resourcesDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystem: FileSystemOperations
+
+    @TaskAction
+    fun collect() {
+        if (pictures.asFileTree.isEmpty) throw GradleException("There are no thumbnails in ${pictures.files}")
+        fileSystem.sync {
+            from(pictures)
+            into(resourcesDir.dir("thumbnails"))
+        }
+    }
+}
+
+val collectThumbnails: TaskProvider<CollectThumbnailsTask> =
+    tasks.register<CollectThumbnailsTask>("collectThumbnails") {
+        description = "Puts the thumbnails where the app looks for them, among its resources."
+        val renderedElsewhere = providers.gradleProperty("thumbnailsDir")
+        if (renderedElsewhere.isPresent) pictures.from(rootDir.resolve(renderedElsewhere.get()))
+        else pictures.from(renderThumbnails)
+        resourcesDir.set(layout.buildDirectory.dir("generated/thumbnails"))
+    }
+
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(collectThumbnails, CollectThumbnailsTask::resourcesDir)
+}
+
+val thumbnailsJar: TaskProvider<Jar> = tasks.register<Jar>("thumbnailsJar") {
+    archiveFileName.set("thumbnails.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("libs"))
+    from(collectThumbnails)
+}
+
 compose.desktop {
     application {
         mainClass = "org.wysko.midis2jam2.MainKt"
+
+        // The thumbnails are rendered with the app, so they can't be in its own jar: that would make it depend on
+        // itself. They are in a jar beside it, in what is run and packaged but not in what the tests see.
+        val appJar = tasks.named<Jar>("desktopJar")
+        disableDefaultConfiguration()
+        fromFiles(appJar, thumbnailsJar, kotlin.jvm("desktop").compilations.getByName("main").runtimeDependencyFiles)
+        mainJar.set(appJar.flatMap { it.archiveFile })
 
         buildTypes {
             release {

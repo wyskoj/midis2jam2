@@ -26,6 +26,7 @@
     <string name="cancel">Avbryt</string>
     <string name="warning">Advarsel</string>
     <string name="back">Tilbake</string>
+    <string name="close">Lukk</string>
     <string name="play">Spill</string>
     <string name="enabled">Aktivert</string>
     <string name="disabled">Deaktivert</string>
@@ -217,7 +218,7 @@
 
     <!-- Settings / Instruments -->
     <string name="settings_instruments">Instrumenter</string>
-    <string name="settings_instruments_description">Instrumentvisibilitet</string>
+    <string name="settings_instruments_description">Synlighet, animasjon og tilordninger</string>
     <string name="settings_instruments_always_show_instruments">Vis instrumenter alltid</string>
     <string name="settings_instruments_always_show_instruments_description">Skjul aldri instrumenter, selv når ingen noter spilles</string>
     <string name="settings_instruments_smart_mallets">Smarte køller</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">Spill trommesettet med to stikker som beveger seg rundt det i stedet for én per tromme</string>
     <string name="settings_instruments_smooth_hand_movement">Jevne håndbevegelser</string>
     <string name="settings_instruments_smooth_hand_movement_description">Flytt fingrene på treblåsere jevnt inn i hvert grep i stedet for å hoppe dit</string>
+    <string name="settings_instruments_assignments">Instrumenttilordninger</string>
+    <string name="settings_instruments_assignments_description">Velg instrumentet som vises for en MIDI-lyd</string>
+    <string name="settings_instruments_assignments_default">Standard</string>
+    <string name="settings_instruments_assignments_changed">%1$d endret</string>
+    <string name="settings_instruments_assignments_filter">Endret (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">Tilbakestill alle</string>
+    <string name="settings_instruments_assignments_reset">Tilbakestill %1$s</string>
+    <string name="settings_instruments_assignments_search">Søk etter lyder og instrumenter</string>
+    <string name="settings_instruments_assignments_replaces">%1$s i stedet for %2$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">%1$s i stedet for ingenting</string>
+    <string name="settings_instruments_assignments_no_sounds">Ingen lyder samsvarer med søket</string>
+    <string name="settings_instruments_assignments_none_changed">Ingen tilordninger er endret</string>
+    <string name="settings_instruments_assignments_pick">Velg instrumentet som vises for denne lyden</string>
+    <string name="settings_instruments_assignments_pick_search">Søk etter instrumenter</string>
+    <string name="settings_instruments_assignments_no_looks">Ingen instrumenter samsvarer med søket</string>
+    <string name="settings_instruments_assignments_nothing">Ingenting</string>
+    <string name="settings_instruments_assignments_no_instrument">Ingen instrument</string>
+    <string name="settings_instruments_assignments_laser_note">Vises som et keyboard hvis mer enn %1$d noter spilles samtidig</string>
 
     <!-- About -->
     <string name="about_midis2jam2_description">En nyutgivelse av MIDIJam, en 3D MIDI-filvisualisator.</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">Autokam</string>
     <string name="settings_section_freecam">Frikam</string>
     <string name="settings_section_visibility">Synlighet</string>
+    <string name="settings_section_assignments">Tilordninger</string>
     <string name="settings_section_animation">Animasjon</string>
     <string name="settings_section_overlays">Overlegg</string>
     <string name="settings_section_mouse_keyboard">Mus og tastatur</string>

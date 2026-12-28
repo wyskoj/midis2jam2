@@ -25,3 +25,6 @@ actual fun resourceToString(file: String): String {
     val resourceAsStream = Utils::class.java.getResourceAsStream("/assets$file") ?: return ""
     return BufferedReader(InputStreamReader(resourceAsStream)).lines().collect(Collectors.joining("\n"))
 }
+
+actual fun resourceToBytes(file: String): ByteArray? =
+    Utils::class.java.getResourceAsStream("/assets$file")?.use { it.readBytes() }
