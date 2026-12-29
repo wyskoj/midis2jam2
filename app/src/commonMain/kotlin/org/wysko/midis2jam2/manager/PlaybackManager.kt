@@ -143,6 +143,16 @@ class PlaybackManager(
         if (isStarted) transport.togglePlayPause() else isPlayingOnceStarted = !isPlayingOnceStarted
     }
 
+    /** Plays the performance, if it's paused. */
+    fun play() {
+        if (!isPlaying) togglePlayPause()
+    }
+
+    /** Pauses the performance, if it's playing. */
+    fun pause() {
+        if (isPlaying) togglePlayPause()
+    }
+
     fun seek(direction: SeekDirection) {
         when (direction) {
             Forward -> seek(time + 10.seconds)

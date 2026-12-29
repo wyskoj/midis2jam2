@@ -59,6 +59,19 @@ internal fun playRequest(files: List<File>, config: PerformanceConfig, listener:
     )
 
 /**
+ * The request to arrange the stage for [file]: its band is shown with [config], every instrument at once, and nothing
+ * plays, so it needs no MIDI device. It reports to [listener].
+ */
+internal fun arrangeRequest(file: File, config: PerformanceConfig, listener: SessionListener): LaunchRequest =
+    LaunchRequest(
+        songs = listOf(songSource(file)),
+        config = config,
+        mode = PerformanceMode.Arrange,
+        output = MidiDeviceOutput(config.midiDevice, config.soundbank, DevicePreparationSettings.from(config.settings)),
+        listener = listener,
+    )
+
+/**
  * Runs [session]'s load step on this thread (it blocks while the songs are read and the device and soundbank load),
  * then, if there is something to play, opens a [DesktopShell] for it with [options] and returns it. Returns null if
  * nothing could be played: the load has reported why, and the run has finished, without a window.

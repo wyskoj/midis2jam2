@@ -21,10 +21,12 @@ import org.wysko.midis2jam2.world.model
 import org.wysko.midis2jam2.assets.ModelAsset
 import com.charleskorn.kaml.Yaml
 import com.jme3.app.Application
+import com.jme3.math.Transform
 import com.jme3.scene.Spatial
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import org.wysko.midis2jam2.datastructure.Vector3fAsStruct
+import org.wysko.midis2jam2.instrument.Instrument
 import org.wysko.midis2jam2.util.*
 
 class StandManager(context: PerformanceManager) : BaseManager(context) {
@@ -41,6 +43,9 @@ class StandManager(context: PerformanceManager) : BaseManager(context) {
     private lateinit var configurations: List<StandConfiguration>
     private val stands: MutableMap<StandConfiguration, Spatial> = mutableMapOf()
 
+    /** Each stand's transform as configured, before any arrangement is applied on top of it. */
+    private val baseTransforms: MutableMap<StandConfiguration, Transform> = mutableMapOf()
+
     override fun initialize(app: Application) {
         super.initialize(app)
 
@@ -50,17 +55,29 @@ class StandManager(context: PerformanceManager) : BaseManager(context) {
                 loc = configuration.position
                 rot = configuration.rotation
                 scale(configuration.scale)
+                baseTransforms[configuration] = localTransform.clone()
             }
         }
     }
 
     override fun update(tpf: Float) {
         configurations.forEach { config ->
-            stands[config]?.let { spatial ->
-                setStandVisibility(config, spatial)
-            }
+            val stand = stands[config] ?: return@forEach
+            val owner = ownerOf(config)
+            stand.cullHint = (owner != null).ch
+            // Follow the owner's arrangement, so moving or scaling the instrument carries its stand with it.
+            val base = baseTransforms[config] ?: return@forEach
+            stand.localTransform = base.clone().combineWithParent(owner?.arrangement?.localTransform ?: Transform.IDENTITY)
         }
     }
+
+    /** The stand under [instrument], if it has one and is the instrument the stand is currently following. */
+    fun standFor(instrument: Instrument): Spatial? =
+        configurations.firstOrNull { ownerOf(it) === instrument }?.let(stands::get)
+
+    /** The instrument a stand belongs to: the first visible instrument of its type. */
+    private fun ownerOf(configuration: StandConfiguration): Instrument? =
+        context.instruments.firstOrNull { it::class == configuration.instrumentType && it.isVisible }
 
     override fun onEnable() {
         stands.forEach { (_, spatial) -> app.rootNode.attachChild(spatial) }
@@ -68,9 +85,5 @@ class StandManager(context: PerformanceManager) : BaseManager(context) {
 
     override fun onDisable() {
         stands.forEach { (_, spatial) -> app.rootNode.detachChild(spatial) }
-    }
-
-    private fun setStandVisibility(configuration: StandConfiguration, stand: Spatial) {
-        stand.cullHint = context.instruments.any { it::class == configuration.instrumentType && it.isVisible }.ch
     }
 }

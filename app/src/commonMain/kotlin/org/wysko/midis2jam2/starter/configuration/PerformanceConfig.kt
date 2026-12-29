@@ -18,6 +18,8 @@
 package org.wysko.midis2jam2.starter.configuration
 
 import kotlinx.serialization.Serializable
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
+import org.wysko.midis2jam2.arrange.StageArrangement
 import org.wysko.midis2jam2.domain.HomeTabPersistor
 import org.wysko.midis2jam2.domain.settings.AppSettings
 import org.wysko.midis2jam2.domain.settings.SettingsRepository
@@ -32,6 +34,9 @@ import org.wysko.midis2jam2.domain.settings.SettingsRepository
  * @property midiDevice The name of the MIDI device to play through.
  * @property soundbank The soundbank chosen on the home tab, if any.
  * @property isLooping Whether playback restarts when the song ends.
+ * @property isArranging Whether the stage is being arranged: a click selects what's under the cursor, and the camera
+ * turns only while the mouse is dragged, with the cursor left showing.
+ * @property arrangementName The arrangement [arrangement] was loaded from, and is saved to when arranging.
  */
 @Serializable
 data class PerformanceConfig(
@@ -39,6 +44,9 @@ data class PerformanceConfig(
     val midiDevice: String = DEFAULT_MIDI_DEVICE,
     val soundbank: String? = null,
     val isLooping: Boolean = false,
+    val isArranging: Boolean = false,
+    val arrangementName: String? = null,
+    val arrangement: StageArrangement = StageArrangement(),
 ) {
     companion object {
         /**
@@ -49,13 +57,36 @@ data class PerformanceConfig(
     }
 }
 
+/** This configuration, but with every instrument always on stage, whether or not it is playing. */
+fun PerformanceConfig.showingEveryInstrument(): PerformanceConfig = copy(
+    settings = settings.copy(
+        instrumentSettings = settings.instrumentSettings.copy(isAlwaysShowInstruments = true),
+    ),
+)
+
+/**
+ * This configuration, for arranging the stage: every instrument on stage, and the camera turned by dragging (whatever
+ * the lock-cursor setting), so that a click is free to select.
+ */
+fun PerformanceConfig.staging(): PerformanceConfig = showingEveryInstrument().let {
+    it.copy(
+        settings = it.settings.copy(controlsSettings = it.settings.controlsSettings.copy(isLockCursor = false)),
+        isLooping = true,
+        isArranging = true,
+    )
+}
+
 /** Builds the [PerformanceConfig] for a performance from the settings and the home tab's choices. */
 class PerformanceConfigFactory(
     private val settingsRepository: SettingsRepository,
     private val homeTabPersistor: HomeTabPersistor,
+    private val arrangements: ArrangementLibrary,
 ) {
     /** Captures the current settings and home tab choices for a performance that [isLooping] or not. */
-    fun create(isLooping: Boolean): PerformanceConfig {
+    fun create(
+        isLooping: Boolean,
+        arrangementName: String? = homeTabPersistor.load().arrangement,
+    ): PerformanceConfig {
         val homeTab = homeTabPersistor.load()
         return PerformanceConfig(
             settings = settingsRepository.appSettings.value,
@@ -63,6 +94,8 @@ class PerformanceConfigFactory(
             midiDevice = homeTab.midiDevice.ifBlank { PerformanceConfig.DEFAULT_MIDI_DEVICE },
             soundbank = homeTab.soundbank,
             isLooping = isLooping,
+            arrangementName = arrangementName,
+            arrangement = arrangements.load(arrangementName),
         )
     }
 }

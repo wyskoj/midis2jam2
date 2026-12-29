@@ -23,6 +23,7 @@ import org.wysko.kmidi.midi.event.MidiEvent
 import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.kmidi.midi.event.ProgramEvent
 import org.wysko.midis2jam2.instrument.Instrument
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.KitLooks
 import org.wysko.midis2jam2.domain.settings.AppSettings.PlaybackSettings.MidiSpecificationResetSettings.MidiSpecification
 import org.wysko.midis2jam2.instrument.algorithmic.assignment.ChannelSetup
 import org.wysko.midis2jam2.instrument.algorithmic.assignment.ChannelSetupTimeline
@@ -221,7 +222,8 @@ object InstrumentAssignment {
             // Add auxiliary percussion
             addAll(
                 auxiliary.map { (k, v) ->
-                    k.primaryConstructor?.call(context, *v.toTypedArray()) ?: error("Invalid auxiliary percussion")
+                    (k.primaryConstructor?.call(context, *v.toTypedArray()) ?: error("Invalid auxiliary percussion"))
+                        .also { it.name = KitLooks.auxiliaryNames[k] }
                 }
             )
         }

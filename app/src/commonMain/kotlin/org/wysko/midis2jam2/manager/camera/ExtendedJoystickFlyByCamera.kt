@@ -144,6 +144,16 @@ class ExtendedJoystickFlyByCamera(
     private var lastFrameNanos = System.nanoTime()
     private var frameDeltaSeconds = 0f
 
+    var keepsCursorWhileDragging: Boolean = false
+
+    override fun onAction(name: String?, value: Boolean, tpf: Float) {
+        if (keepsCursorWhileDragging && dragToRotate && name == CameraInput.FLYCAM_ROTATEDRAG) {
+            if (enabled) canRotate = value
+            return
+        }
+        super.onAction(name, value, tpf)
+    }
+
     override fun registerWithInput(inputManager: InputManager) {
         this.inputManager = inputManager
 

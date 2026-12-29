@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
 import org.wysko.midis2jam2.domain.ApplicationService
 import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.ExecutionState
@@ -49,6 +50,7 @@ class DesktopHomeScreenModel(
     private val applicationService: ApplicationService,
     private val homeTabPersistor: HomeTabPersistor,
     private val midiService: MidiService,
+    private val arrangementLibrary: ArrangementLibrary,
 ) : HomeScreenModel, KoinComponent {
     private val _selectedMidiFile = MutableStateFlow<PlatformFile?>(null)
     override val selectedMidiFile: StateFlow<PlatformFile?>
@@ -61,6 +63,13 @@ class DesktopHomeScreenModel(
     private val _selectedSoundbank = MutableStateFlow<PlatformFile?>(null)
     override val selectedSoundbank: StateFlow<PlatformFile?>
         get() = _selectedSoundbank
+
+    override val arrangements: StateFlow<List<String>>
+        get() = arrangementLibrary.names
+
+    private val _selectedArrangement = MutableStateFlow<String?>(null)
+    override val selectedArrangement: StateFlow<String?>
+        get() = _selectedArrangement
 
     private val _isLooping = MutableStateFlow(false)
     override val isLooping: StateFlow<Boolean>
@@ -108,6 +117,10 @@ class DesktopHomeScreenModel(
         _selectedSoundbank.value = soundbank
     }
 
+    override fun setSelectedArrangement(arrangement: String?) {
+        _selectedArrangement.value = arrangement
+    }
+
     override fun setMidiDevice(midiDevice: MidiDevice) {
         _selectedMidiDevice.value = midiDevice
     }
@@ -146,6 +159,8 @@ class DesktopHomeScreenModel(
             getMidiDevices().find { it.name == midiDevice }?.let {
                 _selectedMidiDevice.value = it
             }
+            arrangementLibrary.refresh()
+            _selectedArrangement.value = arrangement?.takeIf { it in arrangementLibrary.names.value }
         }
     }
 
@@ -154,6 +169,7 @@ class DesktopHomeScreenModel(
             HomeTabPersistentState(
                 midiDevice = _selectedMidiDevice.value.name,
                 soundbank = _selectedSoundbank.value?.path,
+                arrangement = _selectedArrangement.value,
             )
         )
     }

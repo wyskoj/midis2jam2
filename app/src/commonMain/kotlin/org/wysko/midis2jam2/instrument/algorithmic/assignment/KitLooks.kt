@@ -17,6 +17,8 @@
 
 package org.wysko.midis2jam2.instrument.algorithmic.assignment
 
+import midis2jam2.app.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.wysko.kmidi.midi.event.MidiEvent
 import org.wysko.kmidi.midi.event.NoteEvent
 import org.wysko.midis2jam2.instrument.Instrument
@@ -70,6 +72,8 @@ class KitLook(
     /** Builds the drum set for [events], or `null` if there are no hits or this kit has no drum set. */
     fun buildDrumSet(context: PerformanceManager, events: List<MidiEvent>): DrumSet? =
         events.filterIsInstance<NoteEvent.NoteOn>().ifEmpty { null }?.let { drumSet(context, it) }
+            // Only one drum set is on stage at a time, so every kit's is just the drum kit.
+            ?.also { it.name = Res.string.instrument_drum_kit }
 
     /** Builds the instruments this kit plays outside the drum set, such as the orchestra kit's timpani. */
     fun buildSpecialCases(context: PerformanceManager, events: List<MidiEvent>): List<Instrument> =
@@ -121,7 +125,7 @@ object KitLooks {
                                     is NoteEvent.NoteOff -> it.copy(note = 60)
                                 }
                             }.also { context.sequence.registerEvents(it) },
-                        ),
+                        ).named("ReverseCymbal"),
                     )
                 } ?: emptyList()
             },
@@ -139,8 +143,8 @@ object KitLooks {
             drumSet = { c, hits -> OrchestraDrumSet(c, hits) },
             specialCases = { context, events ->
                 listOfNotNull(
-                    events.notes(41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53)?.let { Timpani(context, it) },
-                    events.notes(88)?.let { ApplauseChoir(context, it) },
+                    events.notes(41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53)?.let { Timpani(context, it).named("Timpani") },
+                    events.notes(88)?.let { ApplauseChoir(context, it).named("ApplauseChoir") },
                 )
             },
         ),
@@ -151,8 +155,8 @@ object KitLooks {
             drumSet = { _, _ -> null }, // SFX has no drum set
             specialCases = { context, events ->
                 listOfNotNull(
-                    events.notes(58)?.let { ApplauseChoir(context, it) },
-                    events.notes(70)?.let { Helicopter(context, it) },
+                    events.notes(58)?.let { ApplauseChoir(context, it).named("ApplauseChoir") },
+                    events.notes(70)?.let { Helicopter(context, it).named("Helicopter") },
                 )
             },
         ),
@@ -163,6 +167,38 @@ object KitLooks {
 
     private fun typical(id: String, shell: TypicalDrumShell) =
         KitLook(id, KitLayout.General, drumSet = { c, hits -> TypicalDrumSet(c, hits, shell) })
+
+    /** What each auxiliary percussion instrument is called in menus and options. */
+    val auxiliaryNames: Map<KClass<out AuxiliaryPercussion>, StringResource> = mapOf(
+        Sticks::class to Res.string.percussion_sticks,
+        SquareClick::class to Res.string.percussion_square_click,
+        Metronome::class to Res.string.percussion_metronome,
+        HandClap::class to Res.string.percussion_hand_clap,
+        Castanets::class to Res.string.percussion_castanets,
+        Tambourine::class to Res.string.percussion_tambourine,
+        Cowbell::class to Res.string.percussion_cowbell,
+        Bongos::class to Res.string.percussion_bongos,
+        Congas::class to Res.string.percussion_congas,
+        Timbales::class to Res.string.percussion_timbales,
+        Agogo::class to Res.string.percussion_agogo,
+        Cabasa::class to Res.string.percussion_cabasa,
+        Maracas::class to Res.string.percussion_maracas,
+        Whistle::class to Res.string.percussion_whistle,
+        Guiro::class to Res.string.percussion_guiro,
+        Claves::class to Res.string.percussion_claves,
+        Woodblock::class to Res.string.percussion_woodblock,
+        Cuica::class to Res.string.percussion_cuica,
+        Triangle::class to Res.string.percussion_triangle,
+        Shaker::class to Res.string.percussion_shaker,
+        JingleBell::class to Res.string.percussion_jingle_bell,
+        Surdo::class to Res.string.percussion_surdo,
+        HighQ::class to Res.string.percussion_high_q,
+        Slap::class to Res.string.percussion_slap,
+        Turntable::class to Res.string.percussion_turntable,
+    )
+
+    /** Names this special case as the look of the same instrument is named, such as the orchestra kit's timpani. */
+    private fun <T : Instrument> T.named(lookId: String): T = apply { name = Looks.byId.getValue(lookId).name }
 }
 
 private fun List<MidiEvent>.notes(vararg notes: Int): List<NoteEvent>? =

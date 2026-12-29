@@ -44,11 +44,32 @@ import org.wysko.midis2jam2.session.reportEngineFailure
 import org.wysko.midis2jam2.starter.configuration.Resolution
 import kotlinx.coroutines.runBlocking
 import midis2jam2.app.generated.resources.Res
+import midis2jam2.app.generated.resources.arrange_dialog_cancel
+import midis2jam2.app.generated.resources.arrange_dialog_save
+import midis2jam2.app.generated.resources.arrange_object_awaiting
+import midis2jam2.app.generated.resources.arrange_object_hidden
+import midis2jam2.app.generated.resources.arrange_object_pitch
+import midis2jam2.app.generated.resources.arrange_object_reset
+import midis2jam2.app.generated.resources.arrange_object_roll
+import midis2jam2.app.generated.resources.arrange_object_scale
+import midis2jam2.app.generated.resources.arrange_object_x
+import midis2jam2.app.generated.resources.arrange_object_y
+import midis2jam2.app.generated.resources.arrange_object_yaw
+import midis2jam2.app.generated.resources.arrange_object_z
 import midis2jam2.app.generated.resources.record_stop_body
 import midis2jam2.app.generated.resources.record_stop_confirm
 import midis2jam2.app.generated.resources.record_stop_keep
 import midis2jam2.app.generated.resources.record_stop_title
 import org.jetbrains.compose.resources.getString
+import midis2jam2.app.generated.resources.instrument_drum_kit
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.KitLooks
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.Looks
+import org.jetbrains.compose.resources.StringResource
+import org.wysko.midis2jam2.arrange.ArrangementMenuDialog
+import org.wysko.midis2jam2.arrange.ArrangementMenuText
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
+import org.wysko.midis2jam2.arrange.ArrangementObjectPositionText
+import org.wysko.midis2jam2.arrange.ObjectPositionPanel
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import com.jme3.system.AppSettings as JmeAppSettings
@@ -186,7 +207,19 @@ internal class DesktopShell(
      * window or Escape throws the recording away.
      */
     override fun extrasFor(performance: PerformanceManager): List<BaseManager> {
-        val recording = options.recording ?: return emptyList()
+        val list = mutableListOf<BaseManager>()
+        options.recording?.let {
+            list.addAll(
+                recordingManagers(it, performance)
+            )
+        }
+        if (session.mode.isStaging) {
+            list.addAll(stagingManagers(performance))
+        }
+        return list
+    }
+
+    fun recordingManagers(recording: ShellRecording, performance: PerformanceManager): List<BaseManager> {
         val dialog = StopRecordingDialog(performance, stopRecordingText())
         stopRecordingDialog = dialog
         return listOf(
@@ -199,6 +232,15 @@ internal class DesktopShell(
                 recording.listener,
                 checkNotNull(videoFrameBuffer) { "The viewports weren't claimed for the video." },
             ),
+        )
+    }
+
+    fun stagingManagers(performance: PerformanceManager): List<BaseManager> {
+        val name = checkNotNull(performance.config.arrangementName) { "The stage must be arranged for a named arrangement" }
+        val persistor = ArrangementLibrary.forUser().persistor(name)
+        return listOf(
+            ObjectPositionPanel(performance, arrangementObjectPositionText(), instrumentNames()),
+            ArrangementMenuDialog(performance, arrangementMenuText(), persistor)
         )
     }
 
@@ -329,4 +371,45 @@ private fun stopRecordingText(): StopRecordingText = try {
     }
 } catch (_: Exception) {
     StopRecordingText.English
+}
+
+/**
+ * What every instrument the catalogue can build is called, in the user's language, by its name's resource. Empty if the
+ * strings can't be looked up, as in a headless run; the instruments are then shown by their class names.
+ */
+private fun instrumentNames(): Map<StringResource, String> = try {
+    val resources = Looks.byId.values.map { it.name } + KitLooks.auxiliaryNames.values + Res.string.instrument_drum_kit
+    runBlocking { resources.distinct().associateWith { getString(it) } }
+} catch (_: Exception) {
+    emptyMap()
+}
+
+private fun arrangementObjectPositionText(): ArrangementObjectPositionText = try {
+    runBlocking {
+        ArrangementObjectPositionText(
+            awaiting = getString(Res.string.arrange_object_awaiting),
+            x = getString(Res.string.arrange_object_x),
+            y = getString(Res.string.arrange_object_y),
+            z = getString(Res.string.arrange_object_z),
+            scale = getString(Res.string.arrange_object_scale),
+            pitch = getString(Res.string.arrange_object_pitch),
+            yaw = getString(Res.string.arrange_object_yaw),
+            roll = getString(Res.string.arrange_object_roll),
+            reset = getString(Res.string.arrange_object_reset),
+            hidden = getString(Res.string.arrange_object_hidden),
+        )
+    }
+} catch (_: Exception) {
+    ArrangementObjectPositionText.English
+}
+
+private fun arrangementMenuText(): ArrangementMenuText = try {
+    runBlocking {
+        ArrangementMenuText(
+            save = getString(Res.string.arrange_dialog_save),
+            cancel = getString(Res.string.arrange_dialog_cancel),
+        )
+    }
+} catch (_: Exception) {
+    ArrangementMenuText.English
 }

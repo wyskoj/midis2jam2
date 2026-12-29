@@ -29,6 +29,7 @@ import java.util.prefs.Preferences
  * @property width The video's width, which with [height] may be any size [RecordOptions] allows, not only a preset.
  * @property resolution How the size was saved before any size could be recorded: read from old saved state (and turned
  * into [width] and [height] by [RecordTabPersistor.load]), never written.
+ * @property arrangement The arrangement to record with, by name, or `null` for none.
  */
 @Serializable
 data class RecordTabState(
@@ -39,6 +40,7 @@ data class RecordTabState(
     val encoder: VideoEncoderType = VideoEncoderType.Automatic,
     val soundbank: String? = null,
     val resolution: VideoResolution? = null,
+    val arrangement: String? = null,
 )
 
 /** Keeps the record tab's choices as one JSON document in a key-value store. */

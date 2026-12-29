@@ -40,6 +40,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.wysko.kmidi.midi.reader.StandardMidiFileReader
 import org.wysko.kmidi.midi.reader.readFile
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
 import org.wysko.midis2jam2.domain.BackgroundWarning
 import org.wysko.midis2jam2.domain.computeBackgroundWarning
 import org.wysko.midis2jam2.midi.search.MIDI_FILE_EXTENSIONS
@@ -65,6 +66,7 @@ import kotlin.time.Duration
 class RecordTabModel(
     private val recorder: Recorder,
     private val persistor: RecordTabPersistor,
+    private val arrangementLibrary: ArrangementLibrary,
 ) : ScreenModel, KoinComponent {
     /** The shortcuts for common sizes. */
     val presets: List<VideoResolution> = VideoResolution.entries
@@ -166,6 +168,16 @@ class RecordTabModel(
         settings.appSettings.map { it.playbackSettings.soundbanksSettings.soundbanks.map(::File) }
     }
 
+    /** The arrangements that can be recorded with. */
+    val arrangements: StateFlow<List<String>>
+        get() = arrangementLibrary.names
+
+    private val _selectedArrangement = MutableStateFlow(saved.arrangement)
+
+    /** The arrangement to record with, or `null` for none; one that no longer exists counts as none. */
+    val selectedArrangement: Flow<String?> =
+        combine(_selectedArrangement, arrangementLibrary.names) { name, names -> name?.takeIf { it in names } }
+
     /**
      * Whether to offer a choice of soundbank: only with some added in settings, since otherwise the default is the
      * only one, or with one chosen before, so it can be changed back.
@@ -193,6 +205,7 @@ class RecordTabModel(
         ) { hasSong, isSizeValid, isBusy -> hasSong && isSizeValid && !isBusy }
 
     init {
+        arrangementLibrary.refresh()
         scope.launch {
             VideoEncoderType.entries.forEach { type ->
                 val isAvailable = type.isAvailable()
@@ -221,6 +234,11 @@ class RecordTabModel(
     fun setOutputFile(file: File) {
         _outputFile.value = if (file.extension.equals("mp4", ignoreCase = true)) file else File("${file.path}.mp4")
         isOutputFileChosen = true
+    }
+
+    fun setSelectedArrangement(arrangement: String?) {
+        _selectedArrangement.value = arrangement
+        save()
     }
 
     /** Fills in the width and height with [preset]'s. */
@@ -281,7 +299,8 @@ class RecordTabModel(
     fun startRecording() {
         val midi = checkNotNull(_midiFile.value) { "No MIDI file selected." }
         val options = checkNotNull(recordOptions()) { "No output file selected, or the size can't be recorded." }
-        recorder.startRecording(midi, options)
+        val arrangement = _selectedArrangement.value?.takeIf { it in arrangementLibrary.names.value }
+        recorder.startRecording(midi, options, arrangement)
     }
 
     fun cancelRecording() {
@@ -316,6 +335,7 @@ class RecordTabModel(
                 quality = _quality.value,
                 encoder = _encoder.value,
                 soundbank = _soundbank.value?.absolutePath,
+                arrangement = _selectedArrangement.value,
             )
         )
     }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import io.github.vinceglb.filekit.dialogs.compose.PickerResultLauncher
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.wysko.midis2jam2.midi.system.MidiDevice
 
@@ -36,12 +37,20 @@ interface HomeScreenModel {
     val soundbanks: Flow<List<PlatformFile>>
     val backgroundWarning: Flow<BackgroundWarning?>
 
+    // Empty by default: only the desktop can make arrangements.
+    val arrangements: StateFlow<List<String>>
+        get() = MutableStateFlow(emptyList())
+
+    val selectedArrangement: StateFlow<String?>
+        get() = MutableStateFlow(null)
+
     fun startApplication()
 
     fun setMidiFile(midiFile: PlatformFile?)
     fun setMidiDevice(midiDevice: MidiDevice)
     fun setSelectedSoundbank(soundbank: PlatformFile?)
     fun setLooping(looping: Boolean)
+    fun setSelectedArrangement(arrangement: String?): Unit = Unit
 
     fun getMidiDevices(): List<MidiDevice>
 

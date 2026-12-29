@@ -19,6 +19,7 @@ package org.wysko.midis2jam2.di
 
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import org.wysko.midis2jam2.arrange.ArrangementLibrary
 import org.wysko.midis2jam2.domain.ApplicationService
 import org.wysko.midis2jam2.domain.BackgroundImageRepository
 import org.wysko.midis2jam2.domain.ErrorLogService
@@ -36,7 +37,8 @@ import org.wysko.midis2jam2.starter.configuration.PerformanceConfigFactory
 
 val applicationModule: Module = module {
     single<ApplicationService> { ApplicationService() }
-    single<PerformanceConfigFactory> { PerformanceConfigFactory(get(), get()) }
+    single<PerformanceConfigFactory> { PerformanceConfigFactory(get(), get(), get()) }
+    single<ArrangementLibrary> { ArrangementLibrary.forUser() }
     single<BackgroundImageRepository> { BackgroundImageRepository() }
     single<SettingsRepository> { PreferenceBackedSettingsRepository(platformSettings(StoreName.AppSettings)) }
     single<HomeTabPersistor> {

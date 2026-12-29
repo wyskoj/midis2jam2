@@ -66,6 +66,7 @@ class FreeCameraPlugin(context: PerformanceManager, val onCameraInput: () -> Uni
             registerWithInput(app.inputManager)
             isDragToRotate =
                 !context.config.settings.controlsSettings.isLockCursor
+            keepsCursorWhileDragging = context.config.isArranging
             moveSpeed = DEFAULT_MOVE_SPEED
             zoomSpeed = DEFAULT_ZOOM_SPEED
         }

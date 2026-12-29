@@ -32,6 +32,7 @@ interface HomeTabPersistor {
 data class HomeTabPersistentState(
     val midiDevice: String = "",
     val soundbank: String? = null,
+    val arrangement: String? = null,
 )
 
 /**
