@@ -17,13 +17,22 @@
 
 package org.wysko.midis2jam2.ui.common.material
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.jetbrains.skiko.SystemTheme
+import org.jetbrains.skiko.currentSystemTheme
 import org.koin.compose.koinInject
 import org.wysko.midis2jam2.domain.settings.AppTheme
 import org.wysko.midis2jam2.ui.settings.SettingsModel
+import kotlin.time.Duration.Companion.seconds
+
+private val SYSTEM_THEME_POLL_INTERVAL = 1.seconds
 
 @Composable
 actual fun AppTheme(
@@ -32,14 +41,12 @@ actual fun AppTheme(
     val settingsModel = koinInject<SettingsModel>()
     val settings = settingsModel.appSettings.collectAsState()
 
-    val colorScheme = when {
-        isSystemInDarkTheme() -> {
-            if (settings.value.generalSettings.theme == AppTheme.DARK) darkScheme else lightScheme
-        }
-
-        settings.value.generalSettings.theme == AppTheme.DARK -> darkScheme
-        else -> lightScheme
+    val darkTheme = when (settings.value.generalSettings.theme) {
+        AppTheme.DARK -> true
+        AppTheme.LIGHT -> false
+        AppTheme.SYSTEM_DEFAULT -> isSystemInDarkThemeLive()
     }
+    val colorScheme = if (darkTheme) darkScheme else lightScheme
 
     val typography = appTypography()
     MaterialTheme(
@@ -47,4 +54,20 @@ actual fun AppTheme(
         typography = typography,
         content = content
     )
+}
+
+/**
+ * Whether the system uses a dark theme, updated while the app is open.
+ *
+ * On desktop, Compose's `isSystemInDarkTheme` reads the system theme once per run, so this polls it instead.
+ */
+@Composable
+private fun isSystemInDarkThemeLive(): Boolean {
+    val isDark by produceState(initialValue = currentSystemTheme == SystemTheme.DARK) {
+        while (true) {
+            delay(SYSTEM_THEME_POLL_INTERVAL)
+            value = withContext(Dispatchers.IO) { currentSystemTheme } == SystemTheme.DARK
+        }
+    }
+    return isDark
 }
