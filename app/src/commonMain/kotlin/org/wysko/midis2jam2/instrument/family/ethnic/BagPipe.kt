@@ -30,7 +30,6 @@ import org.wysko.midis2jam2.particle.SteamPuffer.Behavior.Outwards
 import org.wysko.midis2jam2.particle.SteamPuffer.Texture.Normal
 import org.wysko.midis2jam2.util.ch
 import org.wysko.midis2jam2.util.loc
-import org.wysko.midis2jam2.util.material
 import org.wysko.midis2jam2.util.plusAssign
 import org.wysko.midis2jam2.util.rot
 import org.wysko.midis2jam2.util.unaryPlus
@@ -88,7 +87,7 @@ class BagPipe(
     private fun removeSharpsAndFlats(note: Byte): Byte =
         with(note % 12) {
             when (this) {
-                1, 3, 6, 8, 10 -> this - 1
+                3, 8, 10 -> this - 1
                 else -> this
             }
         }.toByte()
