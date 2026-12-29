@@ -69,7 +69,7 @@ object InstrumentAssignment {
 
         // What each channel is set up to play (bank, program, melody or rhythm), and when that changes.
         val timeline = ChannelSetupTimeline.from(events, portCount, initialMode(context))
-        val resolver = VoiceResolver()
+        val resolver = VoiceResolver(assignments = context.config.settings.instrumentSettings.instrumentAssignments)
 
         // Create a place for instruments to go.
         val instruments = mutableListOf<Instrument>()

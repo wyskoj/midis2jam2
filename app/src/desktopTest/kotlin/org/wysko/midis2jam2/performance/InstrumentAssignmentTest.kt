@@ -17,6 +17,9 @@
 
 package org.wysko.midis2jam2.performance
 
+import org.wysko.kmidi.midi.TimeBasedSequence
+import org.wysko.midis2jam2.domain.settings.AppSettings
+import org.wysko.midis2jam2.instrument.algorithmic.assignment.Looks
 import org.wysko.midis2jam2.instrument.family.guitar.Guitar
 import org.wysko.midis2jam2.instrument.family.piano.Keyboard
 import org.wysko.midis2jam2.instrument.family.strings.Violin
@@ -139,6 +142,34 @@ class InstrumentAssignmentTest {
     }
 
     @Test
+    @Spec("midi.assignment.user-choice")
+    fun `a program appears as the instrument the user assigned to it`() {
+        val settings = AppSettings(
+            instrumentSettings = AppSettings.InstrumentSettings(
+                instrumentAssignments = mapOf(
+                    0 to "Violin",
+                    40 to Looks.NONE,
+                    LEAD_1 to "Keyboard.Square",
+                    LEAD_2 to "Lead.Square",
+                ),
+            ),
+        )
+
+        HeadlessPerformance.start(MidiFixtures.empty(), settings, attachManagers = false).use { performance ->
+            fun built(file: TimeBasedSequence) = performance.assignFor(file).map { it::class.simpleName }
+
+            assertEquals(listOf("Violin"), built(MidiFixtures.singleProgram(0)))
+            assertEquals(emptyList(), built(MidiFixtures.singleProgram(40)), "The violin was assigned nothing")
+            assertEquals(listOf("Guitar"), built(MidiFixtures.singleProgram(24)), "Not assigned another instrument")
+
+            assertEquals(listOf("Keyboard"), built(MidiFixtures.singleProgram(LEAD_1)), "Not a laser, even for a solo")
+            // A space laser still gives way to a keyboard if there are too many notes for it.
+            assertEquals(listOf("SpaceLaser"), built(MidiFixtures.chord(LEAD_2, Looks.MOST_LASER_NOTES)))
+            assertEquals(listOf("Keyboard"), built(MidiFixtures.chord(LEAD_2, Looks.MOST_LASER_NOTES + 1)))
+        }
+    }
+
+    @Test
     fun `an empty file builds no instruments`() {
         HeadlessPerformance.start(MidiFixtures.empty(), attachManagers = false).use { performance ->
             assertEquals(emptyList(), performance.instruments)
@@ -194,6 +225,10 @@ class InstrumentAssignmentTest {
 
         /** A floor, not an exact count, so that adding an instrument does not fail the test. */
         const val MINIMUM_WHOLE_BAND_SIZE = 100
+
+        /** Zero-based programs that are drawn as space lasers. */
+        const val LEAD_1 = 80
+        const val LEAD_2 = 81
 
         const val GOLDEN = "/golden/instrument-assignment.txt"
 

@@ -26,6 +26,7 @@
     <string name="cancel">Hủy</string>
     <string name="warning">Cảnh báo</string>
     <string name="back">Quay lại</string>
+    <string name="close">Đóng</string>
     <string name="play">Phát</string>
     <string name="enabled">Bật</string>
     <string name="disabled">Tắt</string>
@@ -217,7 +218,7 @@
 
     <!-- Settings / Instruments -->
     <string name="settings_instruments">Nhạc cụ</string>
-    <string name="settings_instruments_description">Hiển thị nhạc cụ</string>
+    <string name="settings_instruments_description">Hiển thị, hoạt ảnh và gán nhạc cụ</string>
     <string name="settings_instruments_always_show_instruments">Luôn hiện nhạc cụ</string>
     <string name="settings_instruments_always_show_instruments_description">Không ẩn các nhạc cụ kể cả khi không có nốt nào để chơi</string>
     <string name="settings_instruments_smart_mallets">Dùi thông minh</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">Chơi bộ trống bằng hai chiếc dùi di chuyển quanh bộ trống thay vì một chiếc cho mỗi trống</string>
     <string name="settings_instruments_smooth_hand_movement">Chuyển động tay mượt mà</string>
     <string name="settings_instruments_smooth_hand_movement_description">Di chuyển các ngón tay trên nhạc cụ bộ gỗ mượt mà vào từng thế bấm thay vì nhảy ngay sang</string>
+    <string name="settings_instruments_assignments">Gán nhạc cụ</string>
+    <string name="settings_instruments_assignments_description">Chọn nhạc cụ xuất hiện cho một âm thanh MIDI</string>
+    <string name="settings_instruments_assignments_default">Mặc định</string>
+    <string name="settings_instruments_assignments_changed">Đã thay đổi %1$d</string>
+    <string name="settings_instruments_assignments_filter">Đã thay đổi (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">Đặt lại tất cả</string>
+    <string name="settings_instruments_assignments_reset">Đặt lại %1$s</string>
+    <string name="settings_instruments_assignments_search">Tìm âm thanh và nhạc cụ</string>
+    <string name="settings_instruments_assignments_replaces">%1$s thay cho %2$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">%1$s thay vì không có gì</string>
+    <string name="settings_instruments_assignments_no_sounds">Không có âm thanh nào khớp với tìm kiếm</string>
+    <string name="settings_instruments_assignments_none_changed">Chưa thay đổi nhạc cụ nào</string>
+    <string name="settings_instruments_assignments_pick">Chọn nhạc cụ xuất hiện cho âm thanh này</string>
+    <string name="settings_instruments_assignments_pick_search">Tìm nhạc cụ</string>
+    <string name="settings_instruments_assignments_no_looks">Không có nhạc cụ nào khớp với tìm kiếm</string>
+    <string name="settings_instruments_assignments_nothing">Không có gì</string>
+    <string name="settings_instruments_assignments_no_instrument">Không có nhạc cụ</string>
+    <string name="settings_instruments_assignments_laser_note">Xuất hiện dưới dạng đàn phím nếu có hơn %1$d nốt được chơi cùng lúc</string>
 
     <!-- About -->
     <string name="about_midis2jam2_description">Một bản cải tiến của MIDIJam, một trình trực quan hóa 3D tập tin MIDI.</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">Auto-cam</string>
     <string name="settings_section_freecam">Freecam</string>
     <string name="settings_section_visibility">Hiển thị</string>
+    <string name="settings_section_assignments">Gán nhạc cụ</string>
     <string name="settings_section_animation">Hoạt ảnh</string>
     <string name="settings_section_overlays">Lớp phủ</string>
     <string name="settings_section_mouse_keyboard">Chuột và bàn phím</string>

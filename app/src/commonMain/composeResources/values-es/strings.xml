@@ -26,6 +26,7 @@
     <string name="cancel">Cancelar</string>
     <string name="warning">Advertencia</string>
     <string name="back">Atrás</string>
+    <string name="close">Cerrar</string>
     <string name="play">Reproducir</string>
     <string name="enabled">Activado</string>
     <string name="disabled">Desactivado</string>
@@ -217,7 +218,7 @@
 
     <!-- Settings / Instruments -->
     <string name="settings_instruments">Instrumentos</string>
-    <string name="settings_instruments_description">Visibilidad de instrumentos</string>
+    <string name="settings_instruments_description">Visibilidad, animación y asignaciones</string>
     <string name="settings_instruments_always_show_instruments">Mostrar instrumentos siempre</string>
     <string name="settings_instruments_always_show_instruments_description">Nunca ocultar instrumentos, incluso cuando no se reproducen notas</string>
     <string name="settings_instruments_smart_mallets">Mazos inteligentes</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">Toca la batería con dos baquetas que se desplazan por ella en lugar de una por tambor</string>
     <string name="settings_instruments_smooth_hand_movement">Movimiento suave de las manos</string>
     <string name="settings_instruments_smooth_hand_movement_description">Mueve los dedos de los instrumentos de viento madera suavemente hacia cada digitación en lugar de saltar a ella</string>
+    <string name="settings_instruments_assignments">Asignación de instrumentos</string>
+    <string name="settings_instruments_assignments_description">Elige el instrumento que aparece para un sonido MIDI</string>
+    <string name="settings_instruments_assignments_default">Predeterminado</string>
+    <string name="settings_instruments_assignments_changed">Cambios: %1$d</string>
+    <string name="settings_instruments_assignments_filter">Cambiados (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">Restablecer todo</string>
+    <string name="settings_instruments_assignments_reset">Restablecer %1$s</string>
+    <string name="settings_instruments_assignments_search">Buscar sonidos e instrumentos</string>
+    <string name="settings_instruments_assignments_replaces">%1$s en lugar de %2$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">%1$s en lugar de nada</string>
+    <string name="settings_instruments_assignments_no_sounds">Ningún sonido coincide con tu búsqueda</string>
+    <string name="settings_instruments_assignments_none_changed">No se ha cambiado ninguna asignación</string>
+    <string name="settings_instruments_assignments_pick">Elige el instrumento que aparece para este sonido</string>
+    <string name="settings_instruments_assignments_pick_search">Buscar instrumentos</string>
+    <string name="settings_instruments_assignments_no_looks">Ningún instrumento coincide con tu búsqueda</string>
+    <string name="settings_instruments_assignments_nothing">Nada</string>
+    <string name="settings_instruments_assignments_no_instrument">Sin instrumento</string>
+    <string name="settings_instruments_assignments_laser_note">Aparece como un teclado si suenan más de %1$d notas a la vez</string>
 
     <!-- About -->
     <string name="about_midis2jam2_description">Una versión remasterizada de MIDIJam, un visualizador 3D de archivos MIDI.</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">Cámara automática</string>
     <string name="settings_section_freecam">Cámara libre</string>
     <string name="settings_section_visibility">Visibilidad</string>
+    <string name="settings_section_assignments">Asignaciones</string>
     <string name="settings_section_animation">Animación</string>
     <string name="settings_section_overlays">Superposiciones</string>
     <string name="settings_section_mouse_keyboard">Ratón y teclado</string>

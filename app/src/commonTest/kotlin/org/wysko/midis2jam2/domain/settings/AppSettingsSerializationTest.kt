@@ -77,7 +77,10 @@ class AppSettingsSerializationTest {
                 isShowHeadsUpDisplay = false,
             ),
             cameraSettings = AppSettings.CameraSettings(defaultFieldOfView = 70f, autoCamMode = AutoCamMode.Legacy),
-            instrumentSettings = AppSettings.InstrumentSettings(isAlwaysShowInstruments = true),
+            instrumentSettings = AppSettings.InstrumentSettings(
+                isAlwaysShowInstruments = true,
+                instrumentAssignments = mapOf(80 to "Keyboard.Square", 69 to "Oboe"),
+            ),
         )
 
         assertEquals(settings, json.decodeFromString<AppSettings>(json.encodeToString(settings)))

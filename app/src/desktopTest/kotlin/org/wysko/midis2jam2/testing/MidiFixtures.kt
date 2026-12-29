@@ -63,6 +63,19 @@ object MidiFixtures {
         }
     }.toFixture()
 
+    /** One chord of [size] notes at once under one program. */
+    fun chord(program: Int, size: Int): TimeBasedSequence = smf {
+        format = StandardMidiFile.Header.Format.Format0
+        division = tpq(TICKS_PER_QUARTER)
+        track {
+            tempo(120)
+            channel(0) {
+                program(program)
+                repeat(size) { note(60 + it, duration = 1.quarter, absoluteTime = 0) }
+            }
+        }
+    }.toFixture()
+
     /** How long [longSong] lasts, so tests that seek around in it know how much room they have. */
     val LONG_SONG_DURATION = 120.seconds
 

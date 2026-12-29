@@ -9,6 +9,7 @@
     <string name="cancel">रद्द करें</string>
     <string name="warning">चेतावनी</string>
     <string name="back">पीछे</string>
+    <string name="close">बंद करें</string>
     <string name="play">चलाएं</string>
     <string name="enabled">सक्षम</string>
     <string name="disabled">अक्षम</string>
@@ -200,7 +201,7 @@
 
     <!-- सेटिंग्स / वाद्ययंत्र -->
     <string name="settings_instruments">वाद्ययंत्र</string>
-    <string name="settings_instruments_description">वाद्ययंत्र दृश्यता</string>
+    <string name="settings_instruments_description">दृश्यता, एनिमेशन और निर्धारण</string>
     <string name="settings_instruments_always_show_instruments">हमेशा वाद्ययंत्र दिखाएं</string>
     <string name="settings_instruments_always_show_instruments_description">वाद्ययंत्रों को कभी भी छुपाएं नहीं, भले ही कोई नोट न बज रहा हो</string>
     <string name="settings_instruments_smart_mallets">स्मार्ट मैलेट</string>
@@ -209,6 +210,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">ड्रम किट को हर ड्रम के लिए एक स्टिक के बजाय उसके चारों ओर घूमती दो स्टिक से बजाएँ</string>
     <string name="settings_instruments_smooth_hand_movement">सहज हाथ की गति</string>
     <string name="settings_instruments_smooth_hand_movement_description">वुडविंड वाद्यों पर उंगलियों को हर फ़िंगरिंग में अचानक बदलने के बजाय सहजता से ले जाएँ</string>
+    <string name="settings_instruments_assignments">वाद्ययंत्र निर्धारण</string>
+    <string name="settings_instruments_assignments_description">चुनें कि किसी MIDI ध्वनि के लिए कौन सा वाद्ययंत्र दिखे</string>
+    <string name="settings_instruments_assignments_default">डिफ़ॉल्ट</string>
+    <string name="settings_instruments_assignments_changed">%1$d बदले गए</string>
+    <string name="settings_instruments_assignments_filter">बदले गए (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">सभी रीसेट करें</string>
+    <string name="settings_instruments_assignments_reset">%1$s रीसेट करें</string>
+    <string name="settings_instruments_assignments_search">ध्वनियाँ और वाद्ययंत्र खोजें</string>
+    <string name="settings_instruments_assignments_replaces">%2$s के बजाय %1$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">कुछ नहीं के बजाय %1$s</string>
+    <string name="settings_instruments_assignments_no_sounds">आपकी खोज से कोई ध्वनि मेल नहीं खाती</string>
+    <string name="settings_instruments_assignments_none_changed">कोई निर्धारण नहीं बदला गया</string>
+    <string name="settings_instruments_assignments_pick">चुनें कि इस ध्वनि के लिए कौन सा वाद्ययंत्र दिखे</string>
+    <string name="settings_instruments_assignments_pick_search">वाद्ययंत्र खोजें</string>
+    <string name="settings_instruments_assignments_no_looks">आपकी खोज से कोई वाद्ययंत्र मेल नहीं खाता</string>
+    <string name="settings_instruments_assignments_nothing">कुछ नहीं</string>
+    <string name="settings_instruments_assignments_no_instrument">कोई वाद्ययंत्र नहीं</string>
+    <string name="settings_instruments_assignments_laser_note">एक साथ %1$d से अधिक नोट बजने पर कीबोर्ड के रूप में दिखता है</string>
 
     <!-- के बारे में -->
     <string name="about_midis2jam2_description">MIDIJam का एक रीमास्टर, एक 3D MIDI फ़ाइल विज़ुअलाइज़र।</string>
@@ -292,6 +311,7 @@
     <string name="settings_section_autocam">ऑटो-कैम</string>
     <string name="settings_section_freecam">फ्रीकैम</string>
     <string name="settings_section_visibility">दृश्यता</string>
+    <string name="settings_section_assignments">निर्धारण</string>
     <string name="settings_section_animation">एनिमेशन</string>
     <string name="settings_section_overlays">ओवरले</string>
     <string name="settings_section_mouse_keyboard">माउस और कीबोर्ड</string>

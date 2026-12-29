@@ -26,6 +26,7 @@
     <string name="cancel">Anuluj</string>
     <string name="warning">Ostrzeżenie</string>
     <string name="back">Wstecz</string>
+    <string name="close">Zamknij</string>
     <string name="play">Odtwarzaj</string>
     <string name="enabled">Włączone</string>
     <string name="disabled">Wyłączone</string>
@@ -217,7 +218,7 @@
 
     <!-- Settings / Instruments -->
     <string name="settings_instruments">Instrumenty</string>
-    <string name="settings_instruments_description">Widoczność instrumentów</string>
+    <string name="settings_instruments_description">Widoczność, animacja i przypisania</string>
     <string name="settings_instruments_always_show_instruments">Zawsze pokazuj instrumenty</string>
     <string name="settings_instruments_always_show_instruments_description">Nigdy nie ukrywaj instrumentów, nawet gdy nie są odtwarzane żadne nuty</string>
     <string name="settings_instruments_smart_mallets">Inteligentne pałki do sztabek</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">Graj na zestawie perkusyjnym za pomocą dwóch pałeczek, które przemieszczają się wokół niego, zamiast jednej na bęben</string>
     <string name="settings_instruments_smooth_hand_movement">Płynny ruch dłoni</string>
     <string name="settings_instruments_smooth_hand_movement_description">Płynnie przesuwaj palce na instrumentach dętych drewnianych do każdego chwytu zamiast przeskakiwać</string>
+    <string name="settings_instruments_assignments">Przypisania instrumentów</string>
+    <string name="settings_instruments_assignments_description">Wybierz instrument wyświetlany dla brzmienia MIDI</string>
+    <string name="settings_instruments_assignments_default">Domyślny</string>
+    <string name="settings_instruments_assignments_changed">Zmienione: %1$d</string>
+    <string name="settings_instruments_assignments_filter">Zmienione (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">Resetuj wszystko</string>
+    <string name="settings_instruments_assignments_reset">Resetuj: %1$s</string>
+    <string name="settings_instruments_assignments_search">Szukaj brzmień i instrumentów</string>
+    <string name="settings_instruments_assignments_replaces">%1$s zamiast %2$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">%1$s zamiast niczego</string>
+    <string name="settings_instruments_assignments_no_sounds">Brak brzmień pasujących do wyszukiwania</string>
+    <string name="settings_instruments_assignments_none_changed">Nie zmieniono żadnych przypisań</string>
+    <string name="settings_instruments_assignments_pick">Wybierz instrument wyświetlany dla tego brzmienia</string>
+    <string name="settings_instruments_assignments_pick_search">Szukaj instrumentów</string>
+    <string name="settings_instruments_assignments_no_looks">Brak instrumentów pasujących do wyszukiwania</string>
+    <string name="settings_instruments_assignments_nothing">Nic</string>
+    <string name="settings_instruments_assignments_no_instrument">Brak instrumentu</string>
+    <string name="settings_instruments_assignments_laser_note">Pojawia się jako keyboard, jeśli naraz gra więcej nut niż %1$d</string>
 
     <!-- About -->
     <string name="about_midis2jam2_description">Remaster MIDIJam, wizualizera plików MIDI 3D.</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">Auto-kamera</string>
     <string name="settings_section_freecam">Kamera swobodna</string>
     <string name="settings_section_visibility">Widoczność</string>
+    <string name="settings_section_assignments">Przypisania</string>
     <string name="settings_section_animation">Animacja</string>
     <string name="settings_section_overlays">Nakładki</string>
     <string name="settings_section_mouse_keyboard">Mysz i klawiatura</string>

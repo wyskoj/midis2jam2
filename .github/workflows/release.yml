@@ -10,8 +10,39 @@ env:
   INSTALL4J_VERSION: "12.0.4"
 
 jobs:
+  # Rendered here once for all the builds, since the Windows and macOS runners have no OpenGL driver to rely on.
+  thumbnails:
+    name: Render instrument thumbnails
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "21"
+
+      - name: Install a virtual display and a software OpenGL driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+
+      - name: Render thumbnails
+        run: xvfb-run -s "-screen 0 1280x800x24" ./gradlew :app:renderThumbnails --no-daemon --stacktrace
+
+      - name: Upload thumbnails
+        uses: actions/upload-artifact@v4
+        with:
+          name: thumbnails
+          path: app/build/generated/renderedThumbnails/
+          if-no-files-found: error
+
   uberjars:
     name: Build uber-jar on ${{ matrix.os }}
+    needs: thumbnails
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -27,8 +58,14 @@ jobs:
           distribution: "zulu"
           java-version: "21"
 
+      - name: Download thumbnails
+        uses: actions/download-artifact@v4
+        with:
+          name: thumbnails
+          path: thumbnails
+
       - name: Build uber-jar
-        run: ./gradlew packageReleaseUberJarForCurrentOS --no-daemon --stacktrace
+        run: ./gradlew packageReleaseUberJarForCurrentOS -PthumbnailsDir=thumbnails --no-daemon --stacktrace
 
       - name: Upload uber-jar artifact
         uses: actions/upload-artifact@v4
@@ -118,6 +155,7 @@ jobs:
 
   android:
     name: Build Android APK and AAB
+    needs: thumbnails
     runs-on: ubuntu-latest
 
     steps:
@@ -130,6 +168,12 @@ jobs:
           distribution: "zulu"
           java-version: "21"
 
+      - name: Download thumbnails
+        uses: actions/download-artifact@v4
+        with:
+          name: thumbnails
+          path: thumbnails
+
       - name: Decode upload keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -141,7 +185,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+        run: ./gradlew :app:assembleRelease :app:bundleRelease -PthumbnailsDir=thumbnails --no-daemon --stacktrace
 
       - name: Rename outputs
         run: |

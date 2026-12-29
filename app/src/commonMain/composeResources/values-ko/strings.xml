@@ -26,6 +26,7 @@
     <string name="cancel">취소</string>
     <string name="warning">경고</string>
     <string name="back">뒤로</string>
+    <string name="close">닫기</string>
     <string name="play">재생</string>
     <string name="enabled">사용</string>
     <string name="disabled">사용 안 함</string>
@@ -217,7 +218,7 @@
 
     <!-- Settings / Instruments -->
     <string name="settings_instruments">악기</string>
-    <string name="settings_instruments_description">악기 표시 여부</string>
+    <string name="settings_instruments_description">표시 여부, 애니메이션 및 지정</string>
     <string name="settings_instruments_always_show_instruments">항상 악기 표시</string>
     <string name="settings_instruments_always_show_instruments_description">음표가 재생되지 않을 때도 악기를 숨기지 않음</string>
     <string name="settings_instruments_smart_mallets">스마트 말렛</string>
@@ -226,6 +227,24 @@
     <string name="settings_instruments_smart_drum_sticks_description">드럼마다 스틱 하나 대신 주위를 이동하는 스틱 두 개로 드럼 세트를 연주합니다</string>
     <string name="settings_instruments_smooth_hand_movement">부드러운 손 움직임</string>
     <string name="settings_instruments_smooth_hand_movement_description">목관악기의 손가락이 각 운지로 갑자기 바뀌지 않고 부드럽게 움직입니다</string>
+    <string name="settings_instruments_assignments">악기 지정</string>
+    <string name="settings_instruments_assignments_description">MIDI 음색에 표시할 악기를 선택합니다</string>
+    <string name="settings_instruments_assignments_default">기본값</string>
+    <string name="settings_instruments_assignments_changed">%1$d개 변경됨</string>
+    <string name="settings_instruments_assignments_filter">변경됨 (%1$d)</string>
+    <string name="settings_instruments_assignments_reset_all">모두 초기화</string>
+    <string name="settings_instruments_assignments_reset">%1$s 초기화</string>
+    <string name="settings_instruments_assignments_search">음색 및 악기 검색</string>
+    <string name="settings_instruments_assignments_replaces">%2$s 대신 %1$s</string>
+    <string name="settings_instruments_assignments_replaces_nothing">없음 대신 %1$s</string>
+    <string name="settings_instruments_assignments_no_sounds">검색과 일치하는 음색이 없습니다</string>
+    <string name="settings_instruments_assignments_none_changed">변경된 지정이 없습니다</string>
+    <string name="settings_instruments_assignments_pick">이 음색에 표시할 악기를 선택합니다</string>
+    <string name="settings_instruments_assignments_pick_search">악기 검색</string>
+    <string name="settings_instruments_assignments_no_looks">검색과 일치하는 악기가 없습니다</string>
+    <string name="settings_instruments_assignments_nothing">없음</string>
+    <string name="settings_instruments_assignments_no_instrument">악기 없음</string>
+    <string name="settings_instruments_assignments_laser_note">동시에 %1$d개보다 많은 음이 연주되면 키보드로 표시됩니다</string>
 
     <!-- About -->
     <string name="about_midis2jam2_description">3D MIDI 파일 시각화 프로그램인 MIDIJam의 리마스터 버전입니다.</string>
@@ -309,6 +328,7 @@
     <string name="settings_section_autocam">자동 카메라</string>
     <string name="settings_section_freecam">자유 시점 카메라</string>
     <string name="settings_section_visibility">표시 여부</string>
+    <string name="settings_section_assignments">지정</string>
     <string name="settings_section_animation">애니메이션</string>
     <string name="settings_section_overlays">오버레이</string>
     <string name="settings_section_mouse_keyboard">마우스 및 키보드</string>

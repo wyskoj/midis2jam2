@@ -275,6 +275,28 @@ class SettingsModelTest {
     }
 
     @Test
+    @Spec("midi.assignment.user-choice.reset")
+    fun `instrument assignments can be reset one at a time or all at once`() = runTest(dispatcher) {
+        val repository = inMemoryRepository()
+        val model = SettingsModel(repository)
+        val assignments = { repository.appSettings.value.instrumentSettings.instrumentAssignments }
+
+        model.setInstrumentAssignment(0, "Harp")
+        model.setInstrumentAssignment(69, "Oboe")
+        model.setInstrumentAssignment(80, "Keyboard.Square")
+        advanceUntilIdle()
+        assertEquals(mapOf(0 to "Harp", 69 to "Oboe", 80 to "Keyboard.Square"), assignments())
+
+        model.setInstrumentAssignment(69, null)
+        advanceUntilIdle()
+        assertEquals(mapOf(0 to "Harp", 80 to "Keyboard.Square"), assignments())
+
+        model.resetInstrumentAssignments()
+        advanceUntilIdle()
+        assertEquals(emptyMap(), assignments())
+    }
+
+    @Test
     fun `the head-up display can be turned off`() = runTest(dispatcher) {
         val repository = inMemoryRepository()
         val model = SettingsModel(repository)

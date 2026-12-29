@@ -59,14 +59,7 @@ internal fun settingsDividerColor() = MaterialTheme.colorScheme.outlineVariant.c
 @Composable
 internal fun SettingsSectionBlock(section: SettingsSection) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        section.title?.let {
-            Text(
-                text = stringResource(it).uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
+        section.title?.let { SettingsSectionTitle(stringResource(it)) }
         SettingsCard {
             val visible = section.entries.map { it.isVisible() }
             section.entries.forEachIndexed { index, entry ->
@@ -86,6 +79,17 @@ internal fun SettingsSectionBlock(section: SettingsSection) {
             }
         }
     }
+}
+
+/** The small uppercase heading above a card. */
+@Composable
+internal fun SettingsSectionTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 4.dp),
+    )
 }
 
 @Composable
